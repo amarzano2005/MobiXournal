@@ -1,6 +1,7 @@
 package com.mobixournal.format.mobix
 
 import com.mobixournal.format.json.JsonNode
+import com.mobixournal.format.model.MathAlign
 import com.mobixournal.format.model.MathBlockElement
 import com.mobixournal.format.model.MathFlavor
 
@@ -13,8 +14,8 @@ import com.mobixournal.format.model.MathFlavor
  * be the one a reader sees. The canvas (through the LaTeX renderer) and the exports (through
  * [com.mobixournal.render.MathBlockInk]) derive the drawing from [MathBlockElement.source] alone.
  *
- * `flavor` is omitted for LaTeX, the default and the language a desktop Xournal++ `<teximage>`
- * carries; a Typst source is written explicitly so a reader never guesses which language it is.
+ * `flavor` is omitted for LaTeX, `align` is omitted for `CENTER`, and `fontSizePt`/`backgroundColor`
+ * are omitted when null so existing documents keep their minimal shape.
  */
 object MobixMathCodec {
 
@@ -24,9 +25,12 @@ object MobixMathCodec {
     private const val SOURCE = "source"
     private const val FLAVOR = "flavor"
     private const val COLOR = "color"
+    private const val FONT_SIZE_PT = "fontSizePt"
+    private const val ALIGN = "align"
+    private const val BG_COLOR = "backgroundColor"
 
     private val MATH_KEYS = setOf(
-        "type", "id", SOURCE, FLAVOR, COLOR, MobixJson.BOUNDS, MobixJson.ATTRS,
+        "type", "id", SOURCE, FLAVOR, COLOR, FONT_SIZE_PT, ALIGN, BG_COLOR, MobixJson.BOUNDS, MobixJson.ATTRS,
     )
 
     fun encode(block: MathBlockElement): JsonNode.Obj = MobixJson.obj { out ->
@@ -35,6 +39,9 @@ object MobixMathCodec {
         out[SOURCE] = JsonNode.of(block.source)
         if (block.flavor != MathFlavor.LATEX) out[FLAVOR] = JsonNode.of(block.flavor.name)
         out[COLOR] = MobixJson.colour(block.color)
+        block.fontSizePt?.takeIf { it.isFinite() && it > 0.0 }?.let { out[FONT_SIZE_PT] = JsonNode.of(it) }
+        if (block.align != MathAlign.CENTER) out[ALIGN] = JsonNode.of(block.align.name)
+        block.backgroundColor?.let { out[BG_COLOR] = MobixJson.colour(it) }
         out[MobixJson.BOUNDS] = MobixJson.box(block.left, block.top, block.right, block.bottom)
         if (block.extraAttrs.isNotEmpty()) out[MobixJson.ATTRS] = MobixJson.attrsNode(block.extraAttrs)
         MobixJson.putUnknown(out, block.unknown)
@@ -51,6 +58,11 @@ object MobixMathCodec {
         val flavor = node.getStrOrNull(FLAVOR)?.let { name ->
             MathFlavor.entries.firstOrNull { it.name == name } ?: return null
         } ?: MathFlavor.LATEX
+        val align = node.getStrOrNull(ALIGN)?.let { name ->
+            MathAlign.entries.firstOrNull { it.name == name } ?: MathAlign.CENTER
+        } ?: MathAlign.CENTER
+        val fontSizePt = node.getDoubleOrNull(FONT_SIZE_PT)?.takeIf { it.isFinite() && it > 0.0 }
+        val backgroundColor = MobixJson.colourOrNull(node, BG_COLOR)
         val id = node.getStrOrNull("id") ?: mint(com.mobixournal.format.model.ElementId.MATH)
         return MathBlockElement(
             left = box.left,
@@ -63,6 +75,9 @@ object MobixMathCodec {
             extraAttrs = MobixJson.readAttrs(node),
             id = id,
             unknown = MobixJson.unknownFields(node, MATH_KEYS),
+            fontSizePt = fontSizePt,
+            align = align,
+            backgroundColor = backgroundColor,
         )
     }
 }

@@ -11,6 +11,9 @@
     "source": { "type": "string", "$comment": "the formula, and the only authority for what is drawn" },
     "flavor": { "type": "string", "examples": ["LATEX", "TYPST"], "default": "LATEX", "x-conditional": true, "$comment": "omitted for LaTeX and written for Typst; an unrecognised flavor keeps the block whole" },
     "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{8}$", "default": "#000000ff" },
+    "fontSizePt": { "type": "number", "exclusiveMinimum": 0, "$comment": "optional explicit base font size in points; omitted for auto-fit" },
+    "align": { "type": "string", "enum": ["LEFT", "CENTER", "RIGHT"], "default": "CENTER", "x-conditional": true, "$comment": "omitted for CENTER" },
+    "backgroundColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{8}$", "$comment": "optional callout box fill color" },
     "bounds": { "$ref": "#/$defs/bounds" }
   },
   "additionalProperties": true,

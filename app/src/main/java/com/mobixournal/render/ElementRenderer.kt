@@ -19,10 +19,13 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.UnderlineSpan
 import android.util.Log
+import android.util.LruCache
 import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.ImageElement
+import com.mobixournal.format.model.MathAlign
 import com.mobixournal.format.model.MathBlockElement
+import com.mobixournal.format.model.MathFlavor
 import com.mobixournal.format.model.TexImageElement
 import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
@@ -71,8 +74,10 @@ class ElementRenderer(
     @Volatile
     private var closed = false
     private var imageWorker: ExecutorService? = null
+    private data class MathCacheKey(val source: String, val flavor: MathFlavor)
+
     private val latexRenderer = LatexRenderer()
-    private val texCache = IdentityHashMap<Any, LatexNode?>()
+    private val texCache = LruCache<MathCacheKey, LatexNode>(256)
     private val richLayoutCache = IdentityHashMap<TextElement, StaticLayout>()
 
     init {
@@ -460,7 +465,15 @@ class ElementRenderer(
     private fun drawTex(canvas: Canvas, tex: TexImageElement, scale: Float, offsetX: Float, offsetY: Float) {
         if (tex.latex.isBlank()) return
         val flavor = MathSourceParser.flavorOf(tex.extraAttrs[MathBlockInk.FLAVOR_ATTR])
-        drawFormula(canvas, tex.latex, flavor, tex.color, rect(tex.left, tex.top, tex.right, tex.bottom, scale, offsetX, offsetY), tex, scale)
+        val align = MathBlockInk.alignOf(tex.extraAttrs[MathBlockInk.ALIGN_ATTR])
+        val fontSizePt = MathBlockInk.fontSizeOf(tex.extraAttrs[MathBlockInk.FONT_SIZE_ATTR])
+        val bg = MathBlockInk.bgColorOf(tex.extraAttrs[MathBlockInk.BG_COLOR_ATTR])
+        drawFormula(
+            canvas, tex.latex, flavor, tex.color,
+            rect(tex.left, tex.top, tex.right, tex.bottom, scale, offsetX, offsetY),
+            scale, (tex.right - tex.left).coerceAtLeast(1.0), (tex.bottom - tex.top).coerceAtLeast(1.0),
+            align, fontSizePt, bg,
+        )
     }
 
     /** A living math block is drawn exactly as its `<teximage>` sibling: same parser, same fit. */
@@ -468,38 +481,54 @@ class ElementRenderer(
         if (block.source.isBlank()) return
         drawFormula(
             canvas, block.source, block.flavor, block.color,
-            rect(block.left, block.top, block.right, block.bottom, scale, offsetX, offsetY), block, scale,
+            rect(block.left, block.top, block.right, block.bottom, scale, offsetX, offsetY),
+            scale, (block.right - block.left).coerceAtLeast(1.0), (block.bottom - block.top).coerceAtLeast(1.0),
+            block.align, block.fontSizePt, block.backgroundColor,
         )
     }
 
     /**
-     * Typeset [source] into [dst] at [color]. [cacheKey] is the element's identity, so a parsed tree is
-     * kept for as long as the immutable element it belongs to — a text image and a math block each
-     * cache their own parse without one evicting the other.
+     * Typeset [source] into [dst] at [color], laying out in page points ([boxWidthPt] × [boxHeightPt])
+     * so zoomed/high-DPI canvases never hit the 48 pt clamp.
      */
     private fun drawFormula(
         canvas: Canvas,
         source: String,
-        flavor: com.mobixournal.format.model.MathFlavor,
+        flavor: MathFlavor,
         color: Int,
         dst: RectF,
-        cacheKey: Any,
         scale: Float,
+        boxWidthPt: Double,
+        boxHeightPt: Double,
+        align: MathAlign,
+        fontSizePt: Double?,
+        backgroundColor: Int?,
     ) {
-        val node = try {
-            texCache.getOrPut(cacheKey to flavor) { MathSourceParser.parse(source, flavor) }
+        val key = MathCacheKey(source, flavor)
+        val node = texCache.get(key) ?: try {
+            MathSourceParser.parse(source, flavor).also { texCache.put(key, it) }
         } catch (e: Throwable) {
             Log.w(TAG, "cannot parse formula \"$source\" — falling back to raw source", e)
             null
         }
         if (node != null) {
             try {
-                // Cap the font so a single glyph never balloons past the box; fit does the rest.
-                latexRenderer.draw(canvas, node, dst, color, dst.height())
+                latexRenderer.draw(
+                    canvas = canvas,
+                    node = node,
+                    bounds = dst,
+                    color = color,
+                    maxFontSize = dst.height(),
+                    renderScale = scale,
+                    boxWidthPt = boxWidthPt,
+                    boxHeightPt = boxHeightPt,
+                    align = align,
+                    fontSizePt = fontSizePt,
+                    backgroundColor = backgroundColor,
+                )
                 return
             } catch (e: Throwable) {
                 Log.w(TAG, "cannot draw formula \"$source\" — falling back to raw source", e)
-                // fall through to the raw-source fallback below
             }
         }
         drawFormulaFallback(canvas, source, color, dst, scale)

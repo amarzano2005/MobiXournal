@@ -133,6 +133,7 @@ object DocumentSearch {
                         when (element) {
                             is TextElement -> addAll(textHits(pageIndex, element, needle))
                             is MathBlockElement -> addAll(mathHits(pageIndex, element, needle))
+                            is com.mobixournal.format.model.TexImageElement -> addAll(texHits(pageIndex, element, needle))
                             else -> Unit
                         }
                     }
@@ -271,6 +272,19 @@ object DocumentSearch {
             var start = haystack.indexOf(needle)
             while (start >= 0) {
                 add(SearchHit(pageIndex = pageIndex, boxes = listOf(box), snippet = trimSnippet(block.source)))
+                start = haystack.indexOf(needle, start + 1)
+            }
+        }
+    }
+
+    private fun texHits(pageIndex: Int, tex: com.mobixournal.format.model.TexImageElement, needle: String): List<SearchHit> {
+        val haystack = tex.latex.lowercase(Locale.ROOT)
+        if (haystack.isEmpty()) return emptyList()
+        val box = Bounds(tex.left, tex.top, tex.right, tex.bottom)
+        return buildList {
+            var start = haystack.indexOf(needle)
+            while (start >= 0) {
+                add(SearchHit(pageIndex = pageIndex, boxes = listOf(box), snippet = trimSnippet(tex.latex)))
                 start = haystack.indexOf(needle, start + 1)
             }
         }

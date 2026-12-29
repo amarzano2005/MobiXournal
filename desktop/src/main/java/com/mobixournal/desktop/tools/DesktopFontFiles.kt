@@ -18,6 +18,15 @@ internal object DesktopFontFiles {
     val liberationSans: FontFamily by lazy { bundledFamily(BundledFontGroup.LIBERATION_SANS) }
     val liberationSerif: FontFamily by lazy { bundledFamily(BundledFontGroup.LIBERATION_SERIF) }
     val liberationMono: FontFamily by lazy { bundledFamily(BundledFontGroup.LIBERATION_MONO) }
+    val stixTwoMath: FontFamily by lazy {
+        FontFamily(
+            PlatformFont(
+                BundledFontCatalog.assetPath(BundledFontGroup.STIX_TWO_MATH, bold = false, italic = false),
+                FontWeight.Normal,
+                FontStyle.Normal,
+            ),
+        )
+    }
 
     fun bundledFallbackFamily(family: String): FontFamily = when (BundledFontCatalog.groupFor(family, allowFallback = true)) {
         BundledFontGroup.LIBERATION_SERIF -> liberationSerif

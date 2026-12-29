@@ -71,7 +71,9 @@ class PageTextIndex {
                 if (previous != null && previous.revision == version && previous.pdfToken == pdfToken) return previous.page
                 val original = source.page(index)
                 val compact = original.copy(layers = original.layers.map { layer ->
-                    layer.copy(elements = layer.elements.filter { it is TextElement || it is MathBlockElement })
+                    layer.copy(elements = layer.elements.filter {
+                        it is TextElement || it is MathBlockElement || it is com.mobixournal.format.model.TexImageElement
+                    })
                 })
                 entries[index] = Entry(version, pdfToken, compact, pdfWords(index).toList())
                 return compact

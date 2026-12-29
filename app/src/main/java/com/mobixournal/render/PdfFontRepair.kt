@@ -197,5 +197,6 @@ internal object PdfFontRepair {
         PdfBundledFace.PROPORTIONAL_ITALIC to "DejaVuSans-Oblique",
         PdfBundledFace.PROPORTIONAL_BOLD_ITALIC to "DejaVuSans-BoldOblique",
         PdfBundledFace.MONOSPACE to "DejaVuSansMono",
+        PdfBundledFace.MATH to "STIXTwoMath-Regular",
     )
 }

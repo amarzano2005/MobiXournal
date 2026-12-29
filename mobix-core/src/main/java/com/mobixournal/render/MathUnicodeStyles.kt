@@ -3,8 +3,8 @@ package com.mobixournal.render
 /**
  * Visual font style applied to a formula subtree during layout and rendering.
  *
- * [AUTO] lets [LatexLayout] choose italic for single Latin variables and upright for digits,
- * operators, and punctuation, preserving backwards compatibility with untagged [SymbolRun]s.
+ * [AUTO] maps single Latin variables and lowercase Greek to Unicode Mathematical Italic glyphs so
+ * the bundled single-face `STIX Two Math` font renders authentic academic math typography.
  */
 enum class MathFontStyle {
     AUTO,
@@ -32,9 +32,9 @@ internal val MATH_FUNCTIONS: Set<String> = setOf(
 )
 
 /**
- * Maps ASCII letters/digits to Unicode Mathematical Alphanumeric Symbols for blackboard-bold
- * (`\mathbb` / `bb`), calligraphic (`\mathcal` / `cal`), and fraktur (`\mathfrak` / `frak`) runs.
- * Characters with no Unicode equivalent pass through unchanged.
+ * Maps ASCII letters, digits, and Greek letters to Unicode Mathematical Alphanumeric Symbols
+ * supported directly by `STIXTwoMath-Regular.ttf` (a single-face OpenType MATH font with no
+ * separate bold/italic font files).
  */
 internal object MathUnicodeStyles {
 
@@ -65,15 +65,87 @@ internal object MathUnicodeStyles {
         'v' to "𝔳", 'w' to "𝔴", 'x' to "𝔵", 'y' to "𝔶", 'z' to "𝔷",
     )
 
-    fun map(text: String, style: MathFontStyle): String {
-        val table = when (style) {
-            MathFontStyle.BLACKBOARD -> BLACKBOARD
-            MathFontStyle.CALLIGRAPHIC -> CALLIGRAPHIC
-            MathFontStyle.FRAKTUR -> FRAKTUR
-            else -> return text
-        }
+    private val GREEK_LOWER: CharArray = "αβγδεζηθικλμνξοπρςστυφχψω".toCharArray()
+    private val GREEK_VARIANTS: Map<Char, Int> = mapOf(
+        '∂' to 0x1D715, 'ϵ' to 0x1D716, 'ϑ' to 0x1D717, 'ϰ' to 0x1D718, 'ϕ' to 0x1D719, 'ϱ' to 0x1D71A, 'ϖ' to 0x1D71B,
+    )
+
+    /** True when [style] maps ASCII/Greek chars into codepoints natively carried by `STIX Two Math`. */
+    fun usesMathUnicode(style: MathFontStyle): Boolean = style != MathFontStyle.UPRIGHT
+
+    /** Map [text] into Mathematical Alphanumeric codepoints for [style]. */
+    fun map(text: String, style: MathFontStyle): String = when (style) {
+        MathFontStyle.BLACKBOARD -> mapTable(text, BLACKBOARD)
+        MathFontStyle.CALLIGRAPHIC -> mapTable(text, CALLIGRAPHIC)
+        MathFontStyle.FRAKTUR -> mapTable(text, FRAKTUR)
+        MathFontStyle.UPRIGHT -> text
+        MathFontStyle.AUTO, MathFontStyle.ITALIC -> mapRange(text) { ch -> mathItalic(ch, includeGreek = style == MathFontStyle.AUTO || style == MathFontStyle.ITALIC) }
+        MathFontStyle.BOLD -> mapRange(text, ::mathBold)
+        MathFontStyle.BOLD_ITALIC -> mapRange(text, ::mathBoldItalic)
+        MathFontStyle.SANS -> mapRange(text, ::mathSans)
+        MathFontStyle.MONO -> mapRange(text, ::mathMono)
+    }
+
+    /** True when [cp] is an italic math letter or Greek symbol needing optical italic correction. */
+    fun isItalicMathCodepoint(cp: Int): Boolean =
+        cp == 0x210E || cp in 0x1D434..0x1D467 || cp in 0x1D468..0x1D49B ||
+            cp in 0x1D6E2..0x1D71B || cp in 0x1D71C..0x1D755
+
+    private fun mapTable(text: String, table: Map<Char, String>): String {
         val sb = StringBuilder(text.length * 2)
         for (ch in text) sb.append(table[ch] ?: ch)
         return sb.toString()
+    }
+
+    private inline fun mapRange(text: String, mapper: (Char) -> Int?): String {
+        val sb = StringBuilder(text.length * 2)
+        for (ch in text) {
+            val cp = mapper(ch)
+            if (cp != null) sb.appendCodePoint(cp) else sb.append(ch)
+        }
+        return sb.toString()
+    }
+
+    private fun mathItalic(ch: Char, includeGreek: Boolean): Int? = when (ch) {
+        in 'A'..'Z' -> 0x1D434 + (ch - 'A')
+        'h' -> 0x210E // Planck constant / italic h hole in U+1D44E..1D467
+        in 'a'..'z' -> 0x1D44E + (ch - 'a')
+        else -> if (includeGreek) {
+            val gi = GREEK_LOWER.indexOf(ch)
+            if (gi >= 0) 0x1D6FC + gi else GREEK_VARIANTS[ch]
+        } else null
+    }
+
+    private fun mathBold(ch: Char): Int? = when (ch) {
+        in 'A'..'Z' -> 0x1D400 + (ch - 'A')
+        in 'a'..'z' -> 0x1D41A + (ch - 'a')
+        in '0'..'9' -> 0x1D7CE + (ch - '0')
+        else -> {
+            val gi = GREEK_LOWER.indexOf(ch)
+            if (gi >= 0) 0x1D6C2 + gi else null
+        }
+    }
+
+    private fun mathBoldItalic(ch: Char): Int? = when (ch) {
+        in 'A'..'Z' -> 0x1D468 + (ch - 'A')
+        in 'a'..'z' -> 0x1D482 + (ch - 'a')
+        else -> {
+            val gi = GREEK_LOWER.indexOf(ch)
+            if (gi >= 0) 0x1D736 + gi else null
+        }
+    }
+
+    private fun mathSans(ch: Char): Int? = when (ch) {
+        in 'A'..'Z' -> 0x1D5A0 + (ch - 'A')
+        in 'a'..'z' -> 0x1D5BA + (ch - 'a')
+        in '0'..'9' -> 0x1D7E2 + (ch - '0')
+        else -> null
+    }
+
+    private fun mathMono(ch: Char): Int? = when (ch) {
+        in 'A'..'Z' -> 0x1D670 + (ch - 'A')
+        in 'a'..'z' -> 0x1D68A + (ch - 'a')
+        in '0'..'9' -> 0x1D7F6 + (ch - '0')
+        else -> null
     }
 }

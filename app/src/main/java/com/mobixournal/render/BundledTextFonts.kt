@@ -66,6 +66,9 @@ internal object BundledTextFonts {
         return base
     }
 
+    /** Bundled single-face `STIX Two Math` typeface, or null if assets are uninitialized. */
+    fun mathTypeface(): Typeface? = typefaceFor("STIX Two Math", bold = false, italic = false)
+
     /** Bundled Compose [FontFamily] for [family], or null (`Inter`, `Helvetica`, or uninitialized tests). */
     fun fontFamilyFor(family: String): FontFamily? {
         val mgr = assets ?: return null

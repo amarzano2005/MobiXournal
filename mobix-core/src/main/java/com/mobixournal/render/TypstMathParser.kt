@@ -1,22 +1,19 @@
 package com.mobixournal.render
 
+import com.mobixournal.format.model.MathAlign
 import com.mobixournal.format.model.MathFlavor
 
 /**
  * Pure-Kotlin **Typst math** parser compiling directly into the shared [LatexNode] tree consumed by
  * [LatexLayout], Android's `LatexRenderer`, Desktop's `TexPainter`, [PdfPagePlan], and [PageSvgWriter].
  *
- * Strips outer `$...$` / `$$...$$` delimiters for parsing only, covers fractions (`(a+b)/c`,
- * `frac(a, b)`), roots (`sqrt(x)`, `root(n, x)`), sub/superscripts (including parenthesised groups
- * and unary signs `x^-1`), Greek/dotted symbols, blackboard/calligraphic/fraktur/style functions,
- * big operators with limits (`sum`, `prod`, `int`, `lim`), `mat`/`cases` with `&` column separators
- * and `delim:` named options, `lr(...)` with adaptive delimiters (`|`, `||`, `⌊⌋`, `⌈⌉`, `⟨⟩`, etc.),
- * accents, `underbrace`/`overbrace`, `cancel`, `boxed`, spacing keywords, and upright quoted strings.
- * Never throws on malformed input.
+ * Supports top-level `\` line breaks and `&` alignment columns, `diff`, standalone `dot` vs `dot(...)`,
+ * `box`/`boxed`, `mat(delim:, align:, augment:)`, `cases`, `text(fill:)`, `cancel(inverted:, cross:)`,
+ * `limits(...)`/`scripts(...)`, `lr(...)`, fractions, roots, accents, and Greek/dotted symbols.
  */
 object TypstMathParser {
     fun parse(src: String): LatexNode =
-        TypstParser(tokenizeTypst(stripOuterMathDelimiters(src, MathFlavor.TYPST))).parseSequence(stop = null)
+        TypstParser(tokenizeTypst(stripOuterMathDelimiters(src, MathFlavor.TYPST))).parseTopLevel()
 }
 
 private sealed interface TypstTok {
@@ -35,29 +32,23 @@ private fun tokenizeTypst(src: String): List<TypstTok> {
         when {
             c.isWhitespace() -> i++
             c == '"' -> {
-                val start = i + 1
-                var j = start
+                val start = i + 1; var j = start
                 while (j < src.length && src[j] != '"') j++
                 out += TypstTok.Str(src.substring(start, j))
                 i = (j + 1).coerceAtMost(src.length)
             }
             c.isLetter() -> {
-                val start = i
-                var j = i
+                val start = i; var j = i
                 while (j < src.length && (src[j].isLetterOrDigit() || src[j] == '.' || src[j] == '-')) {
-                    // Only allow '-' inside known option names like `row-gap:` when followed by letter.
                     if (src[j] == '-' && (j + 1 >= src.length || !src[j + 1].isLetter() || !src.substring(start).contains(':'))) break
                     j++
                 }
-                out += TypstTok.Ident(src.substring(start, j))
-                i = j
+                out += TypstTok.Ident(src.substring(start, j)); i = j
             }
             c.isDigit() -> {
-                val start = i
-                var j = i
+                val start = i; var j = i
                 while (j < src.length && (src[j].isDigit() || (src[j] == '.' && j + 1 < src.length && src[j + 1].isDigit()))) j++
-                out += TypstTok.Number(src.substring(start, j))
-                i = j
+                out += TypstTok.Number(src.substring(start, j)); i = j
             }
             src.startsWith("<=>", i) -> { out += TypstTok.Op("⇔"); i += 3 }
             src.startsWith("<->", i) -> { out += TypstTok.Op("↔"); i += 3 }
@@ -88,6 +79,21 @@ private class TypstParser(private val tokens: List<TypstTok>) {
     private fun peek(offset: Int = 0): TypstTok? = tokens.getOrNull(i + offset)
     private fun next(): TypstTok? = tokens.getOrNull(i)?.also { i++ }
 
+    fun parseTopLevel(): LatexNode {
+        val rows = ArrayList<List<LatexNode>>()
+        var row = ArrayList<LatexNode>()
+        while (peek() != null) {
+            row += parseSequence(setOf('&', '\\'))
+            when (peek()) {
+                TypstTok.Sym('&') -> i++
+                TypstTok.Sym('\\') -> { i++; rows += row; row = ArrayList() }
+                else -> break
+            }
+        }
+        if (row.isNotEmpty()) rows += row
+        return if (rows.isEmpty()) Row(emptyList()) else LatexMacros.wrapMultilineRows(rows)
+    }
+
     fun parseSequence(stop: Set<Char>?): LatexNode {
         val items = ArrayList<LatexNode>()
         while (true) {
@@ -108,15 +114,12 @@ private class TypstParser(private val tokens: List<TypstTok>) {
         return if (items.size == 1) items[0] else Row(items)
     }
 
-    /** Parse a script argument, allowing unary sign (`x^-1`, `a_+2`) without requiring parens. */
     private fun parseScriptArg(): LatexNode {
         val p = peek()
         if (p == TypstTok.Sym('-') || p == TypstTok.Sym('+')) {
             val sign = SymbolRun((next() as TypstTok.Sym).c.toString())
             val rest = peek()
-            if (rest != null && rest !is TypstTok.Sym) {
-                return Row(listOf(sign, unwrapParens(parseAtom())))
-            }
+            if (rest != null && rest !is TypstTok.Sym) return Row(listOf(sign, unwrapParens(parseAtom())))
             return sign
         }
         return unwrapParens(parseAtom())
@@ -137,17 +140,13 @@ private class TypstParser(private val tokens: List<TypstTok>) {
     private fun parseAtom(): LatexNode = when (val t = next()) {
         null -> Row(emptyList())
         is TypstTok.Number -> SymbolRun(t.text)
-        is TypstTok.Str -> Styled(MathFontStyle.UPRIGHT, SymbolRun(t.text))
+        is TypstTok.Str -> Styled(MathFontStyle.UPRIGHT, SymbolRun(t.text), isTextRun = true)
         is TypstTok.Op -> SymbolRun(t.text)
         is TypstTok.Ident -> parseIdent(t.text)
         is TypstTok.Sym -> when (t.c) {
             '(' -> parseDelimited(')', "(", ")")
             '[' -> parseDelimited(']', "[", "]")
-            '{' -> {
-                val inner = parseSequence(setOf('}'))
-                if (peek() == TypstTok.Sym('}')) i++
-                inner
-            }
+            '{' -> parseSequence(setOf('}')).also { if (peek() == TypstTok.Sym('}')) i++ }
             else -> SymbolRun(t.c.toString())
         }
     }
@@ -179,9 +178,7 @@ private class TypstParser(private val tokens: List<TypstTok>) {
                 if (args.size == 1) Accent(args[0], "→") else Matrix(args.map { listOf(it) }, "(", ")")
             }
             "frac" -> parseArgs().let { Fraction(it.getOrElse(0) { Row(emptyList()) }, it.getOrElse(1) { Row(emptyList()) }) }
-            "binom" -> parseArgs().let {
-                Matrix(listOf(listOf(it.getOrElse(0) { Row(emptyList()) }), listOf(it.getOrElse(1) { Row(emptyList()) })), "(", ")")
-            }
+            "binom" -> parseArgs().let { Matrix(listOf(listOf(it.getOrElse(0) { Row(emptyList()) }), listOf(it.getOrElse(1) { Row(emptyList()) })), "(", ")") }
             "sqrt" -> Sqrt(firstArg())
             "root" -> parseArgs().let { NthRoot(it.getOrElse(0) { Row(emptyList()) }, it.getOrElse(1) { Row(emptyList()) }) }
             "hat" -> Accent(firstArg(), "^")
@@ -193,8 +190,8 @@ private class TypstParser(private val tokens: List<TypstTok>) {
             "ddot" -> Accent(firstArg(), "··")
             "underbrace" -> parseArgs().let { Brace(it.getOrElse(0) { Row(emptyList()) }, label = it.getOrNull(1), below = true) }
             "overbrace" -> parseArgs().let { Brace(it.getOrElse(0) { Row(emptyList()) }, label = it.getOrNull(1), below = false) }
-            "cancel" -> Cancel(firstArg())
-            "boxed" -> Boxed(firstArg())
+            "cancel" -> parseCancelCall()
+            "box", "boxed" -> Boxed(firstArg())
             "abs" -> Delimited("|", firstArg(), "|")
             "norm" -> Delimited("‖", firstArg(), "‖")
             "floor" -> Delimited("⌊", firstArg(), "⌋")
@@ -209,12 +206,68 @@ private class TypstParser(private val tokens: List<TypstTok>) {
             "bb" -> Styled(MathFontStyle.BLACKBOARD, firstArg())
             "cal" -> Styled(MathFontStyle.CALLIGRAPHIC, firstArg())
             "frak" -> Styled(MathFontStyle.FRAKTUR, firstArg())
-            "text" -> Styled(MathFontStyle.UPRIGHT, SymbolRun(plainTextOf(firstArg())))
-            "display", "inline", "limits", "scripts" -> firstArg()
+            "text" -> parseTextCall()
+            "limits" -> applyLimitsMode(firstArg(), LimitsMode.STACKED)
+            "scripts" -> applyLimitsMode(firstArg(), LimitsMode.SIDE)
+            "display", "inline" -> firstArg()
             "op" -> Styled(MathFontStyle.UPRIGHT, SymbolRun(plainTextOf(firstArg())))
             else -> parseFunctionCall(name)
         }
     }
+
+    private fun parseCancelCall(): LatexNode {
+        var inverted = false
+        var cross = false
+        var body: LatexNode = Row(emptyList())
+        while (peek() != null && peek() != TypstTok.Sym(')')) {
+            val optKey = (peek(0) as? TypstTok.Ident)?.text
+            if (optKey != null && optKey in TypstMathSymbols.CANCEL_OPTIONS && peek(1) == TypstTok.Sym(':')) {
+                i += 2
+                val raw = plainTextOf(parseSequence(setOf(',', ')'))).trim()
+                if (optKey == "inverted" && raw.equals("true", ignoreCase = true)) inverted = true
+                if (optKey == "cross" && raw.equals("true", ignoreCase = true)) cross = true
+                if (peek() == TypstTok.Sym(',')) i++
+                continue
+            }
+            body = parseSequence(setOf(',', ')'))
+            if (peek() == TypstTok.Sym(',')) i++ else break
+        }
+        if (peek() == TypstTok.Sym(')')) i++
+        val style = when { cross -> CancelStyle.CROSS; inverted -> CancelStyle.DOWN; else -> CancelStyle.UP }
+        return Cancel(body, style)
+    }
+
+    private fun parseTextCall(): LatexNode {
+        var fillColor: Int? = null
+        val contentParts = ArrayList<LatexNode>()
+        while (peek() != null && peek() != TypstTok.Sym(')')) {
+            val optKey = (peek(0) as? TypstTok.Ident)?.text
+            if (optKey == "fill" && peek(1) == TypstTok.Sym(':')) {
+                i += 2
+                val colorNode = parseSequence(setOf(',', ')'))
+                fillColor = LatexMacros.parseColor(plainTextOf(colorNode))
+                if (peek() == TypstTok.Sym(',')) i++
+                continue
+            }
+            contentParts += parseSequence(setOf(',', ')'))
+            if (peek() == TypstTok.Sym(',')) i++ else break
+        }
+        if (peek() == TypstTok.Sym(')')) i++
+        // Support Typst content block `text(fill: red)[x + 1]`
+        val body = if (contentParts.isEmpty() && peek() == TypstTok.Sym('[')) {
+            i++
+            parseSequence(setOf(']')).also { if (peek() == TypstTok.Sym(']')) i++ }
+        } else {
+            val txt = contentParts.joinToString("") { plainTextOf(it) }
+            Styled(MathFontStyle.UPRIGHT, SymbolRun(txt), isTextRun = true)
+        }
+        return if (fillColor != null) Colored(fillColor, body) else body
+    }
+
+    private fun applyLimitsMode(node: LatexNode, mode: LimitsMode): LatexNode =
+        if (node is BigOp) node.copy(limitsMode = mode)
+        else if (node is SymbolRun && node.text in TypstMathSymbols.BIG_OPS) BigOp(node.text, limitsMode = mode)
+        else node
 
     private fun parseFunctionCall(name: String): LatexNode {
         val args = parseArgs()
@@ -232,23 +285,26 @@ private class TypstParser(private val tokens: List<TypstTok>) {
 
     private fun firstArg(): LatexNode = parseArgs().firstOrNull() ?: Row(emptyList())
 
-    /**
-     * Parses `mat(...)` and `cases(...)`, supporting `&` column separators, `,`/`;` row separators,
-     * and named options like `delim: "["`, `align: right`, `gap: 1em`.
-     */
     private fun parseGridCall(defaultLeft: String, defaultRight: String): LatexNode {
         var left = defaultLeft
         var right = defaultRight
+        var alignOpt: MathAlign? = null
+        val vRules = LinkedHashSet<Int>()
         val rows = ArrayList<List<LatexNode>>()
         var row = ArrayList<LatexNode>()
         while (peek() != null && peek() != TypstTok.Sym(')')) {
             val optKey = (peek(0) as? TypstTok.Ident)?.text
             if (optKey != null && optKey in TypstMathSymbols.MATRIX_OPTIONS && peek(1) == TypstTok.Sym(':')) {
                 i += 2
-                val value = parseSequence(setOf(',', ';', ')'))
-                if (optKey == "delim") {
-                    val (l, r) = parseDelimOption(plainTextOf(value))
-                    left = l; right = r
+                val raw = plainTextOf(parseSequence(setOf(',', ';', ')'))).trim()
+                when (optKey) {
+                    "delim" -> parseDelimOption(raw).let { (l, r) -> left = l; right = r }
+                    "align" -> alignOpt = when (raw.lowercase()) {
+                        "left", "start" -> MathAlign.LEFT
+                        "right", "end" -> MathAlign.RIGHT
+                        else -> MathAlign.CENTER
+                    }
+                    "augment" -> raw.toIntOrNull()?.takeIf { it > 0 }?.let { vRules += it }
                 }
                 if (peek() == TypstTok.Sym(',') || peek() == TypstTok.Sym(';')) i++
                 continue
@@ -259,9 +315,7 @@ private class TypstParser(private val tokens: List<TypstTok>) {
                 TypstTok.Sym('&') -> i++
                 TypstTok.Sym(',') -> {
                     i++
-                    if (defaultLeft == "{") { // in `cases(...)`, comma terminates a row
-                        rows += row; row = ArrayList()
-                    }
+                    if (defaultLeft == "{") { rows += row; row = ArrayList() }
                 }
                 TypstTok.Sym(';') -> { i++; rows += row; row = ArrayList() }
                 else -> break
@@ -269,7 +323,13 @@ private class TypstParser(private val tokens: List<TypstTok>) {
         }
         if (row.isNotEmpty()) rows += row
         if (peek() == TypstTok.Sym(')')) i++
-        return Matrix(rows, left, right)
+        val cols = rows.maxOfOrNull { it.size } ?: 1
+        val colAligns = when {
+            alignOpt != null -> List(cols) { alignOpt }
+            defaultLeft == "{" -> List(cols) { MathAlign.LEFT }
+            else -> emptyList()
+        }
+        return Matrix(rows, left, right, colAligns, vRules)
     }
 
     private fun parseDelimOption(raw: String): Pair<String, String> = when (raw.trim()) {
@@ -284,9 +344,7 @@ private class TypstParser(private val tokens: List<TypstTok>) {
 
     private fun parseLrCall(): LatexNode {
         val innerNodes = ArrayList<LatexNode>()
-        while (peek() != null && peek() != TypstTok.Sym(')')) {
-            innerNodes += parseSequence(setOf(')'))
-        }
+        while (peek() != null && peek() != TypstTok.Sym(')')) innerNodes += parseSequence(setOf(')'))
         if (peek() == TypstTok.Sym(')')) i++
         val flat = if (innerNodes.size == 1 && innerNodes[0] is Row) (innerNodes[0] as Row).children else innerNodes
         if (flat.size >= 2) {

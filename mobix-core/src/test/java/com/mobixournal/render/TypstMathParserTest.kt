@@ -18,10 +18,10 @@ class TypstMathParserTest {
         assertTrue("expected vector radical path", layout.paths.isNotEmpty())
         assertTrue(layout.rules.isNotEmpty())
         val text = layout.glyphs.joinToString("") { it.text }
-        assertTrue(text.contains("a"))
-        assertTrue(text.contains("b"))
-        assertTrue(text.contains("c"))
-        assertTrue(text.contains("i"))
+        assertTrue(text.contains("𝑎"))
+        assertTrue(text.contains("𝑏"))
+        assertTrue(text.contains("𝑐"))
+        assertTrue(text.contains("𝑖"))
     }
 
     @Test
@@ -80,8 +80,8 @@ class TypstMathParserTest {
         val node = MathSourceParser.parse("alpha + beta -> oo, x in RR", MathFlavor.TYPST)
         val glyphs = LatexLayout.layout(node, boxHeightPt = 36.0, maxWidthPt = 240.0)
             .glyphs.joinToString("") { it.text }
-        assertTrue(glyphs.contains("α"))
-        assertTrue(glyphs.contains("β"))
+        assertTrue(glyphs.contains("𝛼"))
+        assertTrue(glyphs.contains("𝛽"))
         assertTrue(glyphs.contains("→"))
         assertTrue(glyphs.contains("∞"))
         assertTrue(glyphs.contains("∈"))
@@ -108,10 +108,10 @@ class TypstMathParserTest {
         val svg = PageSvgWriter.write(page)
         assertTrue("expected SVG <text> for Typst math block", svg.contains("<text "))
         assertTrue("expected SVG <line> for fraction/radical rule", svg.contains("<line "))
-        assertTrue("expected Greek alpha in SVG", svg.contains("α"))
+        assertTrue("expected Greek alpha in SVG", svg.contains("𝛼"))
 
         val ops = PdfPagePlan.of(page, PdfPageTransform(0f, 0f, page.height.toFloat()))
-        assertTrue(ops.any { it is PdfText && it.lines.any { l -> l.contains("α") } })
+        assertTrue(ops.any { it is PdfText && it.lines.any { l -> l.contains("𝛼") } })
         assertTrue(ops.any { it is PdfPath })
     }
 

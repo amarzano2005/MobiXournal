@@ -110,6 +110,7 @@ enum class PdfBundledFace(val assetPath: String) {
     PROPORTIONAL_ITALIC("fonts/DejaVuSans-Oblique.ttf"),
     PROPORTIONAL_BOLD_ITALIC("fonts/DejaVuSans-BoldOblique.ttf"),
     MONOSPACE("fonts/DejaVuSansMono.ttf"),
+    MATH("fonts/STIXTwoMath-Regular.ttf"),
     ;
 
     /**
@@ -120,6 +121,7 @@ enum class PdfBundledFace(val assetPath: String) {
     val base14: PdfFontFace
         get() = when (this) {
             MONOSPACE -> PdfFontFace(PdfFamily.MONO, bold = false, italic = false)
+            MATH -> PdfFontFace(PdfFamily.SERIF, bold = false, italic = false)
             PROPORTIONAL -> PdfFontFace(PdfFamily.SANS, bold = false, italic = false)
             PROPORTIONAL_BOLD -> PdfFontFace(PdfFamily.SANS, bold = true, italic = false)
             PROPORTIONAL_ITALIC -> PdfFontFace(PdfFamily.SANS, bold = false, italic = true)
@@ -328,7 +330,7 @@ object PdfPagePlan {
             is Stroke -> stroke(element, t, ops)
             is TextElement -> text(element, t, ops, textMeasurer)
             is ImageElement -> ops += image(element, t)
-            is TexImageElement -> tex(element, t)?.let { ops += it }
+            is TexImageElement -> tex(element, t, ops)
             // A living formula is typeset glyph by glyph from its source, inside the box the user
             // drew: the `.xopp` export writes the same source as a `<teximage>` ([MathBlockInk]).
             is MathBlockElement -> mathBlock(element, t, ops)
@@ -416,7 +418,20 @@ object PdfPagePlan {
      */
     private fun mathBlock(block: MathBlockElement, t: PdfPageTransform, ops: MutableList<PdfOp>) {
         if (block.source.isBlank()) return
-        emitFormula(block.source, block.flavor, block.left, block.top, block.right - block.left, block.bottom - block.top, block.color, t, ops)
+        emitFormula(
+            source = block.source,
+            flavor = block.flavor,
+            left = block.left,
+            top = block.top,
+            width = block.right - block.left,
+            height = block.bottom - block.top,
+            color = block.color,
+            align = block.align,
+            fontSizePt = block.fontSizePt,
+            backgroundColor = block.backgroundColor,
+            t = t,
+            ops = ops,
+        )
     }
 
     private fun emitFormula(
@@ -427,28 +442,53 @@ object PdfPagePlan {
         width: Double,
         height: Double,
         color: Int,
+        align: com.mobixournal.format.model.MathAlign,
+        fontSizePt: Double?,
+        backgroundColor: Int?,
         t: PdfPageTransform,
         ops: MutableList<PdfOp>,
     ) {
+        if (width <= 0.0 || height <= 0.0) return
+        backgroundColor?.let { bg ->
+            val alpha = ((bg ushr 24) and 0xFF) / 255f
+            if (alpha > 0f) {
+                ops += PdfFill(
+                    points = listOf(
+                        PdfPoint(t.x(left), t.y(top)),
+                        PdfPoint(t.x(left + width), t.y(top)),
+                        PdfPoint(t.x(left + width), t.y(top + height)),
+                        PdfPoint(t.x(left), t.y(top + height)),
+                    ),
+                    colour = bg,
+                    alpha = alpha,
+                    multiply = false,
+                )
+            }
+        }
         val layout = LatexLayout.layout(
             MathSourceParser.parse(source, flavor),
             boxHeightPt = height,
             maxWidthPt = width,
+            fixedFontSizePt = fontSizePt,
         )
-        val originX = left + ((width - layout.widthPt) / 2.0).coerceAtLeast(0.0)
+        val originX = left + LatexLayout.alignedOffsetX(width, layout.widthPt, align)
         for (glyph in layout.glyphs) {
             if (glyph.text.isBlank()) continue
-            val family = when {
-                glyph.mono -> PdfFamily.MONO
-                glyph.sans -> PdfFamily.SANS
-                else -> PdfFamily.SERIF
+            val fontRef = if (glyph.mathFont) {
+                PdfFontRef.Bundled(PdfBundledFace.MATH)
+            } else {
+                val family = when {
+                    glyph.mono -> PdfFamily.MONO
+                    glyph.sans -> PdfFamily.SANS
+                    else -> PdfFamily.SERIF
+                }
+                PdfFontRef.forRun(listOf(glyph.text), PdfFontFace(family, bold = glyph.bold, italic = glyph.italic))
             }
-            val face = PdfFontFace(family, bold = glyph.bold, italic = glyph.italic)
             ops += PdfText(
                 lines = listOf(glyph.text),
-                font = PdfFontRef.forRun(listOf(glyph.text), face),
+                font = fontRef,
                 size = glyph.size,
-                colour = color,
+                colour = glyph.colorArgb ?: color,
                 x = t.x(originX + glyph.x),
                 y = t.y(top + glyph.y),
                 lineHeight = glyph.size * LINE_HEIGHT_RATIO,
@@ -460,7 +500,7 @@ object PdfPagePlan {
                     PdfPoint(t.x(originX + rule.x1), t.y(top + rule.y1)),
                     PdfPoint(t.x(originX + rule.x2), t.y(top + rule.y2)),
                 ),
-                colour = color,
+                colour = rule.colorArgb ?: color,
                 alpha = 1f,
                 multiply = false,
                 width = rule.widthPt,
@@ -470,7 +510,7 @@ object PdfPagePlan {
             if (pathSpec.points.size < 2) continue
             ops += PdfPath(
                 points = pathSpec.points.map { PdfPoint(t.x(originX + it.x), t.y(top + it.y)) },
-                colour = color,
+                colour = pathSpec.colorArgb ?: color,
                 alpha = 1f,
                 multiply = false,
                 width = pathSpec.widthPt,
@@ -478,19 +518,22 @@ object PdfPagePlan {
         }
     }
 
-    /** A `<teximage>` with no source has nothing to say; otherwise typeset via [MathSourceParser]. */
-    private fun tex(tex: TexImageElement, t: PdfPageTransform): PdfText? {
-        if (tex.latex.isBlank()) return null
-        val size = ((tex.bottom - tex.top) * 0.5).coerceIn(TEX_MIN_SIZE, TEX_MAX_SIZE)
-        val lines = listOf(tex.latex)
-        return PdfText(
-            lines = lines,
-            font = PdfFontRef.forRun(lines, PdfFontFace(PdfFamily.MONO, bold = false, italic = false)),
-            size = size,
-            colour = tex.color,
-            x = t.x(tex.left),
-            y = t.y(tex.top + size),
-            lineHeight = size * LINE_HEIGHT_RATIO,
+    /** A `<teximage>` typeset through the exact same [emitFormula] vector path as [MathBlockElement]. */
+    private fun tex(tex: TexImageElement, t: PdfPageTransform, ops: MutableList<PdfOp>) {
+        if (tex.latex.isBlank()) return
+        emitFormula(
+            source = tex.latex,
+            flavor = MathSourceParser.flavorOf(tex.extraAttrs[MathBlockInk.FLAVOR_ATTR]),
+            left = tex.left,
+            top = tex.top,
+            width = tex.right - tex.left,
+            height = tex.bottom - tex.top,
+            color = tex.color,
+            align = MathBlockInk.alignOf(tex.extraAttrs[MathBlockInk.ALIGN_ATTR]),
+            fontSizePt = MathBlockInk.fontSizeOf(tex.extraAttrs[MathBlockInk.FONT_SIZE_ATTR]),
+            backgroundColor = MathBlockInk.bgColorOf(tex.extraAttrs[MathBlockInk.BG_COLOR_ATTR]),
+            t = t,
+            ops = ops,
         )
     }
 

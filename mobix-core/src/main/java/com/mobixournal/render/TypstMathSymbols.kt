@@ -26,7 +26,7 @@ internal object TypstMathSymbols {
         "RR" to "ℝ", "NN" to "ℕ", "ZZ" to "ℤ", "QQ" to "ℚ", "CC" to "ℂ",
         "PP" to "ℙ", "HH" to "ℍ", "EE" to "𝔼", "FF" to "𝔽",
         // Operators & binary symbols
-        "times" to "×", "dot.op" to "·", "dot.c" to "·", "cdot" to "·", "div" to "÷",
+        "times" to "×", "dot" to "·", "dot.op" to "·", "dot.c" to "·", "cdot" to "·", "div" to "÷",
         "pm" to "±", "plus.minus" to "±", "mp" to "∓", "minus.plus" to "∓",
         "plus.o" to "⊕", "minus.o" to "⊖", "times.o" to "⊗", "div.o" to "⊘",
         "circle.tiny" to "∘", "circle.stroked.tiny" to "∘", "star" to "⋆", "star.op" to "⋆",
@@ -58,7 +58,7 @@ internal object TypstMathSymbols {
         "sum" to "∑", "prod" to "∏", "product" to "∏", "product.co" to "∐",
         "int" to "∫", "integral" to "∫", "integral.double" to "∬",
         "integral.triple" to "∭", "integral.cont" to "∮", "oint" to "∮",
-        "partial" to "∂", "nabla" to "∇", "grad" to "∇",
+        "partial" to "∂", "diff" to "∂", "nabla" to "∇", "grad" to "∇",
         // Quantifiers, geometry & dots
         "forall" to "∀", "exists" to "∃", "exists.not" to "∄",
         "angle" to "∠", "angle.l" to "⟨", "angle.r" to "⟩",
@@ -93,4 +93,7 @@ internal object TypstMathSymbols {
     /** Delimiter character pairs accepted by `lr(...)` and `delim:`. */
     val LR_DELIM_OPEN: Set<String> = setOf("(", "[", "{", "|", "‖", "⟨", "⌊", "⌈")
     val LR_DELIM_CLOSE: Set<String> = setOf(")", "]", "}", "|", "‖", "⟩", "⌋", "⌉")
+
+    /** Recognized named option keys inside `cancel(...)` and `text(...)`. */
+    val CANCEL_OPTIONS: Set<String> = setOf("inverted", "cross", "angle", "stroke", "length")
 }

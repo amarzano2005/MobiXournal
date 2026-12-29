@@ -243,6 +243,9 @@ object LivingPlacement {
         source: String = DEFAULT_MATH_SOURCE,
         flavour: MathFlavor = MathFlavor.LATEX,
         colour: Int = 0xFF000000.toInt(),
+        fontSizePt: Double? = null,
+        align: com.mobixournal.format.model.MathAlign = com.mobixournal.format.model.MathAlign.CENTER,
+        backgroundColor: Int? = null,
     ): MathBlockElement = MathBlockElement(
         left = bounds.left,
         top = bounds.top,
@@ -251,6 +254,9 @@ object LivingPlacement {
         source = source,
         color = colour,
         flavor = flavour,
+        fontSizePt = fontSizePt,
+        align = align,
+        backgroundColor = backgroundColor,
     )
 
     /** [default] centred on ([x], [y]) in page points. */

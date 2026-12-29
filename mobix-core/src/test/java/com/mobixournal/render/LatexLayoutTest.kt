@@ -15,8 +15,10 @@ class LatexLayoutTest {
     private fun layout(source: String, height: Double = 40.0, width: Double = 240.0) =
         LatexLayout.layout(LatexParser.parse(source), height, width)
 
-    private fun List<MathGlyph>.glyph(text: String): MathGlyph =
-        single { it.text == text }
+    private fun List<MathGlyph>.glyph(text: String): MathGlyph {
+        val mapped = MathUnicodeStyles.map(text, MathFontStyle.AUTO)
+        return single { it.text == text || it.text == mapped }
+    }
 
     @Test
     fun aSuperscriptIsSmallerAndRaisedAboveItsBase() {
@@ -70,7 +72,8 @@ class LatexLayoutTest {
         val x = out.glyphs.glyph("x")
         val plus = out.glyphs.glyph("+")
         val two = out.glyphs.glyph("2")
-        assertTrue("variable x is italic", x.italic)
+        val xCp = x.text.codePointAt(0)
+        assertTrue("variable x is math italic", x.italic || (x.mathFont && MathUnicodeStyles.isItalicMathCodepoint(xCp)))
         assertTrue("operator + is upright", !plus.italic)
         assertTrue("digit 2 is upright", !two.italic)
         assertTrue("spacing opens around binary operator", plus.x > x.x + 1.0 && two.x > plus.x + 1.0)

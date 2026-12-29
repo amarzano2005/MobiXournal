@@ -173,10 +173,22 @@ object PageSvgWriter {
                 if (bytes != null) {
                     emitImage(sb, element.left, element.top, element.right - element.left, element.bottom - element.top, bytes)
                 } else {
-                    emitFormula(sb, element.latex, MathSourceParser.flavorOf(element.extraAttrs[MathBlockInk.FLAVOR_ATTR]), element.left, element.top, element.right - element.left, element.bottom - element.top, element.color)
+                    emitFormula(
+                        sb, element.latex,
+                        MathSourceParser.flavorOf(element.extraAttrs[MathBlockInk.FLAVOR_ATTR]),
+                        element.left, element.top, element.right - element.left, element.bottom - element.top,
+                        element.color,
+                        MathBlockInk.alignOf(element.extraAttrs[MathBlockInk.ALIGN_ATTR]),
+                        MathBlockInk.fontSizeOf(element.extraAttrs[MathBlockInk.FONT_SIZE_ATTR]),
+                        MathBlockInk.bgColorOf(element.extraAttrs[MathBlockInk.BG_COLOR_ATTR]),
+                    )
                 }
             }
-            is MathBlockElement -> emitFormula(sb, element.source, element.flavor, element.left, element.top, element.right - element.left, element.bottom - element.top, element.color)
+            is MathBlockElement -> emitFormula(
+                sb, element.source, element.flavor,
+                element.left, element.top, element.right - element.left, element.bottom - element.top,
+                element.color, element.align, element.fontSizePt, element.backgroundColor,
+            )
             // A living entity is a recipe: it is drawn as its compiled ink (LivingInk), the same ink the
             // canvas paints and the .xopp and PDF exports write, so an SVG of a page with a table in it
             // has the table in it.
@@ -195,16 +207,30 @@ object PageSvgWriter {
         width: Double,
         height: Double,
         colour: Int,
+        align: com.mobixournal.format.model.MathAlign = com.mobixournal.format.model.MathAlign.CENTER,
+        fontSizePt: Double? = null,
+        backgroundColor: Int? = null,
     ) {
         if (source.isBlank() || width <= 0.0 || height <= 0.0) return
-        val layout = LatexLayout.layout(MathSourceParser.parse(source, flavor), height, width)
-        val originX = left + ((width - layout.widthPt) / 2.0).coerceAtLeast(0.0)
+        backgroundColor?.let { bg ->
+            val alpha = alphaOf(bg)
+            if (alpha > 0) {
+                sb.append("  <rect x=\"").append(num(left)).append("\" y=\"").append(num(top))
+                    .append("\" width=\"").append(num(width)).append("\" height=\"").append(num(height))
+                    .append("\" rx=\"4\" fill=\"").append(hex(bg)).append("\"")
+                if (alpha < 255) sb.append(" fill-opacity=\"").append(num(alpha / 255.0)).append("\"")
+                sb.append("/>\n")
+            }
+        }
+        val layout = LatexLayout.layout(MathSourceParser.parse(source, flavor), height, width, fontSizePt)
+        val originX = left + LatexLayout.alignedOffsetX(width, layout.widthPt, align)
         for (glyph in layout.glyphs) {
             if (glyph.text.isBlank()) continue
             val family = when {
+                glyph.mathFont -> "STIX Two Math, Cambria Math, Liberation Serif, serif"
                 glyph.mono -> "monospace"
                 glyph.sans -> "sans-serif"
-                else -> "serif"
+                else -> "Liberation Serif, serif"
             }
             sb.append("  <text x=\"").append(num(originX + glyph.x))
                 .append("\" y=\"").append(num(top + glyph.y))
@@ -212,19 +238,19 @@ object PageSvgWriter {
                 .append("\" font-size=\"").append(num(glyph.size)).append('"')
             if (glyph.italic) sb.append(" font-style=\"italic\"")
             if (glyph.bold) sb.append(" font-weight=\"bold\"")
-            sb.append(" fill=\"").append(hex(colour)).append("\">")
+            sb.append(" fill=\"").append(hex(glyph.colorArgb ?: colour)).append("\">")
                 .append(escapeText(glyph.text)).append("</text>\n")
         }
         for (rule in layout.rules) {
             sb.append("  <line x1=\"").append(num(originX + rule.x1)).append("\" y1=\"").append(num(top + rule.y1))
                 .append("\" x2=\"").append(num(originX + rule.x2)).append("\" y2=\"").append(num(top + rule.y2))
-                .append("\" stroke=\"").append(hex(colour)).append("\" stroke-width=\"").append(num(rule.widthPt))
+                .append("\" stroke=\"").append(hex(rule.colorArgb ?: colour)).append("\" stroke-width=\"").append(num(rule.widthPt))
                 .append("\" stroke-linecap=\"round\"/>\n")
         }
         for (pathSpec in layout.paths) {
             if (pathSpec.points.size < 2) continue
             val pts = pathSpec.points.joinToString(" ") { "${num(originX + it.x)},${num(top + it.y)}" }
-            sb.append("  <polyline fill=\"none\" stroke=\"").append(hex(colour))
+            sb.append("  <polyline fill=\"none\" stroke=\"").append(hex(pathSpec.colorArgb ?: colour))
                 .append("\" stroke-width=\"").append(num(pathSpec.widthPt))
                 .append("\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"")
                 .append(pts).append("\"/>\n")

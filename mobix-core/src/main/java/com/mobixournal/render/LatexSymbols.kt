@@ -47,7 +47,7 @@ internal object LatexSymbols {
         put("Longrightarrow", "⟹"); put("Longleftarrow", "⟸")
         put("leftrightarrow", "↔"); put("Leftrightarrow", "⇔"); put("iff", "⇔")
         put("longleftrightarrow", "⟷"); put("Longleftrightarrow", "⟺")
-        put("mapsto", "↦"); put("longmapsto", "⟼"); put("hookrightarrow", "↪")
+        put("mapsto", "↦"); put("longmapsto", "⟼"); put("hookrightarrow", "↪"); put("rightleftharpoons", "⇌")
         put("uparrow", "↑"); put("downarrow", "↓"); put("updownarrow", "↕")
         put("Uparrow", "⇑"); put("Downarrow", "⇓"); put("rightharpoonup", "⇀")
         // Quantifiers, logic, calculus & big operators

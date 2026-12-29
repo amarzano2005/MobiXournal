@@ -40,6 +40,9 @@ val Element.isLivingEntity: Boolean
     get() = this is TableElement || this is PlotElement || this is ParametricShapeElement ||
         this is CircuitElement || this is MathBlockElement || this is SplineElement
 
+/** Horizontal alignment of a rendered formula inside its [MathBlockElement] box. */
+enum class MathAlign { LEFT, CENTER, RIGHT }
+
 /** Which scientific source language a [MathBlockElement] is written in. */
 enum class MathFlavor {
     /** LaTeX math source, the language desktop Xournal++'s `<teximage>` carries. */
@@ -418,6 +421,9 @@ data class CircuitElement(
  * @param flavor Which language [source] is written in.
  * @param extraAttrs Attributes a later schema added, preserved for round-trip.
  * @param id The element's stable identity; see [ElementId].
+ * @param fontSizePt Explicit base font size in points, or null for automatic box fitting.
+ * @param align Horizontal alignment of the typeset formula inside the box.
+ * @param backgroundColor Optional ARGB background fill (theorem/callout box), or null for transparent.
  */
 data class MathBlockElement(
     val left: Double,
@@ -431,6 +437,9 @@ data class MathBlockElement(
     val id: String? = null,
     /** JSON keys a newer writer put on this block and this build did not read. */
     val unknown: Map<String, JsonNode> = emptyMap(),
+    val fontSizePt: Double? = null,
+    val align: MathAlign = MathAlign.CENTER,
+    val backgroundColor: Int? = null,
 ) : Element {
     companion object {
         /** The box a fresh block is placed in, in points — wide enough for a short formula. */

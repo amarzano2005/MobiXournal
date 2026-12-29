@@ -16,6 +16,7 @@ enum class BundledFontGroup {
     LIBERATION_SANS,
     LIBERATION_SERIF,
     LIBERATION_MONO,
+    STIX_TWO_MATH,
 }
 
 object BundledFontCatalog {
@@ -29,6 +30,8 @@ object BundledFontCatalog {
         val key = FontDescription.parse(family).family.trim().lowercase()
         return when {
             key == "inter" || key == "helvetica" -> null
+            key == "stix two math" || key == "stixtwomath" || key == "math" ->
+                BundledFontGroup.STIX_TWO_MATH
             key == "sans" || key == "sans-serif" || key == "dejavu sans" || key == "dejavusans" ->
                 BundledFontGroup.DEJAVU_SANS
             key == "monospace" || key == "mono" || key == "dejavu sans mono" || key == "dejavusansmono" ->
@@ -58,6 +61,7 @@ object BundledFontCatalog {
         BundledFontGroup.LIBERATION_SANS -> "fonts/LiberationSans-${styleSuffix(bold, italic)}.ttf"
         BundledFontGroup.LIBERATION_SERIF -> "fonts/LiberationSerif-${styleSuffix(bold, italic)}.ttf"
         BundledFontGroup.LIBERATION_MONO -> "fonts/LiberationMono-${styleSuffix(bold, italic)}.ttf"
+        BundledFontGroup.STIX_TWO_MATH -> "fonts/STIXTwoMath-Regular.ttf"
     }
 
     /** Convenience overload resolving [family] directly to a bundled font asset path, or null. */
