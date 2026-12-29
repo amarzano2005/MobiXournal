@@ -153,7 +153,7 @@ fun FrameWindowScope.DesktopApp(
         onDispose { window.removeWindowFocusListener(listener) }
     }
     // A tab holds a reader's file handle (a `.mobix` archive); closing the window closes them all.
-    DisposableEffect(Unit) { onDispose { state.tabs.closeAll() } }
+    DisposableEffect(Unit) { onDispose { state.panes.closeAll() } }
 
     loanWindowDialogs(state, dialogs)
     DisposableEffect(window) {

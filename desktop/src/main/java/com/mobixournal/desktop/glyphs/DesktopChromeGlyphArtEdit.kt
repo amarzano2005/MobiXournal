@@ -624,4 +624,13 @@ private fun MutableMap<DesktopChromeGlyph, DesktopGlyphArt>.putStateAndPaneGlyph
             ),
         ),
     )
+    put(
+        DesktopChromeGlyph.SPLIT_VIEW,
+        DesktopGlyphArt(
+            listOf(
+                RoundRect(3.5f, 4.5f, 17f, 15f, 1.5f),
+                Line(12f, 4.5f, 12f, 19.5f),
+            ),
+        ),
+    )
 }

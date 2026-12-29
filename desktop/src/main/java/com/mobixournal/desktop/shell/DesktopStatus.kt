@@ -135,6 +135,9 @@ internal fun StatusBar(
     refusal: String? = null,
     /** The file an open is reading, by its name, or `null`. */
     opening: String? = null,
+    splitActive: Boolean = false,
+    activePane: Int = 0,
+    onSwitchPane: () -> Unit = {},
     layers: LayerMenuActions = LayerMenuActions(),
     onOpenPageSetup: () -> Unit = {},
     onSelectPage: (Int) -> Unit = {},
@@ -160,6 +163,10 @@ internal fun StatusBar(
             val bgSummary = page?.let {
                 pageBackgroundLabel(it.background) ?: if (it.background is com.mobixournal.format.model.Background.Pdf) "PDF" else "Plain"
             }.orEmpty()
+            if (splitActive) {
+                StatusPaneIndicator(activePane = activePane, onClick = onSwitchPane)
+                StatusDivider()
+            }
             StatusPageCluster(tab.page, tab.pageCount, onSelectPage)
             if (layers.canManage && layers.layers.isNotEmpty()) {
                 StatusDivider()

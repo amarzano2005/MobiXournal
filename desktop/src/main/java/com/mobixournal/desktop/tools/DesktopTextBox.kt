@@ -83,6 +83,7 @@ class DesktopTextBox {
         pageW: Double,
         pageH: Double,
         ink: DesktopInk,
+        paneIndex: Int = 0,
         onEdited: (DesktopTab, Int) -> Unit,
     ) {
         val wasOpen = box != null
@@ -96,7 +97,7 @@ class DesktopTextBox {
         tab.selection = null
         val opened = textBoxAt(tab, x, y, pageW, pageH, ink)
         box = if (hit != null) {
-            opened
+            opened.copy(paneIndex = paneIndex)
         } else {
             val chosenFont = FontDescription.parse(defaultFont).copy(bold = defaultBold, italic = defaultItalic).compose()
             val chosenSize = defaultSizePt ?: opened.size
@@ -124,6 +125,7 @@ class DesktopTextBox {
                 lineSpacing = defaultLineSpacing,
                 listKind = defaultListKind,
                 typingStyle = initialTypingStyle,
+                paneIndex = paneIndex,
             )
         }
     }
@@ -134,11 +136,12 @@ class DesktopTextBox {
         element: TextElement,
         pageW: Double,
         pageH: Double,
+        paneIndex: Int = 0,
     ) {
-        if (box?.editing === element) return
+        if (box?.editing === element && box?.paneIndex == paneIndex) return
         openedFromSelect = true
         tab.selection = null
-        box = editingBox(tab, pageW, pageH, element, element.x, element.y)
+        box = editingBox(tab, pageW, pageH, element, element.x, element.y).copy(paneIndex = paneIndex)
     }
 
     /**

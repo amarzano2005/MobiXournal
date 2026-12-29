@@ -86,36 +86,24 @@ internal fun PageWorkspace(
     val inFocusMode = state.prefs.focusMode && state.active != null
     CompositionLocalProvider(LocalNavigationState provides state.prefs.navigation) {
         Row(Modifier.fillMaxSize()) {
-            // Docked bands snap without layout animations (`docs/interface-contract.md` §7), avoiding
-            // continuous canvas reflow and refit churn on every toggle.
             if (!inFocusMode && state.sidebarVisible) {
                 WorkspaceSidebar(state, tab)
             }
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                if (!inFocusMode) {
-                    Header(
-                        tabs = state.tabs,
-                        saving = state.isSaving,
-                        onActivate = { index -> state.tabs.activate(index) },
-                        onClose = { index -> state.requestCloseTab(index) },
-                        onCloseOthers = { index -> state.requestCloseOtherTabs(index) },
-                        onSaveTab = { index ->
-                            state.tabs.activate(index)
-                            state.saveOrPick(onSavePicker)
-                        },
-                        onSaveAsTab = { index ->
-                            state.tabs.activate(index)
-                            onSavePicker()
-                        },
-                        onExportPdfTab = { index ->
-                            state.tabs.activate(index)
-                            onExportPdfPicker()
-                        },
-                        onMove = { from, to -> state.tabs.move(from, to) },
-                        onNew = { state.newDocument() },
-                    )
-                }
-                WorkspaceCanvas(state, tab, tablet, onSavePicker, onInsertImagePicker, Modifier.weight(1f).fillMaxWidth())
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                SplitWorkspace(
+                    state = state,
+                    tablet = tablet,
+                    inFocusMode = inFocusMode,
+                    onSavePicker = onSavePicker,
+                    onExportPdfPicker = onExportPdfPicker,
+                    onInsertImagePicker = onInsertImagePicker,
+                )
+                DesktopFocusOverlay(
+                    state = state,
+                    tab = tab,
+                    onSavePicker = onSavePicker,
+                    onInsertImagePicker = onInsertImagePicker,
+                )
             }
             if (state.prefs.inspectorPolicy != InspectorPolicy.NEVER) {
                 InspectorLane(state = state, tab = tab)
@@ -125,11 +113,11 @@ internal fun PageWorkspace(
 }
 
 @Composable
-private fun WorkspaceCanvas(
+internal fun WorkspaceCanvas(
     state: DesktopShellState,
+    paneIndex: Int = 0,
     tab: DesktopTab,
     tablet: DesktopTablet?,
-    onSavePicker: () -> Unit,
     onInsertImagePicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -155,9 +143,10 @@ private fun WorkspaceCanvas(
             onPlaceCircuit = { kind, span, widthPt -> state.placeCircuit(tab, kind, span, widthPt) },
             onEditLiving = { state.runSelection(SelectionAction.EDIT) },
             text = TextBoxUi(
-                box = state.textBox.box,
+                box = state.textBox.box?.takeIf { it.paneIndex == paneIndex },
                 onPress = { x, y, pageW, pageH ->
-                    state.textBox.begin(tab, x, y, pageW, pageH, state.ink, state::edited)
+                    state.panes.focusPane(paneIndex)
+                    state.textBox.begin(tab, x, y, pageW, pageH, state.ink, paneIndex = paneIndex, onEdited = state::edited)
                 },
                 onChange = { text -> state.textBox.change(text) },
                 onMoveBy = { dx, dy -> state.textBox.moveBy(dx, dy) },
@@ -188,14 +177,15 @@ private fun WorkspaceCanvas(
             },
             modifier = Modifier.fillMaxSize(),
             hud = HudUi(
-                open = { state.ring.open },
+                open = { if (state.ring.ownerPane == paneIndex) state.ring.open else null },
                 onPress = { x, y, density -> state.ring.press(x, y, density) },
                 slots = state.ring.slots,
-                onPointerAt = { at, density -> state.ring.notePointer(at, density) },
-                onBounds = state.ring::noteBounds,
+                onPointerAt = { at, density -> state.ring.notePointer(paneIndex, at, density) },
+                onBounds = { size -> state.ring.noteBounds(paneIndex, size) },
                 pressHeld = { state.ring.pressHeld },
                 onRelease = { state.ring.release() },
             ),
+            onFocusPane = { state.panes.focusPane(paneIndex) },
         )
         com.mobixournal.desktop.math.MathGhostOverlay(state, tab)
         DesktopShapeCandidatesBar(
@@ -204,12 +194,6 @@ private fun WorkspaceCanvas(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = if (inFocusMode && state.prefs.focus.dock == FocusDeckDock.BOTTOM) 56.dp else 14.dp),
-        )
-        DesktopFocusOverlay(
-            state = state,
-            tab = tab,
-            onSavePicker = onSavePicker,
-            onInsertImagePicker = onInsertImagePicker,
         )
         DialHudOverlay(tablet?.dialHud)
     }

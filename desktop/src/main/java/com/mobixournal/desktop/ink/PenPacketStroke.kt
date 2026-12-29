@@ -79,6 +79,8 @@ internal class PenPacketStroke(
     private val hud: HudUi = HudUi(),
     /** The canvas's density, for the ring's dp geometry — the packets themselves carry no density. */
     private val density: Float = 1f,
+    /** Invoked on tip-down inside bounds so stylus writing focuses the target split pane. */
+    private val onFocusPane: () -> Unit = {},
 ) {
 
     /** True while a tip-down is answering the ring, so one press is one answer and not a stream of them. */
@@ -252,6 +254,7 @@ internal class PenPacketStroke(
                 contactIgnoredAtNanos = packet.atNanos
                 return
             }
+            onFocusPane()
             drawing = true
             onOwnership(true)
             gesture.down(pointer(packet, local))

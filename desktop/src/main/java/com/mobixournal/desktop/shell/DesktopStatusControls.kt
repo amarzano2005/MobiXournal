@@ -101,6 +101,37 @@ internal fun StatusDivider() {
     )
 }
 
+/** Compact clickable two-cell indicator showing and switching the focused split pane (`F6`). */
+@Composable
+internal fun StatusPaneIndicator(
+    activePane: Int,
+    onClick: () -> Unit,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val borderColor = if (hovered) DesktopTheme.accent else DesktopTheme.borderSubtle
+    Box {
+        Row(
+            Modifier
+                .height(18.dp)
+                .clip(STATUS_FLAT_SHAPE)
+                .background(DesktopTheme.panelField, STATUS_FLAT_SHAPE)
+                .border(1.dp, borderColor, STATUS_FLAT_SHAPE)
+                .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
+                .padding(horizontal = 3.dp)
+                .semantics { contentDescription = "Switch active split pane" },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            repeat(2) { idx ->
+                val fill = if (idx == activePane) DesktopTheme.accent else DesktopTheme.borderSubtle
+                Box(Modifier.width(7.dp).height(10.dp).background(fill, STATUS_FLAT_SHAPE))
+            }
+        }
+        DesktopTooltip("Switch active pane", visible = hovered, shortcut = "F6")
+    }
+}
+
 /** Flat status bar control: no border or background at rest, subtle hover wash on pointer entry. */
 @Composable
 private fun StatusFlatButton(

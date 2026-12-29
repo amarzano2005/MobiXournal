@@ -43,12 +43,16 @@ class CloseRequest internal constructor(
  * a dirty one answers false and puts the question on screen. The answer is "did it close", which is what
  * `Ctrl+W` and the close glyph need to know.
  */
-fun DesktopShellState.requestCloseTab(index: Int): Boolean {
+fun DesktopShellState.requestCloseTab(index: Int): Boolean =
+    requestCloseTabInPane(panes.activePane, index)
+
+fun DesktopShellState.requestCloseTabInPane(paneIndex: Int, index: Int): Boolean {
     if (closeRequest != null) return false
-    val tab = tabs.all.getOrNull(index) ?: return false
-    // A save owns this tab's document: the close is **kept**, not refused. The glyph, `Ctrl+W` and the
-    // window's X all answered nothing for as long as a write lasted, which is the one thing a reader
-    // quitting the window reads as a freeze ([flushPendingClose] answers them the moment the save lands).
+    val tab = panes.tabsFor(paneIndex).all.getOrNull(index) ?: return false
+    if (tab.session.isMirrored) {
+        panes.closeTab(tab)
+        return true
+    }
     if (isSaving) {
         saveState.closeAfterSave = tab
         return false
@@ -65,24 +69,27 @@ fun DesktopShellState.requestCloseTab(index: Int): Boolean {
 fun DesktopShellState.requestCloseActive(): Boolean = requestCloseTab(tabs.activeIndex)
 
 /**
- * Ask to close every tab except [keepIndex]. Clean tabs close immediately; the first dirty tab
- * opens the standard Save / Discard / Cancel prompt instead of dropping edits silently.
+ * Ask to close every tab except [keepIndex] in the active pane. Clean or mirrored tabs close immediately.
  */
-fun DesktopShellState.requestCloseOtherTabs(keepIndex: Int): Boolean {
-    if (closeRequest != null || tabs.size <= 1) return false
-    val keep = tabs.all.getOrNull(keepIndex) ?: return false
-    val others = tabs.all.filter { it !== keep }
+fun DesktopShellState.requestCloseOtherTabs(keepIndex: Int): Boolean =
+    requestCloseOtherTabsInPane(panes.activePane, keepIndex)
+
+fun DesktopShellState.requestCloseOtherTabsInPane(paneIndex: Int, keepIndex: Int): Boolean {
+    val strip = panes.tabsFor(paneIndex)
+    if (closeRequest != null || strip.size <= 1) return false
+    val keep = strip.all.getOrNull(keepIndex) ?: return false
+    val others = strip.all.filter { it !== keep }
     if (isSaving) return false
-    val dirtyOthers = others.filter { it.isDirty }
+    val dirtyOthers = others.filter { it.isDirty && !it.session.isMirrored }
     for (other in others) {
-        if (!other.isDirty) settle(other)
+        if (!other.isDirty || other.session.isMirrored) settle(other)
     }
     if (dirtyOthers.isEmpty()) {
-        tabs.activate(keep)
+        panes.focusTab(keep)
         return true
     }
     val first = dirtyOthers.first()
-    tabs.activate(first)
+    panes.focusTab(first)
     closeRequest = CloseRequest(
         tab = first,
         exit = false,
@@ -95,23 +102,21 @@ fun DesktopShellState.requestCloseOtherTabs(keepIndex: Int): Boolean {
 /**
  * Ask to close the **window** — what its X button calls.
  *
- * Answers true when it may go now (nothing dirty), false when a question is up. It activates the tab it
- * asks about: a question about a document the user cannot see is a question about the wrong document.
+ * Prompts once per unique dirty document session across both split panes.
  */
 fun DesktopShellState.requestExit(): Boolean {
     if (exitAllowed) return true
     if (closeRequest != null) return false
-    // The same promise as a tab's close: the X waits for the write instead of going dead.
     if (isSaving) {
         saveState.exitAfterSave = true
         return false
     }
-    val dirty = tabs.all.firstOrNull { it.isDirty }
+    val dirty = panes.uniqueSessionTabs().firstOrNull { it.isDirty }
     if (dirty == null) {
         exitAllowed = true
         return true
     }
-    tabs.activate(dirty)
+    panes.focusTab(dirty)
     closeRequest = CloseRequest(dirty, exit = true)
     return false
 }
@@ -207,7 +212,7 @@ fun DesktopShellState.flushRecovery(): Int {
 /** Capture tab state on the UI thread before the quiet writer changes dispatcher. */
 internal fun DesktopShellState.prepareRecovery(): List<Pair<DesktopRecovery, DesktopRecovery.Request>> {
     val store = recovery ?: return emptyList()
-    return tabs.all.filter { it.isDirty }.map { store to store.prepare(it) }
+    return panes.uniqueSessionTabs().filter { it.isDirty }.map { store to store.prepare(it) }
 }
 
 /** The edits are in the file: the crash snapshot has no reason to outlive them. */
@@ -224,24 +229,21 @@ internal fun DesktopShellState.noteSaved(tab: DesktopTab) {
  * (`DesktopAudioSession.forget`).
  */
 internal fun DesktopShellState.closeActiveTab() {
-    DesktopAudioSession.forget(active)
-    tabs.closeActive()
+    val closing = active ?: return
+    if (!closing.session.isMirrored) DesktopAudioSession.forget(closing)
+    panes.closeTab(closing)
 }
 
 /**
  * Settle [tab]'s crash snapshot — delete the file and forget it — then close the tab if it is still
- * open. A snapshot outliving the edits it holds is the one way a recovered tab can be offered twice or
- * resurrect work the user discarded, so every close path comes through here.
+ * open. When another mirrored view stays open, only this view is released.
  */
 internal fun DesktopShellState.settle(tab: DesktopTab) {
-    noteSaved(tab)
-    val index = tabs.all.indexOf(tab)
-    if (index >= 0) {
-        // The recording and the clip belong to this document: finishing them here is what keeps a take
-        // from outliving the tab whose strokes it stamps (`DesktopAudioSession.forget`).
+    if (!tab.session.isMirrored) {
+        noteSaved(tab)
         DesktopAudioSession.forget(tab)
-        tabs.close(index)
     }
+    panes.closeTab(tab)
 }
 
 /**
@@ -257,21 +259,23 @@ internal fun DesktopShellState.flushPendingClose() {
     val exit = saveState.exitAfterSave
     saveState.closeAfterSave = null
     saveState.exitAfterSave = false
-    // The window's X outranks a tab's glyph: it asks about this tab and then every other dirty one.
     if (exit) { requestExit(); return }
-    val index = pending?.let { tabs.all.indexOf(it) } ?: -1
-    if (index >= 0) requestCloseTab(index)
+    val pane = pending?.let { panes.paneOf(it) } ?: -1
+    if (pane >= 0 && pending != null) {
+        val index = panes.tabsFor(pane).all.indexOf(pending)
+        if (index >= 0) requestCloseTabInPane(pane, index)
+    }
 }
 
 /** After a closed tab: continue exiting, walk remaining close-others tabs, or activate the kept tab. */
 private fun DesktopShellState.continueClose(request: CloseRequest) {
     if (request.exit) {
-        val next = tabs.all.firstOrNull { it.isDirty }
+        val next = panes.uniqueSessionTabs().firstOrNull { it.isDirty }
         if (next == null) {
             exitAllowed = true
             return
         }
-        tabs.activate(next)
+        panes.focusTab(next)
         closeRequest = CloseRequest(next, exit = true)
         return
     }
@@ -279,18 +283,18 @@ private fun DesktopShellState.continueClose(request: CloseRequest) {
         val rest = request.remaining.toMutableList()
         while (rest.isNotEmpty()) {
             val next = rest.removeAt(0)
-            if (next !in tabs.all) continue
-            if (!next.isDirty) {
+            if (next !in panes.allTabs()) continue
+            if (!next.isDirty || next.session.isMirrored) {
                 settle(next)
                 continue
             }
-            tabs.activate(next)
+            panes.focusTab(next)
             closeRequest = CloseRequest(next, exit = false, remaining = rest, keepAfter = request.keepAfter)
             return
         }
     }
     val keep = request.keepAfter
-    if (keep != null && keep in tabs.all) {
-        tabs.activate(keep)
+    if (keep != null && keep in panes.allTabs()) {
+        panes.focusTab(keep)
     }
 }

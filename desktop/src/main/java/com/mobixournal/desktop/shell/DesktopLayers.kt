@@ -70,9 +70,12 @@ data class LayerMenuActions(
  * (`LayersPanel.kt`), and the draft has to survive the menu closing behind it.
  */
 internal class DesktopLayers(
-    private val tabs: DesktopTabs,
+    private val tabsProvider: () -> DesktopTabs,
     private val edited: (DesktopTab, Int) -> Unit,
 ) {
+    constructor(tabs: DesktopTabs, edited: (DesktopTab, Int) -> Unit) : this({ tabs }, edited)
+
+    private val tabs: DesktopTabs get() = tabsProvider()
 
     /** The layer whose name is being typed, or null while no rename is up. */
     var renaming by mutableStateOf<Int?>(null)

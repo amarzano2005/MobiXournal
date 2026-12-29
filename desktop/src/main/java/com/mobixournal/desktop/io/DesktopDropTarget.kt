@@ -68,10 +68,11 @@ object DesktopDropTarget {
         files: List<File>,
         dropPoint: Point? = null,
     ) {
+        val targetTab = targetTabForDrop(state, dropPoint)
         for (file in files) {
             when (classify(file)) {
                 DroppedFileKind.IMAGE -> {
-                    val tab = state.active ?: run {
+                    val tab = targetTab ?: run {
                         state.newDocument()
                         state.active
                     }
@@ -94,6 +95,27 @@ object DesktopDropTarget {
                 }
             }
         }
+    }
+
+    /**
+     * Resolve which visible split pane contains [dropPoint] (focusing it so drops land where the
+     * pointer is), falling back to [DesktopShellState.active].
+     */
+    internal fun targetTabForDrop(state: DesktopShellState, dropPoint: Point?): DesktopTab? {
+        if (dropPoint != null && state.panes.splitActive) {
+            for (paneIdx in 0..1) {
+                val tab = state.panes.tabsFor(paneIdx).active ?: continue
+                if (tab.viewWidth <= 0f || tab.viewHeight <= 0f) continue
+                val density = tab.canvasDensity.takeIf { it > 0f } ?: continue
+                val localX = dropPoint.x - tab.canvasOriginX / density
+                val localY = dropPoint.y - tab.canvasOriginY / density
+                if (localX >= 0f && localY >= 0f && localX <= tab.viewWidth && localY <= tab.viewHeight) {
+                    state.panes.focusPane(paneIdx)
+                    return tab
+                }
+            }
+        }
+        return state.active
     }
 
     /**

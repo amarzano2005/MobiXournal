@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-split-view"
+title = "Desktop Left | Right split view and title-bar view toggles"
+description = "Added shared SplitLayoutMath and MirrorDocColors in mobix-core; added DesktopChromeGlyph.SPLIT_VIEW, ShellCommand TOGGLE_SPLIT_VIEW/MIRROR_TAB_IN_SPLIT/SWITCH_SPLIT_PANE, and Ctrl+\\ / Ctrl+Shift+\\ / F6 bindings; extracted ref-counted DesktopDocumentSession from DesktopTab with DesktopPaneManager for Left | Right split view, live mirroring, deduplicated closing/recovery, and auto-collapse when closing a pane's last tab; moved Split view and Focus mode icon buttons left of Find in DesktopMenuBar and removed the redundant toolbar Focus toggle; built DesktopSplitWorkspace with magnetic 33/50/67% divider, ratio HUD, double-click reset, A1 popup menu, focused/unfocused TabStrip bar, mirror dots, TabContextMenu entries, and StatusPaneIndicator; hardened PenPacketPan/PenPacketStroke bounds+focus, DesktopRing ownerPane, TextBoxDraft paneIndex, and DesktopDropTarget hit-testing; added DesktopSplitViewTest; updated docs/desktop-ui-layout.md and docs/document-session.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-30
+completed = 2026-12-30
+tags = []
+design = "material: opaque Classic GTK3 band and popupSurface tokens at 4 dp corners with 1 dp seam resting divider and no shadow; tokens: DesktopTheme palette, MirrorDocColors from mobix-core, SplitLayoutMath constants, zero literal hex or RoundedCornerShape outside DesktopTheme.kt; glyph: DesktopChromeGlyph.SPLIT_VIEW, FULLSCREEN, MOVE_TO_PANE, MIRROR_PANE, SWAP_HORIZ, CLOSE; states: focused vs unfocused active tab top bar, hover/active/drag divider accent highlight, clickable status pane indicator tooltip; copy: English labels, tooltips, and menus; keyboard: Ctrl+\\, Ctrl+Shift+\\, F6, Ctrl+Shift+F wired in ShortcutTable and View menu; parity: mirrors Android dual-pane model with desktop-specific auto-collapse on last tab close and title-bar toggles; docs: updated docs/desktop-ui-layout.md and docs/document-session.md (both <= 300 lines); tests: DesktopSplitViewTest, DocsGuardTest, SourceStructureTest, DesktopMenuBarTest, DesktopFocusModeTest, DesktopBarConfigTest, ChromeGlyphsTest, DesktopMotionContractGuardTest, DesktopTextFeedbackContractTest, DesktopClosingTest, DesktopTabsTest"
+
+[[task]]
 id = "desktop-focus-deck-dock-and-drag-fix"
 title = "Fix desktop Focus deck dock alignment and live grip drag"
 description = "Fixed DesktopFocusModePill.kt so DesktopFocusDeck applies the incoming BoxScope.align modifier directly to its outer Box (previously wrapped in Box(modifier = Modifier) which pinned the deck to TopStart regardless of dock setting); added live drag offset, accent border while dragging, FocusDockPreviewBar edge-snap indicator, hand cursor, hover fill, tooltip ('Drag to move · Click to cycle edge'), and rememberUpdatedState callbacks in FocusDeckGripHandle; wrapped onDragStep with rememberUpdatedState in DesktopBarCustomizer.kt DraggableBarChip to prevent stale index during multi-step drags; added ImageComposeScene 4-edge centroid render test in DesktopFocusModeTest.kt pumping 15 frames past desktopSurfaceFade; refreshed :desktop:createDistributable."

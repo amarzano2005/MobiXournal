@@ -139,18 +139,16 @@ data class PageMenuActions(
  * same way it takes a stroke back, and the added page is a page the file will carry.
  */
 internal class DesktopPages(
-    private val tabs: DesktopTabs,
+    private val tabsProvider: () -> DesktopTabs,
     private val edited: (DesktopTab, Int) -> Unit,
     private val defaultSize: () -> Pair<Double, Double>,
-    /** The unit the page format was set to (`DesktopSettings.pageSizeUnit`), read at menu time. */
     private val sizeUnit: () -> PageSizeUnit = { PageSizeUnit.MM },
-    /** The configured quick-size step in millimetres, read at menu time. */
     private val sizeStepMm: () -> Double = { com.mobixournal.render.PageSizeStep.DEFAULT_MM },
-    /** What a change to the page **list** invalidates: every thumbnail after the one that moved. */
     private val onStructure: (DesktopTab) -> Unit = {},
-    /** Remaps cached thumbnails when pages are purely reordered without altering page contents. */
     private val onReorder: (DesktopTab, List<Int>) -> Unit = { tab, _ -> onStructure(tab) },
 ) {
+    constructor(tabs: DesktopTabs, edited: (DesktopTab, Int) -> Unit, defaultSize: () -> Pair<Double, Double>, sizeUnit: () -> PageSizeUnit = { PageSizeUnit.MM }, sizeStepMm: () -> Double = { com.mobixournal.render.PageSizeStep.DEFAULT_MM }, onStructure: (DesktopTab) -> Unit = {}, onReorder: (DesktopTab, List<Int>) -> Unit = { tab, _ -> onStructure(tab) }) : this({ tabs }, edited, defaultSize, sizeUnit, sizeStepMm, onStructure, onReorder)
+    private val tabs: DesktopTabs get() = tabsProvider()
 
     /** The tab the command acts on, or null when the window is empty. */
     private fun active(): DesktopTab? = tabs.active

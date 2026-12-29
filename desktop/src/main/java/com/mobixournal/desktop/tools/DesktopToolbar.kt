@@ -123,7 +123,6 @@ private fun ToolbarActionRow(
     val showClipboard = tb.isActionVisible(ToolbarActionGroup.CLIPBOARD)
     val showPages = tb.isActionVisible(ToolbarActionGroup.PAGES)
     val showAudio = audio != null && tb.isActionVisible(ToolbarActionGroup.AUDIO)
-    val showFocus = tb.isActionVisible(ToolbarActionGroup.FOCUS)
     var wroteGroup = false
     val sepIfNeeded: @Composable () -> Unit = { if (wroteGroup) ToolbarSep() }
 
@@ -185,14 +184,6 @@ private fun ToolbarActionRow(
                 )
                 wroteGroup = true
             }
-        }
-        if (showFocus) {
-            ToolbarChromeButton(
-                glyph = DesktopChromeGlyph.FULLSCREEN,
-                tooltip = if (state.prefs.focusMode) "Exit focus mode" else "Focus mode",
-                shortcut = "Ctrl+Shift+F",
-                picked = state.prefs.focusMode,
-            ) { state.apply(ShellCommand.TOGGLE_FOCUS_MODE) }
         }
     }
 }
@@ -502,14 +493,6 @@ private fun ToolbarCompactRow(
                     onRecordingFinalized = { state.noteEdit() },
                 )
             }
-        }
-        if (tb.isActionVisible(ToolbarActionGroup.FOCUS)) {
-            ToolbarChromeButton(
-                glyph = DesktopChromeGlyph.FULLSCREEN,
-                tooltip = if (state.prefs.focusMode) "Exit focus mode" else "Focus mode",
-                shortcut = "Ctrl+Shift+F",
-                picked = state.prefs.focusMode,
-            ) { state.apply(ShellCommand.TOGGLE_FOCUS_MODE) }
         }
     }
 }

@@ -100,6 +100,7 @@ internal enum class DesktopChromeGlyph {
     EXPAND,
     FULLSCREEN,
     FULLSCREEN_EXIT,
+    SPLIT_VIEW,
     GRID_VIEW,
     LIST_VIEW,
     MERGE_DOWN,

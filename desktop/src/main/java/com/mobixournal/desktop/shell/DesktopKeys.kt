@@ -97,6 +97,9 @@ enum class ShellCommand {
      */
     TOGGLE_FULLSCREEN,
     TOGGLE_FOCUS_MODE,
+    TOGGLE_SPLIT_VIEW,
+    MIRROR_TAB_IN_SPLIT,
+    SWITCH_SPLIT_PANE,
 
     /**
      * The **toggles** of the Shortcuts page: one press picks the tool, the next puts back the one that was

@@ -100,10 +100,16 @@ fun TabStrip(
     onMove: (Int, Int) -> Unit,
     onNew: () -> Unit,
     modifier: Modifier = Modifier,
+    paneFocused: Boolean = true,
+    splitActive: Boolean = false,
+    mirrorColors: Map<String, Int> = emptyMap(),
     onCloseOthers: (Int) -> Unit = {},
     onSaveTab: (Int) -> Unit = {},
     onSaveAsTab: (Int) -> Unit = {},
     onExportPdfTab: (Int) -> Unit = {},
+    onOpenInSplit: ((Int) -> Unit)? = null,
+    onMoveToOtherPane: ((Int) -> Unit)? = null,
+    onMirrorInSplit: ((Int) -> Unit)? = null,
 ) {
     val widths = remember { mutableMapOf<String, Float>() }
     var renamingKey by remember { mutableStateOf<String?>(null) }
@@ -144,7 +150,8 @@ fun TabStrip(
                     val carried = dragFrom == index
                     val shift = if (dragFrom >= 0) ReorderMath.neighborShift(index, dragFrom, landing, carriedWidth) else 0f
                     TabItem(
-                        tab = tab, hasStartBorder = index > 0, active = index == tabs.activeIndex, activeDrag = dragFrom >= 0, dragging = carried,
+                        tab = tab, hasStartBorder = index > 0, active = index == tabs.activeIndex, paneFocused = paneFocused,
+                        splitActive = splitActive, mirrorColorArgb = mirrorColors[tab.key], activeDrag = dragFrom >= 0, dragging = carried,
                         landing = dragFrom >= 0 && !carried && landing == index, landingAfter = landing > dragFrom,
                         dragOffset = if (carried) dragX else 0f, neighborShift = shift, renaming = renamingKey == tab.key,
                         onMeasure = { widths[tab.key] = it }, onActivate = { onActivate(index) },
@@ -157,6 +164,9 @@ fun TabStrip(
                             onRename = { renamingKey = tab.key }, onSave = { onSaveTab(index) },
                             onSaveAs = { onSaveAsTab(index) }, onExportPdf = { onExportPdfTab(index) },
                             onCopyPath = { copyTabPath(tab) },
+                            onOpenInSplit = onOpenInSplit?.let { cb -> { cb(index) } },
+                            onMoveToOtherPane = onMoveToOtherPane?.let { cb -> { cb(index) } },
+                            onMirrorInSplit = onMirrorInSplit?.let { cb -> { cb(index) } },
                         ),
                         tabCount = tabs.size,
                         onDragStart = { dragFrom = index; dragX = 0f }, onDrag = { dragX += it },
@@ -194,6 +204,9 @@ private fun TabItem(
     tab: DesktopTab,
     hasStartBorder: Boolean,
     active: Boolean,
+    paneFocused: Boolean = true,
+    splitActive: Boolean = false,
+    mirrorColorArgb: Int? = null,
     activeDrag: Boolean,
     dragging: Boolean,
     landing: Boolean,
@@ -227,6 +240,7 @@ private fun TabItem(
             tabKey = tab.key,
             hasStartBorder = hasStartBorder,
             active = active,
+            paneFocused = paneFocused,
             activeDrag = activeDrag,
             dragging = dragging,
             landing = landing,
@@ -260,10 +274,11 @@ private fun TabItem(
                     tabCount = tabCount,
                     actions = contextActions,
                     onDismiss = onDismissContextMenu,
+                    splitActive = splitActive,
                 )
             }
         }
-        TabItemContent(tab, active, isPdfBacked, renaming, hovered, onRenameDone, onClose)
+        TabItemContent(tab, active, paneFocused, isPdfBacked, mirrorColorArgb, renaming, hovered, onRenameDone, onClose)
     }
 }
 
@@ -271,7 +286,9 @@ private fun TabItem(
 private fun TabItemContent(
     tab: DesktopTab,
     active: Boolean,
+    paneFocused: Boolean,
     isPdfBacked: Boolean,
+    mirrorColorArgb: Int?,
     renaming: Boolean,
     hovered: Boolean,
     onRenameDone: () -> Unit,
@@ -282,12 +299,16 @@ private fun TabItemContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!renaming) {
+            if (mirrorColorArgb != null) {
+                Box(Modifier.size(DIRTY_DOT_DP.dp).background(Color(mirrorColorArgb), CircleShape))
+                Spacer(Modifier.width(5.dp))
+            }
             Canvas(Modifier.size(13.dp)) {
                 drawDesktopChromeGlyph(
                     if (isPdfBacked) DesktopChromeGlyph.PDF else DesktopChromeGlyph.DESCRIPTION,
                     when {
                         isPdfBacked -> DesktopTheme.documentRed
-                        active -> DesktopTheme.inkSecondary
+                        active && paneFocused -> DesktopTheme.inkSecondary
                         else -> DesktopTheme.inkMuted
                     },
                 )
@@ -299,7 +320,11 @@ private fun TabItemContent(
         } else {
             Text(
                 text = tab.title,
-                color = if (active) DesktopTheme.ink else DesktopTheme.inkMuted,
+                color = when {
+                    active && paneFocused -> DesktopTheme.ink
+                    active -> DesktopTheme.inkSecondary
+                    else -> DesktopTheme.inkMuted
+                },
                 style = DesktopTheme.tab,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -326,6 +351,7 @@ private fun Modifier.tabItemReorderModifier(
     tabKey: String,
     hasStartBorder: Boolean,
     active: Boolean,
+    paneFocused: Boolean,
     activeDrag: Boolean,
     dragging: Boolean,
     landing: Boolean,
@@ -359,6 +385,7 @@ private fun Modifier.tabItemReorderModifier(
     val latestDragEnd by rememberUpdatedState(onDragEnd)
     val latestDragCancel by rememberUpdatedState(onDragCancel)
     val accentColor = DesktopTheme.accent
+    val unfocusedTopColor = DesktopTheme.borderSubtle
     val borderColor = DesktopTheme.seam
     val hairlineColor = DesktopTheme.toolbarSep
 
@@ -380,7 +407,7 @@ private fun Modifier.tabItemReorderModifier(
         )
         .then(if (active || dragging) Modifier else Modifier.hoverFill(RectangleShape))
         .drawBehind {
-            drawTabFrame(active, dragging, hasStartBorder, landing, landingAfter, accentColor, borderColor, hairlineColor)
+            drawTabFrame(active, paneFocused, dragging, hasStartBorder, landing, landingAfter, accentColor, unfocusedTopColor, borderColor, hairlineColor)
         }
         .hoverable(pointer)
         .pointerInput(tabKey) {
@@ -413,17 +440,23 @@ private fun Modifier.tabItemReorderModifier(
 
 private fun DrawScope.drawTabFrame(
     active: Boolean,
+    paneFocused: Boolean,
     dragging: Boolean,
     hasStartBorder: Boolean,
     landing: Boolean,
     landingAfter: Boolean,
     accentColor: Color,
+    unfocusedTopColor: Color,
     borderColor: Color,
     hairlineColor: Color,
 ) {
     val stroke = 1.dp.toPx()
     if (active && !dragging) {
-        drawRect(accentColor, Offset(0f, 0f), Size(size.width, 2.dp.toPx()))
+        if (paneFocused) {
+            drawRect(accentColor, Offset(0f, 0f), Size(size.width, 2.dp.toPx()))
+        } else {
+            drawRect(unfocusedTopColor, Offset(0f, 0f), Size(size.width, stroke))
+        }
         drawRect(borderColor, Offset(size.width - stroke, 0f), Size(stroke, size.height))
         if (hasStartBorder) {
             drawRect(borderColor, Offset(0f, 0f), Size(stroke, size.height))

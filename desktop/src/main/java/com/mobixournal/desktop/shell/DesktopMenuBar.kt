@@ -50,10 +50,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.appIcon
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawSettingsGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.BandEdge
+import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.NonModalMenuSurface
 import com.mobixournal.desktop.tools.bandDivider
@@ -138,6 +141,7 @@ internal fun DesktopMenuBar(
         )
         Spacer(Modifier.weight(1f))
         TitleBarRightActions(
+            actions = actions,
             searchTab = searchTab,
             chromeTracker = chromeTracker,
             onSearchQuery = onSearchQuery,
@@ -244,6 +248,7 @@ private fun TitleBarLeftMenus(
 
 @Composable
 private fun TitleBarRightActions(
+    actions: DesktopMenuBarActions,
     searchTab: DesktopTab?,
     chromeTracker: TitleBarChromeTracker?,
     onSearchQuery: (String) -> Unit,
@@ -259,8 +264,37 @@ private fun TitleBarRightActions(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        DesktopIconButton(
+            description = if (actions.splitView) "Close split view" else "Split view",
+            onClick = actions.onToggleSplitView,
+            size = 24.dp,
+            picked = actions.splitView,
+            shortcut = "Ctrl+\\",
+        ) {
+            Canvas(Modifier.size(14.dp)) {
+                drawDesktopChromeGlyph(
+                    DesktopChromeGlyph.SPLIT_VIEW,
+                    if (actions.splitView) DesktopTheme.accent else DesktopTheme.chromeInk,
+                )
+            }
+        }
+        DesktopIconButton(
+            description = if (actions.focusMode) "Exit focus mode" else "Focus mode",
+            onClick = actions.onToggleFocusMode,
+            size = 24.dp,
+            picked = actions.focusMode,
+            shortcut = "Ctrl+Shift+F",
+        ) {
+            Canvas(Modifier.size(14.dp)) {
+                drawDesktopChromeGlyph(
+                    DesktopChromeGlyph.FULLSCREEN,
+                    if (actions.focusMode) DesktopTheme.accent else DesktopTheme.chromeInk,
+                )
+            }
+        }
+        Spacer(Modifier.width(4.dp))
         TitleBarSearchField(
             tab = searchTab,
             chromeTracker = chromeTracker,

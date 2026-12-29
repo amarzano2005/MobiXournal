@@ -49,10 +49,16 @@ internal fun Header(
     onMove: (Int, Int) -> Unit,
     onNew: () -> Unit,
     saving: Boolean = false,
+    paneFocused: Boolean = true,
+    splitActive: Boolean = false,
+    mirrorColors: Map<String, Int> = emptyMap(),
     onCloseOthers: (Int) -> Unit = {},
     onSaveTab: (Int) -> Unit = {},
     onSaveAsTab: (Int) -> Unit = {},
     onExportPdfTab: (Int) -> Unit = {},
+    onOpenInSplit: ((Int) -> Unit)? = null,
+    onMoveToOtherPane: ((Int) -> Unit)? = null,
+    onMirrorInSplit: ((Int) -> Unit)? = null,
 ) {
     Row(
         Modifier
@@ -68,10 +74,16 @@ internal fun Header(
             onMove = onMove,
             onNew = onNew,
             modifier = Modifier.weight(1f),
+            paneFocused = paneFocused,
+            splitActive = splitActive,
+            mirrorColors = mirrorColors,
             onCloseOthers = onCloseOthers,
             onSaveTab = onSaveTab,
             onSaveAsTab = onSaveAsTab,
             onExportPdfTab = onExportPdfTab,
+            onOpenInSplit = onOpenInSplit,
+            onMoveToOtherPane = onMoveToOtherPane,
+            onMirrorInSplit = onMirrorInSplit,
         )
         if (saving) {
             val turn = rememberSavingTurn(true)

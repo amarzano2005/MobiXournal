@@ -114,6 +114,9 @@ internal object ShortcutTable {
         entry(ShellCommand.OPEN_SETTINGS, "Settings", "Ctrl+,"),
         entry(ShellCommand.TOGGLE_FULLSCREEN, "Full screen", "F11"),
         entry(ShellCommand.TOGGLE_FOCUS_MODE, "Focus mode", "Ctrl+Shift+F"),
+        entry(ShellCommand.TOGGLE_SPLIT_VIEW, "Split view", "Ctrl+\\"),
+        entry(ShellCommand.MIRROR_TAB_IN_SPLIT, "Mirror active tab in split", "Ctrl+Shift+\\"),
+        entry(ShellCommand.SWITCH_SPLIT_PANE, "Switch active split pane", "F6"),
         entry(ShellCommand.START_PAN, "Pan with the pointer", "Space"),
         // The ring at the pen — the door a mouse has, since the tertiary button already pans.
         entry(ShellCommand.RADIAL_HUD, "Ring at the pen", "Alt+B"),
@@ -194,7 +197,9 @@ internal object ShortcutTable {
         )
         putAll(letters)
         put(Key.Comma, ",")
+        put(Key.Backslash, "\\")
         put(Key.Tab, "Tab")
+        put(Key.F6, "F6")
         put(Key.F11, "F11")
         put(Key.F12, "F12")
         put(Key.Delete, "Delete")

@@ -74,6 +74,7 @@ internal fun PageSheet(
     onEdited: (Int) -> Unit,
     packets: PenPacketSource?,
     hud: HudUi = HudUi(),
+    onFocusPane: () -> Unit = {},
     /** Reports the AWT cursor a text-box handle drag holds, or null when the gesture ends. */
     onTextDragCursor: (Int?) -> Unit = {},
 ) {
@@ -90,12 +91,9 @@ internal fun PageSheet(
         extent = extent,
         onViewport = onViewport,
         onEdited = onEdited,
-        recognition = recognition,
-        recognitionSensitivity = recognitionSensitivity,
-        defaultFigureAspectLock = figures.defaultAspectLock,
-        snapToGrid = figures.snapToGrid,
-        packets = packets,
-        hud = hud,
+        recognition = recognition, recognitionSensitivity = recognitionSensitivity,
+        defaultFigureAspectLock = figures.defaultAspectLock, snapToGrid = figures.snapToGrid,
+        packets = packets, hud = hud, onFocusPane = onFocusPane,
     )
     SheetCanvas(
         tab = tab,
@@ -210,6 +208,7 @@ private fun PenPaths(
     packets: PenPacketSource?,
     /** The pen-tip ring: while it is up the packets answer it and never the page. */
     hud: HudUi = HudUi(),
+    onFocusPane: () -> Unit = {},
 ) {
     // A surface over the page owns the pointer: no packet may ink or pan behind a dialog, popup or
     // Settings while it is up (PointerOwnership).
@@ -243,6 +242,7 @@ private fun PenPaths(
             snapToGrid = snapToGrid,
             shapeSnapGuide = pointer.shapeSnapGuide,
             packets = packets,
+            onFocusPane = onFocusPane,
         )
     }
     DesktopDiagnostics.panSource(packets != null && live)
@@ -260,6 +260,9 @@ private fun PenPaths(
             owns = pointer.owns,
             edge = pointer.edge,
             packets = packets,
+            origin = origin,
+            extent = extent,
+            onFocusPane = onFocusPane,
         )
     }
 }
@@ -311,6 +314,7 @@ internal fun BoxWithConstraintsScope.CanvasBox(
     chrome: ChromeInset,
     /** The pen-tip ring: up or not, what it holds, and that its press is never the page's. */
     hud: HudUi = HudUi(),
+    onFocusPane: () -> Unit = {},
     /** Reports the AWT cursor a text-box handle drag holds, or null when the gesture ends. */
     onTextDragCursor: (Int?) -> Unit = {},
 ) {
@@ -357,6 +361,7 @@ internal fun BoxWithConstraintsScope.CanvasBox(
         onEdited = onEdited,
         packets = packets,
         hud = hud,
+        onFocusPane = onFocusPane,
         onTextDragCursor = onTextDragCursor,
     )
 }

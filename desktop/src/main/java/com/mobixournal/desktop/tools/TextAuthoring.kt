@@ -143,6 +143,8 @@ data class TextBoxDraft(
     val y: Double,
     val size: Double,
     val colour: Int,
+    /** Split pane that owns this active inline text editor. */
+    val paneIndex: Int = 0,
     /** The font description the box writes: a new box's is [TEXT_FONT], a re-opened one keeps its own. */
     val font: String = TEXT_FONT,
     /**

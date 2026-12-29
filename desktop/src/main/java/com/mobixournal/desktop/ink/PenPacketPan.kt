@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import kotlinx.coroutines.channels.Channel
 
 /**
@@ -62,6 +63,11 @@ internal class PenPacketPan(
     private val onEdge: (EdgeHit) -> Unit = {},
     /** The release glide, in dp of projected travel: the Scrolling section's *Smooth scrolling*. */
     private val onRelease: (Float, Float) -> Unit = { _, _ -> },
+    /** The canvas's top-left corner and pixel size; packets outside are ignored in split view. */
+    private val origin: () -> Offset = { Offset.Zero },
+    private val size: () -> Size = { Size(Float.MAX_VALUE, Float.MAX_VALUE) },
+    /** Invoked on tip-down inside bounds so stylus panning focuses the target pane. */
+    private val onFocusPane: () -> Unit = {},
 ) {
 
     private val inbox = java.util.concurrent.ConcurrentLinkedQueue<PenPacket>()
@@ -150,11 +156,19 @@ internal class PenPacketPan(
             return moved
         }
         if (!dragging) {
+            val localX = packet.x - origin().x
+            val localY = packet.y - origin().y
+            val box = size()
+            if (localX < 0f || localY < 0f || localX > box.width || localY > box.height) {
+                contactIgnored = true
+                return null
+            }
             // A tip-down on a surface over the sheet belongs to that surface, not to the page underneath.
             if (PointerOwnership.blocksAt(Offset(packet.x, packet.y))) {
                 contactIgnored = true
                 return null
             }
+            onFocusPane()
             dragging = true
             onOwnership(true)
             lastX = packet.x
@@ -261,6 +275,9 @@ internal fun PenPacketPan(
     /** The canvas's edge reading: a pan that reaches the paper's side flashes it (`EdgeBump`). */
     edge: EdgeBumpState,
     packets: PenPacketSource?,
+    origin: () -> Offset = { Offset.Zero },
+    extent: () -> Size = { Size(Float.MAX_VALUE, Float.MAX_VALUE) },
+    onFocusPane: () -> Unit = {},
 ) {
     // Settings ▸ Scrolling is the reader's answer to *how a scroll goes*, and the pen is a scroll: the
     // distance scales the pan, and the release carries on with the fluidity a notch glides with. The pan
@@ -270,6 +287,9 @@ internal fun PenPacketPan(
     // The latest reader, never the value it answered at composition: a flush happens on a packet, which
     // may land long after the frame that composed this.
     val live by rememberUpdatedState(viewport)
+    val liveOrigin by rememberUpdatedState(origin)
+    val liveExtent by rememberUpdatedState(extent)
+    val liveFocus by rememberUpdatedState(onFocusPane)
     val pan = remember(density, pageW, pageH, viewW, viewH, navigation.scrollStepDp) {
         PenPacketPan(
             viewport = { live() },
@@ -282,6 +302,9 @@ internal fun PenPacketPan(
             onOwnership = { owns.value = it },
             gain = penScrollGain(navigation.scrollStepDp),
             onEdge = edge::report,
+            origin = { liveOrigin() },
+            size = { liveExtent() },
+            onFocusPane = { liveFocus() },
             onRelease = { dx, dy ->
                 if (navigation.smoothScroll) {
                     scroller.flingBy(

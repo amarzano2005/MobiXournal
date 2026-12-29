@@ -110,7 +110,7 @@ internal fun DesktopShellState.openFailureFor(file: File, cause: Throwable): Ope
 /** The bookkeeping an open finishes with, wherever its read ran. */
 internal fun DesktopShellState.adoptLoaded(document: DesktopDocument) {
     DesktopAudioSession.adopt(document)
-    tabs.open(document, prefs.fitOnOpen)
+    panes.openOrFocus(document, prefs.fitOnOpen)
     failure = null
 }
 

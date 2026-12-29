@@ -78,24 +78,35 @@ internal class DesktopRing(
      * The pointer's newest reading. Moves the pick while the ring is up, and remembers where the nib is so
      * the next summon opens there.
      */
+    /** The pane index that currently owns the ring's anchor and display in split view. */
+    var ownerPane: Int by mutableStateOf(0)
+        private set
+
     fun notePointer(at: Offset, density: Float) {
         anchor = at
         this.density = density
         track(at.x, at.y, density)
     }
 
-    /**
-     * The canvas the ring is drawn on, in pixels, reported with the nib's readings.
-     *
-     * Remembered so [summon] can keep the whole disc inside the window: a ring opened with the nib in a
-     * corner used to lose half its faces off screen, with no way to reach them.
-     */
+    fun notePointer(paneIndex: Int, at: Offset, density: Float) {
+        ownerPane = paneIndex.coerceIn(0, 1)
+        notePointer(at, density)
+    }
+
     fun noteBounds(size: Size) {
         field = size
+        paneBounds[ownerPane] = size
+    }
+
+    fun noteBounds(paneIndex: Int, size: Size) {
+        val idx = paneIndex.coerceIn(0, 1)
+        paneBounds[idx] = size
+        if (idx == ownerPane) field = size
     }
 
     /** The canvas's rectangle, as last reported; null until the canvas has been laid out once. */
     private var field: Size? = null
+    private val paneBounds = arrayOfNulls<Size>(2)
 
     /**
      * The canvas's density, remembered from the nib's last reading.
@@ -116,7 +127,7 @@ internal class DesktopRing(
         // The disc's own reach plus a hair of air: the ring's boundary is 146 dp out, and a summon this far
         // from every edge cannot be clipped.
         val margin = RING_MARGIN_DP * density
-        val box = field
+        val box = paneBounds[ownerPane] ?: field
         val cx = box?.let { at.x.coerceIn(margin, (it.width - margin).coerceAtLeast(margin)) } ?: at.x
         val cy = box?.let { at.y.coerceIn(margin, (it.height - margin).coerceAtLeast(margin)) } ?: at.y
         open = DesktopHud.openAt(cx, cy)

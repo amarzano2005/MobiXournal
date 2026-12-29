@@ -86,7 +86,6 @@ enum class ToolbarActionGroup(val id: String, val label: String) {
     CLIPBOARD("clipboard", "Clipboard"),
     PAGES("pages", "Pages"),
     AUDIO("audio", "Audio"),
-    FOCUS("focus", "Focus mode button"),
     ;
 
     companion object {

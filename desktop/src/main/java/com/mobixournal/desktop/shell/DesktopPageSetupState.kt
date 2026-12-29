@@ -29,10 +29,17 @@ import com.mobixournal.render.Stationery
  * after the click is a page the file will carry.
  */
 internal class DesktopPageSetupState(
-    private val tabs: DesktopTabs,
+    private val tabsProvider: () -> DesktopTabs,
     private val stepMm: () -> Double = { PageSizeStep.DEFAULT_MM },
     private val edited: (DesktopTab, Int) -> Unit,
 ) {
+    constructor(
+        tabs: DesktopTabs,
+        stepMm: () -> Double = { PageSizeStep.DEFAULT_MM },
+        edited: (DesktopTab, Int) -> Unit,
+    ) : this({ tabs }, stepMm, edited)
+
+    private val tabs: DesktopTabs get() = tabsProvider()
 
     /** The section of the page-setup surface that is up, or null while it is closed. */
     var section by mutableStateOf<PageSetupSection?>(null)

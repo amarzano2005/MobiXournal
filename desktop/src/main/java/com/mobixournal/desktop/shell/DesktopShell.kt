@@ -106,7 +106,8 @@ class DesktopShellState(
     internal val settings: DesktopSettings = DesktopSettings(),
     val recovery: DesktopRecovery? = null,
 ) {
-    val tabs = DesktopTabs()
+    val panes = DesktopPaneManager()
+    val tabs: DesktopTabs get() = panes.activeTabs
     /** Pending close confirmation ([CloseRequest]), or null when idle. */
     var closeRequest: CloseRequest? by mutableStateOf(null)
         internal set
@@ -202,7 +203,7 @@ class DesktopShellState(
             val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return
             val element = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
             if (element is com.mobixournal.format.model.TextElement) {
-                textBox.openExisting(tab, element, page.width, page.height)
+                textBox.openExisting(tab, element, page.width, page.height, paneIndex = panes.activePane)
             } else if (element != null) {
                 livingSession = com.mobixournal.render.LivingEditSession(element)
                 editingLivingDirty = false
@@ -424,15 +425,15 @@ class DesktopShellState(
 
     /** The page setup's own piece of the state: which section is up, and the edits it makes. */
     internal val eyedropper = com.mobixournal.desktop.ink.DesktopEyedropperState()
-    internal val pageSetupState = DesktopPageSetupState(tabs, { prefs.pageDefaults.stepMm }) { tab, index -> edited(tab, index) }
+    internal val pageSetupState = DesktopPageSetupState({ tabs }, { prefs.pageDefaults.stepMm }) { tab, index -> edited(tab, index) }
     /** The page **list**'s commands — add, remove, step (`DesktopPages.kt`). */
     internal val pagesSection = DesktopPages(
-        tabs, ::edited, { defaultPageSize }, sizeUnit = { prefs.pageSizeUnit }, sizeStepMm = { prefs.pageDefaults.stepMm },
+        { tabs }, ::edited, { defaultPageSize }, sizeUnit = { prefs.pageSizeUnit }, sizeStepMm = { prefs.pageDefaults.stepMm },
         onStructure = ::pagesChanged, onReorder = ::pagesReordered,
     )
 
     /** The **layers** of the page in view — add, rename, reorder, merge, pick (`DesktopLayers.kt`). */
-    internal val layersSection = DesktopLayers(tabs, ::edited)
+    internal val layersSection = DesktopLayers({ tabs }, ::edited)
 
     /** The section of the page-setup surface that is up, or null while it is closed. */
     val pageSetup: PageSetupSection? get() = pageSetupState.section
@@ -470,8 +471,26 @@ class DesktopShellState(
      * A new page: a blank document tab, its file still to be written, on the **default sheet** the format
      * section stored — so *Set as default* is a promise the next new page keeps.
      */
+    internal fun createBlankTab(): DesktopTab {
+        val taken = panes.allTabs().map { it.key }.toSet()
+        val format = prefs.newDocumentFormat
+        val path = com.mobixournal.desktop.io.DesktopDocuments.newPath(taken, format.extension)
+        return DesktopTab(
+            document = com.mobixournal.desktop.io.DesktopDocuments.blank(
+                path, settings.pageWidthPt, settings.pageHeightPt, format.container,
+            ),
+            title = path.nameWithoutExtension,
+            unsaved = true,
+        )
+    }
+
     fun newDocument() {
-        tabs.newBlankDocument(settings.pageWidthPt, settings.pageHeightPt, prefs.newDocumentFormat)
+        tabs.newBlankDocument(
+            settings.pageWidthPt,
+            settings.pageHeightPt,
+            prefs.newDocumentFormat,
+            takenKeys = panes.allTabs().map { it.key }.toSet(),
+        )
         failure = null
     }
 
@@ -496,27 +515,11 @@ class DesktopShellState(
             .onSuccess { document -> opened(document, file) }
             .onFailure { failure = openFailureFor(file, it) }
     }
-    /** Close the active tab, activating its neighbour. A dirty tab must go through [requestCloseActive]. */
+    /** Close the active tab, activating its neighbour. */
     fun closeActive() = closeActiveTab()
-
-    fun dismissFailure() {
-        failure = null
-    }
-
-    fun toggleSidebar() {
-        sidebar.toggle(active, prefs.sidebarPolicy)
-    }
-
-    /**
-     * The window's keys, every one of them also in the shortcuts table of `docs/ui-modernization.md`.
-     *
-     * Takes the picker as a callback because opening the system file dialog is the window's job — this
-     * class has no window to hang one on.
-     *
-     * The event is only *translated* here; what the key means is [shellCommand] and what it does is
-     * [apply]. Compose's `KeyEvent` cannot be built outside a real window, so keeping the decision out
-     * of it is what lets the shortcuts be tested at all.
-     */
+    fun dismissFailure() { failure = null }
+    fun toggleSidebar() { sidebar.toggle(active, prefs.sidebarPolicy) }
+    /** Translate key event into shell command, ink action, or tool pick. */
     fun onKey(event: KeyEvent, onOpenPicker: () -> Unit, onSavePicker: () -> Unit = {}, onExportPicker: () -> Unit = {}): Boolean {
         // A held Space is a modifier, not a command: it starts on the press and ends on the release.
         if (event.key == Key.Spacebar && event.type == KeyEventType.KeyUp) {
@@ -611,6 +614,23 @@ class DesktopShellState(
                 if (prefs.focusMode || active != null) prefs.toggleFocusMode()
                 return true
             }
+            ShellCommand.TOGGLE_SPLIT_VIEW -> {
+                if (panes.splitActive || active != null) {
+                    panes.toggleSplit(::createBlankTab)
+                    return true
+                }
+                return false
+            }
+            ShellCommand.MIRROR_TAB_IN_SPLIT -> {
+                if (active == null) return false
+                panes.mirrorTab(panes.activePane, panes.activeTabs.activeIndex)
+                return true
+            }
+            ShellCommand.SWITCH_SPLIT_PANE -> {
+                if (!panes.splitActive) return false
+                panes.switchActivePane()
+                return true
+            }
             // The three switches need no document: they only change what a drag would do.
             // The ring at the pen: `Alt+B` opens it where the nib is, a second press puts it away.
             ShellCommand.RADIAL_HUD -> return ring.summon()
@@ -689,7 +709,9 @@ class DesktopShellState(
             ShellCommand.EYEDROPPER -> true.also { eyedropper.start(onPicked = { pickColour(it) }) }
             // Handled above, with no document needed.
             ShellCommand.DISMISS_FAILURE, ShellCommand.NEW, ShellCommand.OPEN, ShellCommand.TOGGLE_SIDEBAR,
-            ShellCommand.TOGGLE_FULLSCREEN, ShellCommand.TOGGLE_FOCUS_MODE, ShellCommand.SAVE, ShellCommand.SAVE_AS, ShellCommand.EXPORT_PDF,
+            ShellCommand.TOGGLE_FULLSCREEN, ShellCommand.TOGGLE_FOCUS_MODE,
+            ShellCommand.TOGGLE_SPLIT_VIEW, ShellCommand.MIRROR_TAB_IN_SPLIT, ShellCommand.SWITCH_SPLIT_PANE,
+            ShellCommand.SAVE, ShellCommand.SAVE_AS, ShellCommand.EXPORT_PDF,
             ShellCommand.TOGGLE_ERASER, ShellCommand.TOGGLE_HAND, ShellCommand.TOGGLE_SELECTION,
             ShellCommand.RADIAL_HUD -> false
         }

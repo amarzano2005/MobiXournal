@@ -155,6 +155,8 @@ Everything the chrome does can also be done from the keyboard:
 | `Ctrl + =`, `Ctrl + NumPad +` | zoom in — see the layout note below |
 | `Ctrl + -`, `Ctrl + NumPad -` | zoom out |
 | `Ctrl + Shift + F` | toggle Focus mode (session-only; auto full screen by default, `Esc` exits) |
+| `Ctrl + \` / `Ctrl + Shift + \` | toggle Left \| Right split view / mirror the active tab in the other pane |
+| `F6` | switch focus between split panes |
 | `Ctrl + 0` / `Ctrl + 1` | fit the page / fit the width — the readout's 100 %, also reached by clicking the zoom percentage |
 | `Page Up` / `Left`, `Page Down` / `Right` | previous / next page (also `Up` / `Down`) |
 | `Space` (held) | pan with the primary button; the middle button always pans |
@@ -290,4 +292,5 @@ ring is not held to those six: a logic gate or a flowchart arrow can sit at the 
 - **Outside the page the pointer is the arrow.** A ring, a hand and a caret all promise something the paper can take;
   over the desk around it (`PageCanvasSheetInput.kt`) the pointer is the desktop's own arrow instead, so the cursor
   says what the next press will do before it is made.
-- **Focus mode (`Ctrl+Shift+F`, toolbar trailing button, `View ▸ Focus mode`).** Session-only and disabled on the entry screen: hides menu bar, toolbar, tabs, sidebar, and status bar, entering full screen automatically by default. Windowed Focus mode keeps a slim `28 dp` `headerBand` caption strip so native `— □ ×` controls never collide. Both the **Main toolbar** and the draggable, collapsible `4 dp` **Focus deck** (`DesktopBarConfig.kt`, `DesktopBarCustomizer.kt`) are customizable in **Settings → Appearance & Layout → Customize bars** and offer right-click context menus (`DesktopBarRender.kt`), beside an optional bottom-right `28 dp` page/zoom micro-HUD (`DesktopFocusHud.kt`) and on-demand right-hand Inspector.
+- **Split view (`Ctrl+\`, `Ctrl+Shift+\`, `F6`, title bar left of `Find…`, `View ▸ Split view`).** Left | Right dual-pane workspace with independent per-pane `TabStrip`s, shared sidebar/inspector/status bar tracking the focused pane, clickable status-bar pane indicator, magnetic divider (`33/50/67%`, double-click reset, A1 menu), live mirroring sharing one `DesktopDocumentSession`, and automatic collapse to single view when closing a pane's last tab; see [document-session.md](document-session.md).
+- **Focus mode (`Ctrl+Shift+F`, title bar left of `Find…`, `View ▸ Focus mode`).** Session-only and disabled on the entry screen: hides menu bar, toolbar, tabs, sidebar, and status bar (keeping both panes visible when split), entering full screen automatically by default. Windowed Focus mode keeps a slim `28 dp` `headerBand` caption strip so native `— □ ×` controls never collide. Both the **Main toolbar** and the draggable, collapsible `4 dp` **Focus deck** (`DesktopBarConfig.kt`, `DesktopBarCustomizer.kt`) are customizable in **Settings → Appearance & Layout → Customize bars** and offer right-click context menus (`DesktopBarRender.kt`), beside an optional bottom-right `28 dp` page/zoom micro-HUD (`DesktopFocusHud.kt`) and on-demand right-hand Inspector.

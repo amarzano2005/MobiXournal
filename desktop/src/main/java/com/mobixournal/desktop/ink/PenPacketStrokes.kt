@@ -81,6 +81,7 @@ internal fun PenPacketStrokes(
     defaultFigureAspectLock: Boolean = false, snapToGrid: Boolean = false,
     shapeSnapGuide: MutableState<com.mobixournal.render.ShapeSnapGuide?>? = null,
     packets: PenPacketSource?,
+    onFocusPane: () -> Unit = {},
 ) {
     // Read live: a packet can arrive after a zoom, and it must map to the page the reader is looking at.
     val liveViewport by rememberUpdatedState(viewport)
@@ -112,15 +113,12 @@ internal fun PenPacketStrokes(
         if (hover.value != at) hover.value = at
         penAtNanos.value = System.nanoTime()
     }
+    val liveFocus by rememberUpdatedState(onFocusPane)
     val stroke = remember(gesture) {
         PenPacketStroke(
-            gesture = gesture,
-            origin = origin,
-            size = extent,
-            onOwnership = { owns.value = it },
-            onHover = showAt,
-            hud = hud,
-            density = density,
+            gesture = gesture, origin = origin, size = extent,
+            onOwnership = { owns.value = it }, onFocusPane = { liveFocus() },
+            onHover = showAt, hud = hud, density = density,
         )
     }
     DisposableEffect(packets, stroke) {

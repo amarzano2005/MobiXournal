@@ -160,6 +160,8 @@ internal fun PageCanvas(
     chrome: ChromeInset = ChromeInset.NONE,
     /** The pen-tip ring: up or not, what it holds, and where the nib is reported (`HudUi`). */
     hud: HudUi = HudUi(),
+    /** Called when stylus packets begin an ink or pan gesture inside this canvas (split-view focus). */
+    onFocusPane: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // The page, its drafts and the two readings the gesture scope shares: one call (`PageCanvasMemory`).
@@ -197,7 +199,7 @@ internal fun PageCanvas(
             extent = { state.canvas.memory.extent },
             onViewport = onViewport, onFit = onFit, onEdited = onEdited,
             packets = packets,
-            chrome = chrome, hud = hud, onTextDragCursor = { drag.value = it },
+            chrome = chrome, hud = hud, onFocusPane = onFocusPane, onTextDragCursor = { drag.value = it },
         )
     }
 }
@@ -654,11 +656,7 @@ private val DESK = DesktopTheme.desk
 internal fun pageSizeDp(pageW: Double, pageH: Double, zoom: Float): Pair<Float, Float> =
     (pageW * zoom).toFloat() to (pageH * zoom).toFloat()
 
-/**
- * The zoom label a status bar shows: **100 % is the page's width filling the window**
- * (`zoomPercentOfWidthFit`), the scale a phone opens a sheet at. [widthFitZoom] is that reference as the
- * canvas last measured it ([sheetLayout]); 0 — no page laid out yet — falls back to the absolute scale.
- */
+/** Zoom label relative to width-fit (100%). Falls back to absolute scale before first layout. */
 internal fun zoomLabel(zoom: Float, widthFitZoom: Float = 0f): String =
     "${zoomPercentOfWidthFit(zoom, widthFitZoom)}%"
 
