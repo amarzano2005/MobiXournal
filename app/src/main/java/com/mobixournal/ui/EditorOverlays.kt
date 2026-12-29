@@ -100,9 +100,11 @@ fun BoxScope.EditorOverlays(
     val activeTextState = ui.activeInlineTextState
     if (activeTextSession != null && activeTextState != null) {
         val targetPane = ui.pane(activeTextSession.paneIndex)
+        val highlighterPalette = rememberColorPaletteState(settings, onSettingsChange, isHighlighter = true)
         TextFloatingBar(
             state = activeTextState,
             palette = palette,
+            highlighterPalette = highlighterPalette,
             onDone = { commitAndCloseInlineText(ui, targetPane, activeTextSession, activeTextState) },
             modifier = barModifier.padding(horizontal = 8.dp),
         )

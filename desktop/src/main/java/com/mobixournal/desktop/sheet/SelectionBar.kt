@@ -8,7 +8,6 @@ import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.tools.DismissGuard
 import com.mobixournal.desktop.tools.FloatingSurface
-import com.mobixournal.desktop.tools.PaletteStrip
 import com.mobixournal.desktop.tools.StripPill
 import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.GlassPresence
@@ -128,14 +127,19 @@ data class SelectionBarUi(
     val splineCanToggleClosed: Boolean = false,
     val splineClosed: Boolean = false,
     val aspectLocked: Boolean? = null,
+    /** Option 1: false for single living elements (all rich styling lives in the Inspector). */
+    val canRecolor: Boolean = hasSelection,
+    val canRewidth: Boolean = hasSelection,
+    /** Rule A: hides the floating bar whenever the element's Inspector is open. */
+    val inspectorOpen: Boolean = false,
     val onAction: (SelectionAction) -> Unit = {},
 ) {
     /** The truth of one control, in the one place a test can read it. */
     fun enabled(action: SelectionAction): Boolean = when (action) {
         SelectionAction.PASTE -> hasClipboard
-        SelectionAction.DUPLICATE, SelectionAction.DELETE, SelectionAction.CUT, SelectionAction.COPY,
-        SelectionAction.RECOLOUR, SelectionAction.WIDTH,
-        -> hasSelection
+        SelectionAction.DUPLICATE, SelectionAction.DELETE, SelectionAction.CUT, SelectionAction.COPY -> hasSelection
+        SelectionAction.RECOLOUR -> canRecolor
+        SelectionAction.WIDTH -> canRewidth
         SelectionAction.ALIGN_LEFT, SelectionAction.ALIGN_H_CENTRE, SelectionAction.ALIGN_RIGHT,
         SelectionAction.ALIGN_TOP, SelectionAction.ALIGN_V_MIDDLE, SelectionAction.ALIGN_BOTTOM,
         -> canAlign
@@ -232,7 +236,7 @@ internal fun SelectionBarHost(
     val marginPx = 6f * density
     // Separate GlassPresence scopes for the selection bar and the paste-only stand-in: each owns its
     // own arrival/departure spring in place instead of snapping width and sliding diagonally across the sheet.
-    val showSelectionBar = selectionBounds != null
+    val showSelectionBar = selectionBounds != null && !bar.inspectorOpen
     GlassPresence(showSelectionBar) {
         val bounds = rememberClosingValue(selectionBounds) ?: return@GlassPresence
         val frozenBar = rememberClosingValue(bar.takeIf { showSelectionBar }) ?: bar
@@ -382,19 +386,30 @@ private fun SelectionBarPopupsHost(
     val menuGapPx = with(menuDensity) { 6.dp.roundToPx() }
     val menuMarginPx = with(menuDensity) { 6.dp.roundToPx() }
     val menuPosition = remember(menuGapPx, menuMarginPx) { ClampedDropPositionProvider(menuGapPx, menuMarginPx) }
-    if (recolourOpen && ui.hasSelection && !closing) {
-        GlassPopup(
-            popupPositionProvider = menuPosition,
-            onDismissRequest = { recolourGuard.closed(Unit); onCloseRecolour() },
-        ) {
-            Column(Modifier.glassSurface(cornerRadius = DesktopTheme.surfaceRadius).padding(4.dp)) {
-                PaletteStrip(colours = ui.palette, current = ui.currentColor, onPick = { colour ->
-                    ui.onPickColour(colour)
-                    recolourGuard.closed(Unit)
-                    onCloseRecolour()
-                })
-            }
-        }
+    if (recolourOpen && ui.hasSelection && ui.canRecolor && !closing) {
+        com.mobixournal.desktop.tools.InspectorPalettePopover(
+            current = ui.currentColor,
+            showNone = false,
+            onClear = null,
+            palette = ui.palette,
+            spec = if (ui.supportsLineStyle) {
+                com.mobixournal.design.ColorSlotSpec.STROKE_WITH_STYLE
+            } else {
+                com.mobixournal.design.ColorSlotSpec.PEN_INK
+            },
+            lineStyle = if (ui.supportsLineStyle) ui.currentLineStyle else null,
+            onPickLineStyle = if (ui.supportsLineStyle) ({ style ->
+                ui.onPickLineStyle(style)
+                recolourGuard.closed(Unit)
+                onCloseRecolour()
+            }) else null,
+            onPick = { colour ->
+                ui.onPickColour(colour)
+                recolourGuard.closed(Unit)
+                onCloseRecolour()
+            },
+            onDismiss = { recolourGuard.closed(Unit); onCloseRecolour() },
+        )
     }
     if (widthOpen && ui.hasSelection && !closing) {
         GlassPopup(
@@ -455,12 +470,18 @@ private fun androidx.compose.foundation.layout.RowScope.SelectionCommands(
     BarButton(ChromeGlyph.DUPLICATE, ui.enabled(SelectionAction.DUPLICATE), "Duplicate", "Ctrl+D") {
         ui.onAction(SelectionAction.DUPLICATE)
     }
-    Spacer(Modifier.width(4.dp))
-    BarButton(ChromeGlyph.RECOLOUR, ui.enabled(SelectionAction.RECOLOUR), "Recolour", "", active = recolourOpen) {
-        onRecolour()
+    if (ui.canRecolor || ui.canRewidth || ui.canAlign) {
+        Spacer(Modifier.width(4.dp))
     }
-    BarButton(ChromeGlyph.WIDTH, ui.enabled(SelectionAction.WIDTH), "Width and line style", "", active = widthOpen) {
-        onWidth()
+    if (ui.canRecolor) {
+        BarButton(ChromeGlyph.RECOLOUR, true, "Recolour", "", active = recolourOpen) {
+            onRecolour()
+        }
+    }
+    if (ui.canRewidth) {
+        BarButton(ChromeGlyph.WIDTH, true, "Width and line style", "", active = widthOpen) {
+            onWidth()
+        }
     }
     if (ui.canAlign) {
         BarButton(ChromeGlyph.ALIGN_LEFT, true, "Align and distribute", "", active = alignOpen) {
@@ -525,6 +546,7 @@ internal fun selectionBarUi(
     widthSlots: List<Float> = PenPalette.DEFAULT_WIDTHS,
     onPickWidth: (Float) -> Unit = {},
     supportsLineStyle: Boolean = false,
+    inspectorOpen: Boolean = false,
     onPickLineStyle: (com.mobixournal.format.model.LineStyle) -> Unit = {},
     onAction: (SelectionAction) -> Unit = {},
 ): SelectionBarUi {
@@ -556,11 +578,14 @@ internal fun selectionBarUi(
         splineCanToggleClosed = spline?.let { it.nodes.size >= 3 || it.closed } == true,
         splineClosed = spline?.closed == true,
         aspectLocked = aspectLocked,
+        canRecolor = styleSummary.supportsRecolor,
+        canRewidth = styleSummary.supportsWidth,
+        inspectorOpen = inspectorOpen,
         palette = palette,
         onPickColour = onPickColour,
         widthSlots = widthSlots,
         onPickWidth = onPickWidth,
-        supportsLineStyle = supportsLineStyle,
+        supportsLineStyle = supportsLineStyle && styleSummary.supportsLineStyle,
         currentColor = styleSummary.color,
         currentWidthPt = styleSummary.matchWidthSlot(widthSlots),
         currentLineStyle = styleSummary.lineStyle,
@@ -577,6 +602,7 @@ private fun labelOf(element: com.mobixournal.format.model.Element): String = whe
     is com.mobixournal.format.model.CircuitElement -> "Edit component"
     is com.mobixournal.format.model.MathBlockElement -> "Edit formula"
     is com.mobixournal.format.model.SplineElement -> "Edit spline"
+    is com.mobixournal.format.model.TextElement -> "Edit text"
     else -> "Edit"
 }
 

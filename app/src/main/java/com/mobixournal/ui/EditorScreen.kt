@@ -377,6 +377,8 @@ fun EditorScreen(
     // The launch check's answer: the popup belongs to the whole screen, not to About.
     UpdateAvailableDialog()
 
+    CompositionLocalProvider(LocalEyedropperLauncher provides { onPicked, onCancelled -> ui.eyedropper = EyedropperSession(onPicked, onCancelled) }) {
+    ProvideColorPickerHost(pane = pane, settings = settings, onSettingsChange = onSettingsChange) {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             // The **desk**, not transparency: the chrome's bands are laid out *beside* the canvas now (see
@@ -389,7 +391,7 @@ fun EditorScreen(
             // top edge and pushes live spring insets through [ChromeInsetController] with zero
             // per-frame recomposition of the editor body.
             val insetController = remember { ChromeInsetController() }
-            CompositionLocalProvider(LocalChromeInsetController provides insetController, LocalEyedropperLauncher provides { onPicked, onCancelled -> ui.eyedropper = EyedropperSession(onPicked, onCancelled) }) {
+            CompositionLocalProvider(LocalChromeInsetController provides insetController) {
                 val activeTabs = safeTabs[activePane.coerceIn(safeTabs.indices)]
                 val nothingOpen = windowIsEmpty(safeTabs, splitView)
                 val splitProgress = animateFloatAsState(
@@ -575,7 +577,7 @@ fun EditorScreen(
             settings = settings,
             onSettingsChange = onSettingsChange,
         )
-    }
+    } } }
 }
 
 /** The rail and drawing area laid out as non-overlapping bands; hidden in full-page mode. */

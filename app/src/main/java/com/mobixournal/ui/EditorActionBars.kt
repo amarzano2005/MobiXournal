@@ -100,8 +100,13 @@ fun SelectionActionBar(
     onEditTable: () -> Unit = {},
     canEditCircuit: Boolean = false,
     onEditCircuit: () -> Unit = {},
+    canEditMathBlock: Boolean = false,
+    onEditMathBlock: () -> Unit = {},
     canEditText: Boolean = false,
     onEditText: () -> Unit = {},
+    canRecolor: Boolean = hasSelection,
+    canRewidth: Boolean = hasSelection,
+    isHighlighterOnly: Boolean = false,
     splineSelected: Boolean = false,
     splineCanRemoveNode: Boolean = false,
     splineCanToggleClosed: Boolean = false,
@@ -134,6 +139,7 @@ fun SelectionActionBar(
                     canEditPlot, onEditPlot,
                     canEditTable, onEditTable,
                     canEditCircuit, onEditCircuit,
+                    canEditMathBlock, onEditMathBlock,
                     canEditText, onEditText,
                     splineSelected, splineCanRemoveNode, splineCanToggleClosed, splineClosed,
                     onSplineAddNode, onSplineToggleSmooth, onSplineRemoveNode, onSplineToggleClosed,
@@ -147,8 +153,8 @@ fun SelectionActionBar(
             }
             if (hasSelection) {
                 BarIconButton("Duplicate", ChromeGlyph.DUPLICATE.imageVector(), onDuplicate)
-                RecolorMenu(onRecolor, palette, currentColor)
-                ReWidthMenu(widthSlots, onReWidth, currentWidthPt, onReStyle, currentLineStyle)
+                if (canRecolor) RecolorMenu(onRecolor, palette, currentColor, isHighlighterOnly)
+                if (canRewidth) ReWidthMenu(widthSlots, onReWidth, currentWidthPt, onReStyle, currentLineStyle)
                 if (canToggleAspectLock) {
                     BarToggleButton(
                         contentDescription = if (aspectLocked) "Unlock proportions" else "Lock proportions",
@@ -181,6 +187,8 @@ private fun LivingEditActionButtons(
     onEditTable: () -> Unit,
     canEditCircuit: Boolean,
     onEditCircuit: () -> Unit,
+    canEditMathBlock: Boolean,
+    onEditMathBlock: () -> Unit,
     canEditText: Boolean,
     onEditText: () -> Unit,
     splineSelected: Boolean,
@@ -196,6 +204,7 @@ private fun LivingEditActionButtons(
     if (canEditPlot) BarIconButton("Edit plot", ChromeGlyph.EDIT.imageVector(), onEditPlot)
     if (canEditTable) BarIconButton("Edit table", ChromeGlyph.EDIT.imageVector(), onEditTable)
     if (canEditCircuit) BarIconButton("Edit circuit", ChromeGlyph.EDIT.imageVector(), onEditCircuit)
+    if (canEditMathBlock) BarIconButton("Edit formula", ChromeGlyph.EDIT.imageVector(), onEditMathBlock)
     if (canEditText) BarIconButton("Edit text", ChromeGlyph.EDIT.imageVector(), onEditText)
     if (splineSelected) {
         BarIconButton("Add knot", Icons.Outlined.Add, onSplineAddNode)
@@ -264,31 +273,30 @@ private val SelectionBarIcon = 18.dp
  * lived above the swatches and was the tallest part of a menu whose whole job is the row under it.
  */
 @Composable
-private fun RecolorMenu(onRecolor: (Int) -> Unit, palette: ColorPaletteState, currentColor: Int?) {
+private fun RecolorMenu(
+    onRecolor: (Int) -> Unit,
+    palette: ColorPaletteState,
+    currentColor: Int?,
+    isHighlighterOnly: Boolean = false,
+) {
     var open by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf(false) }
+    val spec = if (isHighlighterOnly) {
+        com.mobixournal.design.ColorSlotSpec.HIGHLIGHTER_INK
+    } else {
+        com.mobixournal.design.ColorSlotSpec.PEN_INK
+    }
     Box {
         BarIconButton("Recolour", ChromeGlyph.RECOLOUR.imageVector()) { open = true }
         ToolbarMenu(expanded = open, onDismissRequest = { open = false }, tight = true, fill = com.mobixournal.ui.theme.rememberPopupPanelColor()) {
-            val launchEye = LocalEyedropperLauncher.current
-            ColorPaletteRows(
-                selected = currentColor,
-                palette = palette,
-                onPick = { c -> onRecolor(c); open = false },
-                onEyedropper = launchEye?.let { launch -> { open = false; launch({ sampled -> onRecolor(sampled) }, {}) } },
-                modifier = Modifier.width(RECOLOUR_MENU_WIDTH),
-                compact = true,
+            MobixColorPopoverContent(
+                current = currentColor,
+                spec = spec,
+                onPick = { c -> onRecolor(c) },
+                onDismiss = { open = false },
             )
         }
     }
-    CustomColorEditor(visible = editing, palette = palette, onDismiss = { editing = false })
 }
-
-/**
- * How wide the recolour strip stands before it scrolls: about seven small swatches — the selection bar's
- * own width — so the menu reads as the bar's twin instead of growing into a sheet of colour.
- */
-private val RECOLOUR_MENU_WIDTH = 216.dp
 
 /**
  * Combined width and line-style drop-down for the selection bar: compact S/M/L slots with pt

@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,47 +33,48 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ColorPaletteSource
+import com.mobixournal.design.ColorPickerRules
+import com.mobixournal.design.ColorSlotSpec
 import com.mobixournal.design.PenPalette
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
+import com.mobixournal.desktop.ink.DesktopColorPickerRequest
+import com.mobixournal.desktop.ink.LocalDesktopColorPicker
+import com.mobixournal.desktop.ink.LocalDesktopEyedropper
 import com.mobixournal.desktop.settings.DesktopSpacing
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.format.model.LineStyle
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Active palette fed to inspector colour pickers from the shell's user pen palette. */
-internal val LocalInspectorPalette = compositionLocalOf { PenPalette.COLORS.take(COLOUR_SWATCHES) }
+internal val LocalInspectorPalette = compositionLocalOf { PenPalette.COLORS }
 
-/** Human-friendly label for a classic swatch colour or uppercase hex code. */
-internal fun inspectorColourLabel(colour: Int?): String {
-    if (colour == null) return "None"
-    val rgb = colour and 0xFFFFFF
-    return when (rgb) {
-        0x000000 -> "Black"
-        0x008000 -> "Green"
-        0xFF0000 -> "Red"
-        0x0000FF, 0x3333CC -> "Blue"
-        0xFF8000 -> "Orange"
-        0xFFFF00 -> "Yellow"
-        0xFF00FF -> "Magenta"
-        0xFFFFFF -> "White"
-        0x808080 -> "Gray"
-        else -> String.format(java.util.Locale.ROOT, "#%06X", rgb)
-    }
-}
+/** Human-friendly label for a colour value (delegated to shared `mobix-core` rules). */
+internal fun inspectorColourLabel(colour: Int?): String = ColorPickerRules.colorDisplayLabel(colour)
 
-/** Quiet 26 dp tonal colour well (`[ chip  Name ]`) opening an A1 swatch (+ optional line-style) popover. */
+/** Quiet 26 dp tonal colour well (`[ chip  Name ]`) opening the unified A1 swatch popover. */
 @Composable
 internal fun InspectorColorWell(
     current: Int?,
@@ -78,6 +82,11 @@ internal fun InspectorColorWell(
     showNone: Boolean = false,
     onClear: (() -> Unit)? = null,
     palette: List<Int> = LocalInspectorPalette.current,
+    spec: ColorSlotSpec = if (showNone) {
+        ColorSlotSpec.SHAPE_FILL
+    } else {
+        ColorSlotSpec.PEN_INK
+    },
     onPick: (Int) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -93,6 +102,10 @@ internal fun InspectorColorWell(
         hovered -> DesktopTheme.inspectorWellHoverBorder
         else -> Color.Transparent
     }
+    val displayLabel = if (spec.allowOpacity && current != null) {
+        val pct = ((((current ushr 24) and 0xFF) / 255f) * 100f).roundToInt()
+        "${inspectorColourLabel(current)} · $pct%"
+    } else inspectorColourLabel(current)
     Box(modifier) {
         Row(
             Modifier
@@ -119,7 +132,7 @@ internal fun InspectorColorWell(
         ) {
             ColourChipSquare(current)
             Text(
-                text = inspectorColourLabel(current),
+                text = displayLabel,
                 color = if (current == null) DesktopTheme.inkMuted else DesktopTheme.ink,
                 style = DesktopTheme.label,
                 maxLines = 1,
@@ -133,6 +146,7 @@ internal fun InspectorColorWell(
                 showNone = showNone,
                 onClear = onClear?.let { clear -> { clear(); open = false } },
                 palette = palette,
+                spec = spec,
                 lineStyle = null,
                 onPickLineStyle = null,
                 onPick = { picked -> onPick(picked); open = false },
@@ -142,7 +156,7 @@ internal fun InspectorColorWell(
     }
 }
 
-/** Compact circular colour dot trigger for plot equation rows with colour + line-style popover. */
+/** Compact circular colour dot trigger for plot equation rows with colour + 4-way line-style popover. */
 @Composable
 internal fun InspectorEquationDot(
     colour: Int,
@@ -195,6 +209,7 @@ internal fun InspectorEquationDot(
                 showNone = false,
                 onClear = null,
                 palette = LocalInspectorPalette.current,
+                spec = ColorSlotSpec.STROKE_WITH_STYLE,
                 lineStyle = lineStyle,
                 onPickLineStyle = onPickLineStyle,
                 onPick = { picked -> onPickColour(picked); open = false },
@@ -204,63 +219,190 @@ internal fun InspectorEquationDot(
     }
 }
 
+/**
+ * Canonical Desktop unified colour popover (`MobixColorPopover`):
+ * header (`Your palette` + `#RRGGBB`), optional `None`, live user swatches (right-click edits),
+ * **Eyedropper**, **`+` Custom** (via root [LocalDesktopColorPicker]), optional inline **Opacity**
+ * slider, and optional 4-way **LineStyle** switcher.
+ */
 @Composable
 internal fun InspectorPalettePopover(
     current: Int?,
     showNone: Boolean,
     onClear: (() -> Unit)?,
     palette: List<Int>,
-    lineStyle: LineStyle?,
-    onPickLineStyle: ((LineStyle) -> Unit)?,
+    lineStyle: LineStyle? = null,
+    onPickLineStyle: ((LineStyle) -> Unit)? = null,
     onCustom: (() -> Unit)? = null,
+    spec: ColorSlotSpec = ColorSlotSpec.PEN_INK,
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit,
+    showHeader: Boolean = true,
 ) {
     val dropPx = with(LocalDensity.current) { (INSPECTOR_WELL_HEIGHT + 4.dp).roundToPx() }
     val provider = remember(dropPx) { ClampedDropdownBelowProvider(dropPx) }
+    val eyedropper = LocalDesktopEyedropper.current
+    val colorPicker = LocalDesktopColorPicker.current
+    val livePalette = colorPicker?.paletteFor(spec.paletteSource) ?: palette
+    val hexReadout = if (current == null) "None" else String.format(Locale.ROOT, "#%06X", current and 0xFFFFFF)
+
+    val customAction: (() -> Unit)? = when {
+        onCustom != null -> onCustom
+        colorPicker != null -> {
+            {
+                onDismiss()
+                colorPicker.open(
+                    DesktopColorPickerRequest(
+                        title = "Pick colour",
+                        initialArgb = current ?: PenPalette.BLACK,
+                        spec = spec,
+                        onApply = { picked, _ -> onPick(picked) },
+                    ),
+                )
+            }
+        }
+        else -> null
+    }
+    val eyedropperAction: (() -> Unit)? = eyedropper?.let { state ->
+        {
+            onDismiss()
+            state.start(onPicked = { sampled ->
+                val result = if (spec.allowOpacity) {
+                    val alpha = current?.let { (it ushr 24) and 0xFF }?.takeIf { it in 1..255 } ?: spec.defaultAlpha
+                    ColorPickerRules.withAlphaByte(sampled, alpha)
+                } else sampled
+                onPick(result)
+            })
+        }
+    }
+
     GlassPopup(
         popupPositionProvider = provider,
         onDismissRequest = onDismiss,
         properties = FloatingSurface,
     ) {
-        Column(
-            Modifier
-                .glassSurface()
-                .width(204.dp)
-                .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ColourRow(
-                current = current,
-                showNone = showNone,
-                onClear = onClear,
-                palette = palette,
-                onCustom = onCustom,
-                onPick = onPick,
-            )
-            if (lineStyle != null && onPickLineStyle != null) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.seam))
-                val choices = listOf(LineStyle.PLAIN, LineStyle.DASHED, LineStyle.DOTTED)
-                InspectorTonalSegment(
-                    options = choices,
-                    selected = if (lineStyle in choices) lineStyle else LineStyle.PLAIN,
-                    optionLabel = {
-                        when (it) {
-                            LineStyle.PLAIN -> "Solid"
-                            LineStyle.DASHED -> "Dashed"
-                            LineStyle.DOTTED -> "Dotted"
-                            LineStyle.DASH_DOT -> "Dash-dot"
-                        }
-                    },
-                    compact = true,
-                    onSelect = { onPickLineStyle(it); onDismiss() },
-                )
+        InspectorPalettePopoverContent(
+            current = current,
+            hexReadout = hexReadout,
+            showHeader = showHeader,
+            showNone = showNone,
+            onClear = onClear,
+            palette = livePalette,
+            spec = spec,
+            lineStyle = lineStyle,
+            onPickLineStyle = onPickLineStyle,
+            onEyedropper = eyedropperAction,
+            onCustom = customAction,
+            onEditSwatch = colorPicker?.let { cp ->
+                { idx ->
+                    onDismiss()
+                    cp.openEditSwatch(idx, spec.paletteSource)
+                }
+            },
+            onPick = onPick,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@Composable
+internal fun InspectorPalettePopoverContent(
+    current: Int?,
+    hexReadout: String,
+    showHeader: Boolean,
+    showNone: Boolean,
+    onClear: (() -> Unit)?,
+    palette: List<Int>,
+    spec: ColorSlotSpec,
+    lineStyle: LineStyle?,
+    onPickLineStyle: ((LineStyle) -> Unit)?,
+    onEyedropper: (() -> Unit)?,
+    onCustom: (() -> Unit)?,
+    onEditSwatch: ((Int) -> Unit)?,
+    onPick: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val activeAlpha = current?.let { (it ushr 24) and 0xFF }?.takeIf { it in 1..255 } ?: spec.defaultAlpha
+    Column(
+        Modifier
+            .glassSurface()
+            .width(236.dp)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (showHeader) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Your palette", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                Text(hexReadout, color = DesktopTheme.inkSecondary, style = DesktopTheme.numeric)
             }
+        }
+        ColourRow(
+            current = current?.let { it or 0xFF000000.toInt() },
+            showNone = showNone,
+            onClear = onClear,
+            palette = palette,
+            onEyedropper = onEyedropper,
+            onCustom = onCustom,
+            onEditSwatch = onEditSwatch,
+            onPick = { picked ->
+                val out = if (spec.allowOpacity) ColorPickerRules.withAlphaByte(picked, activeAlpha) else picked
+                onPick(out)
+            },
+        )
+        if (spec.allowOpacity && current != null) {
+            InlineOpacitySlider(current, activeAlpha) { nextAlpha ->
+                onPick(ColorPickerRules.withAlphaByte(current, nextAlpha))
+            }
+        }
+        if (lineStyle != null && onPickLineStyle != null) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.seam))
+            val choices = listOf(LineStyle.PLAIN, LineStyle.DASHED, LineStyle.DASH_DOT, LineStyle.DOTTED)
+            InspectorTonalSegment(
+                options = choices,
+                selected = lineStyle,
+                optionLabel = {
+                    when (it) {
+                        LineStyle.PLAIN -> "Solid"
+                        LineStyle.DASHED -> "Dash"
+                        LineStyle.DASH_DOT -> "Dot-d"
+                        LineStyle.DOTTED -> "Dot"
+                    }
+                },
+                compact = true,
+                onSelect = { onPickLineStyle(it); onDismiss() },
+            )
+        }
+        if (onEditSwatch != null) {
+            Text("Right-click swatch to edit", color = DesktopTheme.inkMuted, style = DesktopTheme.eyebrow)
         }
     }
 }
 
-/** Compact 26×26 dp swatch trigger (no stretched dark well) opening the user's palette popover. */
+@Composable
+private fun InlineOpacitySlider(argb: Int, alphaByte: Int, onChange: (Int) -> Unit) {
+    val pct = ((alphaByte / 255f) * 100f).roundToInt().coerceIn(5, 100)
+    val base = Color(argb or 0xFF000000.toInt())
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Opacity", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+        Canvas(
+            Modifier
+                .weight(1f)
+                .height(10.dp)
+                .clip(DesktopTheme.controlShape)
+                .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+                .pointerInput(Unit) { detectTapGestures { at -> onChange(((at.x / size.width).coerceIn(0.05f, 1f) * 255f).roundToInt()) } }
+                .pointerInput(Unit) { detectDragGestures { change, _ -> onChange(((change.position.x / size.width).coerceIn(0.05f, 1f) * 255f).roundToInt()) } },
+        ) {
+            drawRect(Brush.horizontalGradient(listOf(base.copy(alpha = 0f), base)))
+            val xPos = (alphaByte / 255f) * size.width
+            drawLine(Color.White, Offset(xPos, 0f), Offset(xPos, size.height), strokeWidth = 2.5f)
+            drawLine(Color.Black.copy(alpha = 0.6f), Offset(xPos, 0f), Offset(xPos, size.height), strokeWidth = 1f)
+        }
+        Text("$pct%", color = DesktopTheme.ink, style = DesktopTheme.numeric, modifier = Modifier.width(32.dp))
+    }
+}
+
+/** Compact 26×26 dp swatch trigger opening the user's unified palette popover. */
 @Composable
 internal fun InspectorCompactColorTrigger(
     current: Int,
@@ -341,8 +483,8 @@ private fun ColourChipSquare(colour: Int?) {
 }
 
 /**
- * The palette, as a row of keyboard-focusable 20 dp square swatches with a double-separation
- * selection ring and optional leading `None` swatch for clearable fills.
+ * The palette as a wrapping row of 20 dp square swatches with optional leading `None`,
+ * trailing **Eyedropper**, and trailing **`+` Custom**. Right-clicking any swatch edits it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -351,7 +493,9 @@ internal fun ColourRow(
     showNone: Boolean = false,
     onClear: (() -> Unit)? = null,
     palette: List<Int> = LocalInspectorPalette.current,
+    onEyedropper: (() -> Unit)? = null,
     onCustom: (() -> Unit)? = null,
+    onEditSwatch: ((Int) -> Unit)? = null,
     onPick: (Int) -> Unit,
 ) {
     val answer = rememberUpdatedState(onPick)
@@ -364,18 +508,30 @@ internal fun ColourRow(
         if (showNone && onClear != null) {
             NoneSwatch(selected = current == null) { clearAction.value?.invoke() }
         }
-        for (colour in palette) {
-            val picked = current != null && (colour or 0xFF000000.toInt()) == current
-            PaletteSwatch(colour = colour, picked = picked) { answer.value(colour) }
+        palette.forEachIndexed { index, colour ->
+            val picked = current != null && (colour or 0xFF000000.toInt()) == (current or 0xFF000000.toInt())
+            PaletteSwatch(
+                colour = colour,
+                picked = picked,
+                onEdit = onEditSwatch?.let { edit -> { edit(index) } },
+            ) { answer.value(colour) }
+        }
+        if (onEyedropper != null) {
+            ActionGlyphSwatch(DesktopChromeGlyph.EYEDROPPER, "Pick colour from page", DesktopTheme.accent, onEyedropper)
         }
         if (onCustom != null) {
-            CustomAddSwatch(onClick = onCustom)
+            ActionGlyphSwatch(DesktopChromeGlyph.ADD, "Pick custom colour", DesktopTheme.ink, onCustom)
         }
     }
 }
 
 @Composable
-private fun CustomAddSwatch(onClick: () -> Unit) {
+private fun ActionGlyphSwatch(
+    glyph: DesktopChromeGlyph,
+    description: String,
+    tint: Color,
+    onClick: () -> Unit,
+) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     Box(
@@ -385,22 +541,28 @@ private fun CustomAddSwatch(onClick: () -> Unit) {
             .background(if (hovered) DesktopTheme.hoverSlot else DesktopTheme.control, DesktopTheme.controlShape)
             .border(1.dp, if (hovered) DesktopTheme.inkMuted else DesktopTheme.borderStrong.copy(alpha = 0.6f), DesktopTheme.controlShape)
             .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Pick custom colour" },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text("+", color = DesktopTheme.ink, style = DesktopTheme.label)
+        Canvas(Modifier.size(11.dp)) { drawDesktopChromeGlyph(glyph, tint) }
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun PaletteSwatch(colour: Int, picked: Boolean, onClick: () -> Unit) {
+private fun PaletteSwatch(
+    colour: Int,
+    picked: Boolean,
+    onEdit: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     val interactions = remember(colour) { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     var focused by remember(colour) { mutableStateOf(false) }
     val showFocus = focused && LocalKeyboardFocusVisible.current
     val owner = remember(colour) { Any() }
-    val hex = remember(colour) { String.format(java.util.Locale.ROOT, "#%06X", colour and 0xFFFFFF) }
+    val hex = remember(colour) { String.format(Locale.ROOT, "#%06X", colour and 0xFFFFFF) }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     Box {
         Box(
@@ -421,6 +583,16 @@ private fun PaletteSwatch(colour: Int, picked: Boolean, onClick: () -> Unit) {
                                 shape = DesktopTheme.controlShape,
                             )
                     },
+                )
+                .then(
+                    if (onEdit != null) {
+                        Modifier.onPointerEvent(PointerEventType.Press) { event ->
+                            if (event.buttons.isSecondaryPressed) {
+                                event.changes.forEach { it.consume() }
+                                onEdit()
+                            }
+                        }
+                    } else Modifier,
                 )
                 .onFocusChanged {
                     focused = it.isFocused
@@ -487,5 +659,4 @@ private fun NoneSwatch(selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-private const val COLOUR_SWATCHES = 8
 private val COLOUR_SWATCH_SIZE = 20.dp

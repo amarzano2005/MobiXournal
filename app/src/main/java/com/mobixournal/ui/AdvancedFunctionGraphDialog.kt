@@ -75,19 +75,10 @@ internal fun PlotCurve.isDrawable(): Boolean =
     FunctionPlot.compile(source) != null &&
         (kind != PlotKind.PARAMETRIC || sourceY?.let { FunctionPlot.compile(it) != null } == true)
 
-private val PRESET_COLORS = listOf(
-    XOPP_BLUE,
-    XOPP_RED,
-    XOPP_GREEN,
-    XOPP_ORANGE,
-    XOPP_MAGENTA,
-    XOPP_BLACK,
-)
-
 /** State for a curve being edited in the dialog. */
 class CurveEditorState(
     source: String = "sin(x)",
-    color: Int = PRESET_COLORS[0],
+    color: Int = XOPP_BLUE,
     lineStyle: LineStyle = LineStyle.PLAIN,
 ) {
     var source by mutableStateOf(source)
@@ -222,7 +213,7 @@ internal fun createInitialCurveList(
     if (!isParametricInitial && !initialCurves.isNullOrEmpty()) {
         initialCurves.map { CurveEditorState(it.source, it.color, it.lineStyle) }
     } else {
-        listOf(CurveEditorState("sin(x)", PRESET_COLORS[0]))
+        listOf(CurveEditorState("sin(x)", XOPP_BLUE))
     }
 
 internal fun resolveActiveCurves(
@@ -237,8 +228,8 @@ internal fun resolveActiveCurves(
         listOf(
             PlotCurve(
                 source = paramX,
-                color = PRESET_COLORS[0],
-                lineStyle = LineStyle.PLAIN,
+                color = curves.firstOrNull()?.color ?: XOPP_BLUE,
+                lineStyle = curves.firstOrNull()?.lineStyle ?: LineStyle.PLAIN,
                 label = "x(t)",
                 kind = PlotKind.PARAMETRIC,
                 sourceY = paramY,
@@ -506,9 +497,14 @@ private fun CartesianCurveList(curves: MutableList<CurveEditorState>) {
             )
         }
         if (curves.size < 5) {
+            val host = LocalColorPickerHost.current
             TextButton(
                 onClick = {
-                    val nextColor = PRESET_COLORS[curves.size % PRESET_COLORS.size]
+                    val userPalette = host?.paletteFor(com.mobixournal.design.ColorPaletteSource.PEN).orEmpty()
+                    val nextColor = com.mobixournal.design.ColorPickerRules.nextSeriesColor(
+                        palette = userPalette,
+                        usedColors = curves.map { it.color },
+                    )
                     curves.add(CurveEditorState("x", nextColor))
                 },
                 modifier = Modifier.align(Alignment.End),
@@ -533,7 +529,14 @@ private fun CurveRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ColorCircle(color = curve.color, onSelect = { curve.color = it })
+            InspectorColorSlot(
+                current = curve.color,
+                variant = ColorSlotVariant.EquationDot,
+                spec = com.mobixournal.design.ColorSlotSpec.STROKE_WITH_STYLE,
+                lineStyle = curve.lineStyle,
+                onPickLineStyle = { curve.lineStyle = it },
+                onPick = { curve.color = it },
+            )
             val fieldLabel = "f${index + 1}(x)"
             PlotInspectorAwareField(
                 fieldId = "plot_curve_$index",
@@ -573,56 +576,6 @@ private fun CurveRow(
                         selected = curve.lineStyle == style,
                         onClick = { curve.lineStyle = style },
                         label = { Text(label, style = MaterialTheme.typography.bodySmall) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ColorCircle(color: Int, onSelect: (Int) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(Color(color))
-                .border(2.dp, ModernTheme.hairlineBorder(chromeIsDark()), CircleShape)
-                .clickable { expanded = !expanded },
-        )
-        if (expanded) {
-            Row(
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(top = 4.dp, bottom = 2.dp)
-                    .background(
-                        rememberToolbarColor(),
-                        RoundedCornerShape(14.dp),
-                    )
-                    .glassControlBorder(RoundedCornerShape(14.dp))
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                PRESET_COLORS.forEach { c ->
-                    val isSelected = c == color
-                    Box(
-                        modifier = Modifier
-                            .size(22.dp)
-                            .clip(CircleShape)
-                            .background(Color(c))
-                            .then(
-                                if (isSelected) {
-                                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                                } else {
-                                    Modifier.glassControlBorder(CircleShape)
-                                },
-                            )
-                            .clickable {
-                                onSelect(c)
-                                expanded = false
-                            },
                     )
                 }
             }

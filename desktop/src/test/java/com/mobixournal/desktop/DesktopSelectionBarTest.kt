@@ -84,6 +84,8 @@ class DesktopSelectionBarTest {
             val ui = selectionBarUi(tab, DesktopClipboard())
             assertTrue("${sample::class.simpleName} must offer Edit", ui.canEdit)
             assertTrue("Edit must be enabled", ui.enabled(SelectionAction.EDIT))
+            assertFalse("${sample::class.simpleName} hides Recolour (Option 1)", ui.canRecolor)
+            assertFalse("${sample::class.simpleName} hides Width (Option 1)", ui.canRewidth)
             assertTrue("the tooltip names the family", ui.editLabel.startsWith("Edit"))
             assertEquals(
                 "the pencil names the family it opens",
@@ -98,7 +100,10 @@ class DesktopSelectionBarTest {
     fun `ink and a two-element selection have no pencil`() {
         val tab = tabWith(bar(20.0, 20.0))
         tab.selection = selectFirst(tab)
-        assertFalse("a stroke is not a living element", selectionBarUi(tab, DesktopClipboard()).canEdit)
+        val strokeUi = selectionBarUi(tab, DesktopClipboard())
+        assertFalse("a stroke is not a living element", strokeUi.canEdit)
+        assertTrue("a stroke offers Recolour", strokeUi.canRecolor)
+        assertTrue("a stroke offers Width", strokeUi.canRewidth)
         tab.document.editPage(0) { page -> page.withElements(listOf(bar(40.0, 40.0))) }
         // Two strokes now: the fixture's own first element and the one just added.
         tab.selection = PageSelection(
@@ -107,6 +112,8 @@ class DesktopSelectionBarTest {
         )
         val ui = selectionBarUi(tab, DesktopClipboard())
         assertFalse("two elements are not one editor", ui.canEdit)
+        assertTrue("two elements offer Recolour", ui.canRecolor)
+        assertTrue("two elements offer Width", ui.canRewidth)
         assertTrue("but they can be aligned", ui.canAlign)
         assertFalse("and two cannot be distributed", ui.canDistribute)
         tab.document.close()

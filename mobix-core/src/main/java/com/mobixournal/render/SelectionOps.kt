@@ -370,7 +370,9 @@ object SelectionOps {
             if (lineStyle != null) e = e.copy(lineStyle = lineStyle)
             e
         }
-        is TextElement -> if (color != null) element.copy(color = color) else element
+        is TextElement -> if (color != null) {
+            element.copy(color = color, runs = element.runs?.map { it.copy(color = null) })
+        } else element
         is TexImageElement -> if (color != null) element.copy(color = color) else element
         is MathBlockElement -> if (color != null) element.copy(color = color) else element
         is ImageElement -> element

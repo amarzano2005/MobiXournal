@@ -114,8 +114,12 @@ internal fun DesktopShell(
     val focusManager = LocalFocusManager.current
     val chromeTracker = remember { TitleBarChromeTracker() }
     val mathDialogExpand = remember(state) { com.mobixournal.desktop.tools.MathDialogExpandState() }
+    val colorPicker = remember(state) {
+        com.mobixournal.desktop.ink.DesktopColorPickerState(state.inkState, state.eyedropper)
+    }
     androidx.compose.runtime.CompositionLocalProvider(
         com.mobixournal.desktop.ink.LocalDesktopEyedropper provides state.eyedropper,
+        com.mobixournal.desktop.ink.LocalDesktopColorPicker provides colorPicker,
         com.mobixournal.desktop.tools.LocalMathDialogExpand provides mathDialogExpand,
     ) {
     Box(
@@ -223,15 +227,20 @@ internal fun DesktopShell(
             )
         }
     }
-    ShellModalOverlays(state, tablet)
+    ShellModalOverlays(state, tablet, colorPicker)
     }
     }
 }
 
 /** Root-mounted modals and drag overlay so every scrim covers the entire window chrome. */
 @Composable
-private fun BoxScope.ShellModalOverlays(state: DesktopShellState, tablet: DesktopTablet?) {
+private fun BoxScope.ShellModalOverlays(
+    state: DesktopShellState,
+    tablet: DesktopTablet?,
+    colorPicker: com.mobixournal.desktop.ink.DesktopColorPickerState,
+) {
     ColourPanelHost(state)
+    com.mobixournal.desktop.ink.DesktopColorPickerHost(state, colorPicker)
     PageSetupHost(state)
     PenParametersHost(state)
     ImportPdfHost(state)

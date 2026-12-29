@@ -281,6 +281,8 @@ private fun ToolbarToolsRow(
                 fallbackInk = state.ink.colour,
                 fallbackSizePt = textSizeFor(state.ink.width),
                 onDone = { state.textBox.commit(activeTab, state::edited) },
+                penPalette = state.penPalette,
+                highlighterPalette = state.highlighterPalette,
             )
         } else {
             DesktopToolbarInk(

@@ -31,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -49,10 +50,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ColorPickerRules
 import com.mobixournal.ui.theme.FloatingDialog
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.glassControlBorder
+import kotlin.math.roundToInt
 
 /** Format an opaque ARGB int as a `#RRGGBB` hex string (upper-case; alpha dropped). */
 fun argbToHex(argb: Int): String =
@@ -68,8 +71,9 @@ fun hexToArgb(hex: String): Int? {
 
 /**
  * Unified **Pick colour** dialog: optional `"Pick from page"` eyedropper trigger, existing palette
- * row, HSV square, full-spectrum rainbow hue bar, split Old | New preview, validated `#RRGGBB`
- * field, optional `"Save to palette"` toggle (`Add & select` vs `Use once`), and optional `Remove`.
+ * row, dynamic `"On this page"` row, HSV square, full-spectrum rainbow hue bar, optional opacity
+ * slider, split Old | New preview, validated `#RRGGBB` field, optional `"Save to palette"` toggle
+ * (`Add & apply` vs `Apply once`), and optional `Remove`.
  */
 @Composable
 fun CustomColorPickerDialog(
@@ -77,6 +81,9 @@ fun CustomColorPickerDialog(
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
     palette: List<Int> = emptyList(),
+    pageColors: List<Int> = emptyList(),
+    allowOpacity: Boolean = false,
+    initialAlpha: Int = 0xFF,
     title: String = "Pick colour",
     showSaveToPalette: Boolean = false,
     initialSaveToPalette: Boolean = true,
@@ -89,6 +96,7 @@ fun CustomColorPickerDialog(
     var hue by remember(initial) { mutableFloatStateOf(hsv0[0]) }
     var sat by remember(initial) { mutableFloatStateOf(hsv0[1]) }
     var value by remember(initial) { mutableFloatStateOf(hsv0[2]) }
+    var alphaByte by remember(initial, initialAlpha) { mutableIntStateOf(initialAlpha.coerceIn(13, 255)) }
     var hexText by remember(initial) { mutableStateOf(argbToHex(initial)) }
     var saveToPalette by remember(initial, initialSaveToPalette) { mutableStateOf(initialSaveToPalette) }
     var samplingFromPage by remember { mutableStateOf(false) }
@@ -109,10 +117,12 @@ fun CustomColorPickerDialog(
     if (samplingFromPage) return
 
     val hexValid = hexToArgb(hexText) != null
-    val currentArgb = Color.hsv(hue, sat, value).toArgb()
+    val rgbArgb = Color.hsv(hue, sat, value).toArgb()
+    val outputArgb = if (allowOpacity) ColorPickerRules.withAlphaByte(rgbArgb, alphaByte) else rgbArgb
     val confirmLabel = when {
-        showSaveToPalette && saveToPalette -> "Add & select"
-        showSaveToPalette -> "Use once"
+        onDelete != null && canDelete -> "Save swatch"
+        showSaveToPalette && saveToPalette -> "Add & apply"
+        showSaveToPalette -> "Apply once"
         else -> "Set"
     }
     val launchEyedropper = resolvePickerEyedropper(
@@ -126,9 +136,10 @@ fun CustomColorPickerDialog(
         title = { PickerHeaderRow(title = title, onEyedropper = launchEyedropper) },
         text = {
             PickerBodyContent(
-                initial, hue, sat, value, hexText, hexValid, currentArgb, palette,
-                showSaveToPalette, saveToPalette, dark,
+                initial, hue, sat, value, alphaByte, allowOpacity, hexText, hexValid, outputArgb,
+                palette, pageColors, showSaveToPalette, saveToPalette, dark,
                 onApplyArgb = ::applyArgb, onApplyHsv = ::applyHsv,
+                onAlphaChange = { alphaByte = it },
                 onHexChange = { txt ->
                     hexText = txt
                     hexToArgb(txt)?.let { c -> val out = FloatArray(3); AndroidColor.colorToHSV(c, out); hue = out[0]; sat = out[1]; value = out[2] }
@@ -138,8 +149,8 @@ fun CustomColorPickerDialog(
         },
         confirmButton = {
             TextButton(enabled = hexValid, onClick = {
-                if (onConfirmWithSave != null && showSaveToPalette) onConfirmWithSave(currentArgb, saveToPalette)
-                else onConfirm(currentArgb)
+                if (onConfirmWithSave != null && showSaveToPalette) onConfirmWithSave(outputArgb, saveToPalette)
+                else onConfirm(outputArgb)
             }) { Text(confirmLabel) }
         },
         dismissButton = { PickerDismissRow(onDelete, canDelete, dark, onDismiss) },
@@ -163,24 +174,32 @@ private fun PickerBodyContent(
     hue: Float,
     sat: Float,
     value: Float,
+    alphaByte: Int,
+    allowOpacity: Boolean,
     hexText: String,
     hexValid: Boolean,
     currentArgb: Int,
     palette: List<Int>,
+    pageColors: List<Int>,
     showSaveToPalette: Boolean,
     saveToPalette: Boolean,
     dark: Boolean,
     onApplyArgb: (Int) -> Unit,
     onApplyHsv: (Float, Float, Float) -> Unit,
+    onAlphaChange: (Int) -> Unit,
     onHexChange: (String) -> Unit,
     onSaveToggle: (Boolean) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (palette.isNotEmpty()) ExistingColorsRow(palette, onApplyArgb)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (palette.isNotEmpty()) ExistingColorsRow("Existing colours", palette, onApplyArgb)
+        if (pageColors.isNotEmpty()) ExistingColorsRow("On this page", pageColors, onApplyArgb)
         SatValSquare(hue, sat, value) { s, v -> onApplyHsv(hue, s, v) }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text("Hue", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             RainbowHueBar(hue = hue) { nextHue -> onApplyHsv(nextHue, sat, value) }
+        }
+        if (allowOpacity) {
+            AlphaBarRow(currentArgb, alphaByte, onAlphaChange)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SplitColorPreview(oldArgb = initial, newArgb = currentArgb, dark = dark)
@@ -206,6 +225,37 @@ private fun PickerBodyContent(
                 Text("Save to palette", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
             }
         }
+    }
+}
+
+@Composable
+private fun AlphaBarRow(rgbArgb: Int, alphaByte: Int, onChange: (Int) -> Unit) {
+    val latestOnChange by rememberUpdatedState(onChange)
+    val base = Color(rgbArgb or 0xFF000000.toInt())
+    val pct = ((alphaByte / 255f) * 100f).roundToInt().coerceIn(5, 100)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Opacity", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Canvas(
+            modifier = Modifier
+                .weight(1f)
+                .height(18.dp)
+                .clip(CircleShape)
+                .pointerInput(Unit) {
+                    detectTapGestures { pos -> latestOnChange(((pos.x / size.width).coerceIn(0.05f, 1f) * 255f).roundToInt()) }
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures { change, _ ->
+                        change.consume()
+                        latestOnChange(((change.position.x / size.width).coerceIn(0.05f, 1f) * 255f).roundToInt())
+                    }
+                },
+        ) {
+            drawRect(Brush.horizontalGradient(listOf(base.copy(alpha = 0f), base)))
+            val x = (alphaByte / 255f) * size.width
+            drawCircle(Color.White, radius = size.height / 2f - 2.dp.toPx(), center = Offset(x, size.height / 2f), style = Stroke(2.dp.toPx()))
+            drawCircle(Color.Black.copy(alpha = 0.55f), radius = size.height / 2f - 0.8.dp.toPx(), center = Offset(x, size.height / 2f), style = Stroke(1.dp.toPx()))
+        }
+        Text("$pct%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -259,15 +309,15 @@ private fun SplitColorPreview(oldArgb: Int, newArgb: Int, dark: Boolean) {
     val ring = ModernTheme.hairlineBorder(dark)
     Canvas(modifier = Modifier.size(40.dp).clip(CircleShape)) {
         drawArc(Color(oldArgb or 0xFF000000.toInt()), startAngle = 90f, sweepAngle = 180f, useCenter = true, size = Size(size.width, size.height))
-        drawArc(Color(newArgb or 0xFF000000.toInt()), startAngle = 270f, sweepAngle = 180f, useCenter = true, size = Size(size.width, size.height))
+        drawArc(Color(newArgb), startAngle = 270f, sweepAngle = 180f, useCenter = true, size = Size(size.width, size.height))
         drawCircle(ring, radius = size.minDimension / 2f - 0.5.dp.toPx(), style = Stroke(1.dp.toPx()))
     }
 }
 
 @Composable
-private fun ExistingColorsRow(palette: List<Int>, onPick: (Int) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Existing colours", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun ExistingColorsRow(label: String, palette: List<Int>, onPick: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

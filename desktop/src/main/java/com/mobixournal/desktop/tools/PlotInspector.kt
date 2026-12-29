@@ -34,9 +34,10 @@ private const val MAX_EQUATIONS = 6
 internal fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
     LaunchedEffect(shapeInk.colour) { pending.syncDefaultColour(shapeInk.colour) }
     SectionCard(first = true) { PlotQuestionPreview(pending, shapeInk) }
+    val palette = LocalInspectorPalette.current
     SectionCard(
         title = "Equations",
-        trailing = { AddEquationButton(enabled = pending.formulas.size < MAX_EQUATIONS) { pending.addFormula() } },
+        trailing = { AddEquationButton(enabled = pending.formulas.size < MAX_EQUATIONS) { pending.addFormula(palette) } },
     ) {
         for (index in pending.formulas.indices) {
             EquationRow(
@@ -170,12 +171,17 @@ internal fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
     val selectedCurve = if (plot.curves.isEmpty()) 0 else selectedCurveIndex.coerceIn(plot.curves.indices)
     val curve = plot.curves.getOrNull(selectedCurve)
     SectionCard(first = true) { PlotInkPreview(plot, "Type an equation to draw it here") }
+    val palette = LocalInspectorPalette.current
     SectionCard(
         title = "Equations",
         trailing = {
             AddEquationButton(enabled = plot.curves.size < MAX_EQUATIONS) {
                 selectedCurveIndex = plot.curves.size
-                commit(plotWithEquation(plot, PenPalette.COLORS[plot.curves.size % PenPalette.COLORS.size]))
+                val nextColor = com.mobixournal.design.ColorPickerRules.nextSeriesColor(
+                    palette = palette,
+                    usedColors = plot.curves.map { it.color },
+                )
+                commit(plotWithEquation(plot, nextColor))
             }
         },
     ) {

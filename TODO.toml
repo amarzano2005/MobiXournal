@@ -947,3 +947,32 @@ depends_on = ["stem-netlist-spice-review", "scope-stem-linear-algebra", "scope-s
 reviewed = 2026-12-28
 rebuild = false
 emulator_debug = false
+
+[[task]]
+id = "living-editors-unified-system"
+title = "Unify living elements, inspectors, SelectionBar, and color system across shells"
+description = "Mission/goal: Unify living elements, inspectors, SelectionBar, and color system across mobix-core, Desktop (Classic GTK3), and Android (Frosted Glass) using the agreed Option 1 architecture. Completion criteria: all child tasks shipped, ColorPickerContract/LivingElementRegistry and Option 1 SelectionStyleSummary live, zero hardcoded palettes outside allowlist (PaletteContractGuardTest green), Rule A + Option 1 live on both shells, Android header-only Edit/Create and Desktop Edit/Create footers live, session-undo coalescing, 6-family parity, Tier 3 studios, docs updated, signed APK and desktop distributable refreshed."
+status = "active"
+level = "epic"
+category = "refactor"
+urgency = "high"
+order = 2160
+created = 2026-12-29
+tags = []
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "living-editors-wave2-scope"
+title = "Scope Wave 2: living inspector shells, parity, studios, and docs"
+description = "Investigate and decide exact file anchors and break down Wave 2 into atomic tasks covering: (1) Android header-only Edit/Create inspectors and Desktop 38dp bottom footers in both Edit (Revert/Done) and Create (Cancel/Place) modes, single-session undo coalescing, and unified LivingDeckKeyboard; (2) 6-family parity across ParametricShape, Table, Plot, Circuit, Spline, and MathBlock plus Tier 3 expanded studios and LatexPalette unified colour slot; (3) new living-editors architecture spoke, owner doc updates, parity/undo guard tests, signed release APK via scripts/release-apk.sh --fast, Drive upload, and desktop distributable. Produces concrete child tasks under living-editors-unified-system."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "high"
+order = 2170
+created = 2026-12-29
+tags = []
+epic = "living-editors-unified-system"
+rebuild = false
+emulator_debug = false

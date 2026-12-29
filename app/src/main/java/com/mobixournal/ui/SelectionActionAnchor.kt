@@ -32,6 +32,7 @@ import com.mobixournal.render.selectionIsHighlighterOnly
 import com.mobixournal.render.selectionStyleSummary
 import com.mobixournal.render.setSelectionAspectLocked
 import com.mobixournal.render.singleSelectedCircuit
+import com.mobixournal.render.singleSelectedMathBlock
 import com.mobixournal.render.singleSelectedPlot
 import com.mobixournal.render.singleSelectedShape
 import com.mobixournal.render.addSplineMidpointNode
@@ -52,6 +53,7 @@ private data class SelectionBarCapabilities(
     val canEditPlot: Boolean = false,
     val canEditTable: Boolean = false,
     val canEditCircuit: Boolean = false,
+    val canEditMathBlock: Boolean = false,
     val canEditSpline: Boolean = false,
     val canEditText: Boolean = false,
     val splineCanRemoveNode: Boolean = false,
@@ -70,6 +72,7 @@ private fun currentSelectionCapabilities(
         canEditPlot = surface?.singleSelectedPlot() != null,
         canEditTable = surface?.singleSelectedTable() != null,
         canEditCircuit = surface?.singleSelectedCircuit() != null,
+        canEditMathBlock = surface?.singleSelectedMathBlock() != null,
         canEditSpline = spline != null,
         canEditText = surface?.singleSelectedText() != null,
         splineCanRemoveNode = (spline?.nodes?.size ?: 0) > 2,
@@ -186,11 +189,14 @@ fun SelectionActionAnchor(
         onDelete = { surface?.deleteSelection() },
         onRecolor = { c -> surface?.restyleSelection(c, null) },
         palette = palette,
+        canRecolor = styleSummary.supportsRecolor,
+        canRewidth = styleSummary.supportsWidth,
+        isHighlighterOnly = onlyHighlighters,
         onReWidth = { w -> surface?.restyleSelection(null, w.toDouble(), scaleHighlighter = !onlyHighlighters) },
         widthSlots = widthSlots,
         currentColor = styleSummary.color,
         currentWidthPt = styleSummary.matchWidthSlot(widthSlots),
-        onReStyle = if (onlyHighlighters) null else ({ style -> surface?.restyleSelection(null, null, lineStyle = style) }),
+        onReStyle = if (onlyHighlighters || !styleSummary.supportsLineStyle) null else ({ style -> surface?.restyleSelection(null, null, lineStyle = style) }),
         currentLineStyle = styleSummary.lineStyle,
         canEditShape = caps.canEditShape,
         onEditShape = { surface?.singleSelectedShape()?.let { ui.openShapeInspector(it, paneIndex) } },
@@ -200,13 +206,12 @@ fun SelectionActionAnchor(
         onEditTable = { surface?.singleSelectedTable()?.let { ui.openTableInspector(it, 0, 0, paneIndex) } },
         canEditCircuit = caps.canEditCircuit,
         onEditCircuit = { surface?.singleSelectedCircuit()?.let { ui.openCircuitInspector(it, paneIndex) } },
+        canEditMathBlock = caps.canEditMathBlock,
+        onEditMathBlock = { surface?.singleSelectedMathBlock()?.let { ui.openMathBlockEditor(it, paneIndex) } },
         canEditText = caps.canEditText,
         onEditText = {
             if (selectedText != null && selectedTextPage != null) {
-                ui.openInlineText(
-                    selectedTextPage, selectedText.x, selectedText.y, selectedText,
-                    openedFromSelect = true, paneIndex = paneIndex,
-                )
+                ui.openInlineText(selectedTextPage, selectedText.x, selectedText.y, selectedText, openedFromSelect = true, paneIndex = paneIndex)
             }
         },
         splineSelected = caps.canEditSpline,
@@ -223,11 +228,7 @@ fun SelectionActionAnchor(
         modifier = modifier
             .offset { offset }
             .then(if (canvasSizePx.width > 0) Modifier.widthIn(max = frame.maxWidthDp) else Modifier)
-            // Hide until the first layout pass measures the bar so the parked margin offset is never flashed.
             .graphicsLayer { if (!measured) alpha = 0f }
-            // The arrival is the app's one floating-surface motion — the glass spring's scale and fade,
-            // played **in place**. Applied before the bar's own fill, so the layer holds the glass and
-            // not just the rows inside it.
             .liquidGlassSpringAnimation(origin = TransformOrigin(0.5f, 0f))
             .onSizeChanged { barSize = it },
     )

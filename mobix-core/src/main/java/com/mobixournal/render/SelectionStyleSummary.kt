@@ -11,16 +11,26 @@ import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.TableElement
 import com.mobixournal.format.model.TexImageElement
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.isLivingEntity
 import kotlin.math.abs
 
 /**
- * Shared style properties across a selection, or null per field when absent or mixed.
+ * Shared style properties and quick-style capabilities across a selection.
+ *
+ * Under the unified Option 1 contract, selecting a **single living element** disables quick
+ * Recolour / Width / LineStyle buttons on the floating SelectionBar so all rich styling lives
+ * unambiguously in its Inspector (via **Edit**). Strokes, text, and multi-element selections
+ * keep quick style controls enabled.
  */
 data class SelectionStyleSummary(
     val color: Int? = null,
     val widthPt: Double? = null,
     val lineStyle: LineStyle? = null,
     val uniformWidth: Boolean = true,
+    val isSingleLivingElement: Boolean = false,
+    val supportsRecolor: Boolean = false,
+    val supportsWidth: Boolean = false,
+    val supportsLineStyle: Boolean = false,
 ) {
     /**
      * Returns the slot in [widthSlots] matching [widthPt]: exact (within [WIDTH_EPSILON]) for
@@ -50,11 +60,16 @@ data class SelectionStyleSummary(
             val styles = elements.mapNotNull(::lineStyleOf)
             val allUniform = widthEntries.all { it.second }
             val common = commonWidth(widthEntries.map { it.first }, allUniform)
+            val singleLiving = elements.size == 1 && elements[0].isLivingEntity
             return SelectionStyleSummary(
                 color = commonExact(colors),
                 widthPt = common,
                 lineStyle = commonExact(styles),
                 uniformWidth = allUniform,
+                isSingleLivingElement = singleLiving,
+                supportsRecolor = !singleLiving && colors.isNotEmpty(),
+                supportsWidth = !singleLiving && widthEntries.isNotEmpty(),
+                supportsLineStyle = !singleLiving && styles.isNotEmpty(),
             )
         }
 

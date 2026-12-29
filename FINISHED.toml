@@ -25,6 +25,42 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "unified-color-system-android"
+title = "Unify Android color picker host, MobixColorSlot, hardcoded palettes, SelectionBar Option 1, and guard"
+description = "Added ColorPickerHost.kt (LocalColorPickerHost, LocalPageColors, ProvideColorPickerHost, AndroidColorPickerHost), MobixColorSlot.kt (MobixColorPopoverContent, PopoverSwatchGrid helper, InspectorColorSlot with Well/CompactChip/EquationDot), and PaletteContractGuardTest.kt. Extended ColorPicker.kt with On this page row, AlphaBarRow, alpha-aware preview, and Save to palette CTAs. Added singleSelectedMathBlock() and elementsOnPage() in DrawingSurfaceSelection.kt, wrapped EditorScreen.kt (700 lines) in ProvideColorPickerHost. Applied Option 1 and highlighter-aware RecolorMenu (isHighlighterOnly) in SelectionActionAnchor.kt and EditorActionBars.kt (removed RECOLOUR_MENU_WIDTH). Rewired ShapeEditorDialog.kt (Stroke + Fill+Opacity, removed dead PenPalette/FILL_ALPHA), TableStyleTab.kt, AdvancedFunctionGraphDialog.kt (deleted PRESET_COLORS/ColorCircle), TextFloatingBar.kt, and EditorOverlays.kt onto the unified popover/studio. Deferred LatexPalette.kt inline row to Wave 2. :app:testGithubDebugUnitTest: 1997/1998 passed (PaletteContractGuardTest, SourceStructureTest, ColorContractGuardTest, GlassControlBorderGuardTest, TypeContractGuardTest, DocsGuardTest all green); only pre-existing PackageStructureTest (desktop.tools=61) failed."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: FloatingSurface and rememberPopupPanelColor frosted popovers; tokens: MaterialTheme and ModernTheme tokens with glassControlBorder; glyph: ChromeGlyph catalogue icons; states: active/selected/none/opacity/long-press edit and Option 1 single-living exclusion; copy: English UI copy (Your palette, On this page, Opacity, Save swatch, Add & apply, Apply once, Edit formula)"
+
+[[task]]
+id = "unified-color-system-desktop"
+title = "Unify Desktop color picker host, popovers, hardcoded palettes, and SelectionBar Rule A/Option 1"
+description = "Added DesktopColorPickerHost.kt in desktop.ink (respecting desktop.tools 60-file cap), mounted LocalDesktopColorPicker and DesktopColorPickerHost in DesktopShellView.kt, extended ColourPickerPanel.kt with On this page row, opacity slider, and Save to palette CTAs. Rewrote InspectorColours.kt with unified InspectorPalettePopover (Your palette, eyedropper, custom studio, right-click swatch edit, optional opacity, 4 LineStyle entries). Rewired TextFormattingFlyouts.kt, DesktopToolbarText.kt, DesktopToolbar.kt, PendingPlacement.kt, PlotInspector.kt, and MathInspector.kt off hardcoded presets. Applied Rule A (inspectorOpen hides SelectionBar) and Option 1 (no Recolour/Width on single living elements) in SelectionBar.kt and DesktopWorkspace.kt, removed unused PaletteStrip import, and updated DesktopSelectionBarTest.kt. Full :desktop:test: 1450 tests, 4 pre-existing unrelated failures (DesktopGeometryTest, DesktopSelectionTest, DesktopShapeContractTest, ToolGroupsTest). Targeted DesktopSelectionBarTest, DesktopThemeTest, DesktopInspectorLaneTest passed; :desktop:createDistributable refreshed."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: frosted-glass InspectorPalettePopover and DesktopColorPickerHost modal; tokens: DesktopTheme palette, hairline borders, and surface tokens without literal shapes; glyph: catalogue chrome glyphs; states: hover/selected/disabled/none/custom swatch edit and Rule A mutual exclusion; copy: English UI copy (Your palette, On this page, Opacity, Save swatch, Add & apply, Apply once)"
+
+[[task]]
+id = "living-editors-core-contract"
+title = "Add ColorPickerContract, LivingElementSpec, and Option 1 SelectionStyleSummary in mobix-core"
+description = "Added ColorPickerContract.kt (ColorPaletteSource, ColorSlotSpec presets, ColorPickerRules), LivingElementSpec.kt (LivingElementFamily/Descriptor/Registry covering all 6 Element.isLivingEntity subtypes), and ColorPickerContractTest.kt. Updated SelectionStyleSummary.kt with Option 1 flags (isSingleLivingElement, supportsRecolor, supportsWidth, supportsLineStyle) and SelectionOps.kt so TextElement recolor clears per-run runs[].color overrides. :mobix-core:test: 1494 passed, 1 skipped, 1 pre-existing unrelated failure (CrossShellParityGuardTest > editorToolsDoNotDriftSilently for [BG_SELECT, DIMENSION])."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "none: pure mobix-core colour and living-editor contracts plus Option 1 selection rules, shell UI verified in sibling tasks"
+
+[[task]]
 id = "fix-pages-list-duplicate-key-crash"
 title = "Prevent Pages list crash from duplicate page IDs and row keys"
 description = "Minted a fresh ElementId.PAGE in PageOps.freshPage (mobix-core/src/main/java/com/mobixournal/render/PageOps.kt) whenever near.id is non-null while preserving null for .xopp pages. Replaced pageRowKey with pageRowKeys in app/src/main/java/com/mobixournal/ui/PageListDragLayer.kt and wired it into PageListPanel.kt:376 (remembered on pages/pageCount, reading PageSource.pageId without decoding lazy pages and deduplicating colliding or duplicate IDs/instances). Updated docs/ui-modernization.md:167. Added regression tests in PageOpsTest.kt and PageListMoveTest.kt. Verified PageOpsTest, PageListMoveTest, NavigationPageReadsTest, DocsGuardTest, SourceStructureTest, and :desktop:createDistributable."

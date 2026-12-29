@@ -163,27 +163,15 @@ private fun TableBorderControls(
         }
 
         Text("Border colour", style = MaterialTheme.typography.labelMedium)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val selectedRgb = state.borderColor and 0x00FFFFFF
-            for (swatch in PenPalette.COLORS) {
-                ColorSwatch(
-                    color = swatch,
-                    selected = (swatch and 0x00FFFFFF) == selectedRgb,
-                    onClick = {
-                        state.setBorderColor(swatch)
-                        onCommitLive()
-                    },
-                    compact = true,
-                )
-            }
-            Spacer(Modifier.width(2.dp))
-        }
+        InspectorColorSlot(
+            current = state.borderColor,
+            label = "Border",
+            spec = com.mobixournal.design.ColorSlotSpec.PEN_INK,
+            onPick = { swatch ->
+                state.setBorderColor(swatch)
+                onCommitLive()
+            },
+        )
     }
 }
 

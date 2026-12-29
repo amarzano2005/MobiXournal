@@ -21,7 +21,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,15 +39,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ColorPickerRules
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.ink.LocalDesktopEyedropper
 import com.mobixournal.desktop.settings.DesktopTheme
+import kotlin.math.roundToInt
 
 /**
  * Unified desktop **Pick colour** panel (also embeddable inline inside Settings and text ribbons):
- * optional `"Pick from page"` eyedropper trigger, existing colours strip, SV square, rainbow hue
- * bar, split Old | New circular preview, validated `#RRGGBB` input, optional `"Save to palette"`
- * checkbox (`Add & select` vs `Use once`), and optional destructive `Remove`.
+ * optional `"Pick from page"` eyedropper trigger, existing colours strip, dynamic `"On this page"`
+ * strip, SV square, rainbow hue bar, optional opacity bar, split Old | New circular preview,
+ * validated `#RRGGBB` input, optional `"Save to palette"` checkbox (`Add & apply` vs `Apply once`),
+ * and optional destructive `Remove`.
  */
 @Composable
 internal fun ColourPickerPanel(
@@ -55,6 +60,9 @@ internal fun ColourPickerPanel(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     palette: List<Int> = emptyList(),
+    pageColors: List<Int> = emptyList(),
+    allowOpacity: Boolean = false,
+    initialAlpha: Int = 0xFF,
     showSaveToPalette: Boolean = false,
     initialSaveToPalette: Boolean = true,
     onSetWithSave: ((colour: Int, saveToPalette: Boolean) -> Unit)? = null,
@@ -66,8 +74,9 @@ internal fun ColourPickerPanel(
     embedded: Boolean = false,
 ) {
     var draft by remember(initial) { mutableStateOf(ColourDraft.fromColour(externalSample?.second ?: initial)) }
+    var alphaByte by remember(initial, initialAlpha) { mutableIntStateOf(initialAlpha.coerceIn(13, 255)) }
     var saveToPalette by remember(initial) { mutableStateOf(initialSaveToPalette) }
-    androidx.compose.runtime.LaunchedEffect(externalSample) {
+    LaunchedEffect(externalSample) {
         externalSample?.let { draft = ColourDraft.fromColour(it.second) }
     }
     val localEyedropper = LocalDesktopEyedropper.current
@@ -81,10 +90,12 @@ internal fun ColourPickerPanel(
         else -> null
     }
     val confirmLabel = when {
-        showSaveToPalette && saveToPalette -> "Add & select"
-        showSaveToPalette -> "Use once"
+        onRemove != null -> "Save swatch"
+        showSaveToPalette && saveToPalette -> "Add & apply"
+        showSaveToPalette -> "Apply once"
         else -> "Set"
     }
+    val outputArgb = if (allowOpacity) ColorPickerRules.withAlphaByte(draft.colour, alphaByte) else draft.colour
 
     Column(
         if (embedded) {
@@ -92,37 +103,44 @@ internal fun ColourPickerPanel(
         } else {
             modifier
                 .then(barrier)
-                .width(328.dp)
+                .width(340.dp)
                 .glassSurface()
                 .padding(16.dp)
         },
     ) {
         PickerHeader(title = title, pickAction = pickAction)
         if (palette.isNotEmpty()) {
-            ExistingPaletteRow(palette) { c -> draft = ColourDraft.fromColour(c) }
+            SwatchStripRow("Existing colours", palette, 20) { c -> draft = ColourDraft.fromColour(c) }
+        }
+        if (pageColors.isNotEmpty()) {
+            SwatchStripRow("On this page", pageColors, 16) { c -> draft = ColourDraft.fromColour(c) }
+        }
+        Spacer(Modifier.height(10.dp))
+        SaturationValueField(draft, Modifier.fillMaxWidth().height(112.dp)) { s, v -> draft = draft.withSaturation(s).withValue(v) }
+        Spacer(Modifier.height(10.dp))
+        HueSlider(draft.hue, Modifier.fillMaxWidth().height(14.dp)) { draft = draft.withHue(it) }
+        if (allowOpacity) {
+            Spacer(Modifier.height(10.dp))
+            OpacitySliderRow(draft.colour, alphaByte) { alphaByte = it }
         }
         Spacer(Modifier.height(12.dp))
-        SaturationValueField(draft, Modifier.fillMaxWidth().height(112.dp)) { s, v -> draft = draft.withSaturation(s).withValue(v) }
-        Spacer(Modifier.height(12.dp))
-        HueSlider(draft.hue, Modifier.fillMaxWidth().height(14.dp)) { draft = draft.withHue(it) }
-        Spacer(Modifier.height(14.dp))
-        ColourHexRow(initial = initial, draft = draft) { draft = draft.withText(it) }
+        ColourHexRow(initial = initial, previewArgb = outputArgb, draft = draft) { draft = draft.withText(it) }
         if (showSaveToPalette) {
             Spacer(Modifier.height(10.dp))
             DesktopCheckboxRow("Save to palette", saveToPalette, { saveToPalette = it; onSaveToPaletteChange?.invoke(it) })
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
         PickerFooter(confirmLabel, !draft.invalid, onRemove, onCancel) {
-            if (onSetWithSave != null && showSaveToPalette) onSetWithSave(draft.colour, saveToPalette)
-            else onSet(draft.colour)
+            if (onSetWithSave != null && showSaveToPalette) onSetWithSave(outputArgb, saveToPalette)
+            else onSet(outputArgb)
         }
     }
 }
 
 @Composable
-private fun ColourHexRow(initial: Int, draft: ColourDraft, onText: (String) -> Unit) {
+private fun ColourHexRow(initial: Int, previewArgb: Int, draft: ColourDraft, onText: (String) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        SplitColourPreview(oldArgb = initial, newArgb = draft.colour)
+        SplitColourPreview(oldArgb = initial, newArgb = previewArgb)
         Spacer(Modifier.width(10.dp))
         DesktopTextField(value = draft.text, onValueChange = onText, error = draft.invalid, modifier = Modifier.weight(1f))
     }
@@ -155,21 +173,61 @@ private fun PickerHeader(title: String, pickAction: (() -> Unit)?) {
 }
 
 @Composable
-private fun ExistingPaletteRow(palette: List<Int>, onPick: (Int) -> Unit) {
-    Spacer(Modifier.height(10.dp))
-    Text("Existing colours", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-    Spacer(Modifier.height(6.dp))
+private fun SwatchStripRow(label: String, palette: List<Int>, sizeDp: Int, onPick: (Int) -> Unit) {
+    Spacer(Modifier.height(8.dp))
+    Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+    Spacer(Modifier.height(5.dp))
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (c in palette) {
             Box(
                 Modifier
-                    .size(22.dp)
+                    .size(sizeDp.dp)
                     .clip(CircleShape)
                     .background(Color(c or 0xFF000000.toInt()))
                     .border(1.dp, DesktopTheme.borderStrong, CircleShape)
                     .clickable(role = Role.Button) { onPick(c) },
             )
         }
+    }
+}
+
+@Composable
+private fun OpacitySliderRow(rgbArgb: Int, alphaByte: Int, onChange: (Int) -> Unit) {
+    val pct = ((alphaByte / 255f) * 100f).roundToInt().coerceIn(5, 100)
+    val base = Color(rgbArgb or 0xFF000000.toInt())
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Opacity", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+        Canvas(
+            Modifier
+                .weight(1f)
+                .height(12.dp)
+                .clip(DesktopTheme.controlShape)
+                .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+                .pointerInput(Unit) { detectTapGestures { at -> onChange(((at.x / size.width).coerceIn(0.05f, 1f) * 255f).roundToInt()) } }
+                .pointerInput(Unit) { detectDragGestures { change, _ -> onChange(((change.position.x / size.width).coerceIn(0.05f, 1f) * 255f).roundToInt()) } },
+        ) {
+            val cell = 4.dp.toPx()
+            var y = 0f
+            var row = 0
+            while (y < size.height) {
+                var x = 0f
+                var col = 0
+                while (x < size.width) {
+                    drawRect(
+                        if ((row + col) % 2 == 0) Color.Gray.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.25f),
+                        topLeft = Offset(x, y),
+                        size = Size(cell, cell),
+                    )
+                    x += cell; col++
+                }
+                y += cell; row++
+            }
+            drawRect(Brush.horizontalGradient(listOf(base.copy(alpha = 0f), base)))
+            val xPos = (alphaByte / 255f) * size.width
+            drawLine(Color.White, Offset(xPos, 0f), Offset(xPos, size.height), strokeWidth = 3f)
+            drawLine(Color.Black.copy(alpha = 0.65f), Offset(xPos, 0f), Offset(xPos, size.height), strokeWidth = 1f)
+        }
+        Text("$pct%", color = DesktopTheme.ink, style = DesktopTheme.numeric, modifier = Modifier.width(34.dp))
     }
 }
 
@@ -196,7 +254,7 @@ private fun PickerFooter(
 private fun SplitColourPreview(oldArgb: Int, newArgb: Int) {
     Canvas(Modifier.size(32.dp).clip(CircleShape)) {
         drawArc(Color(oldArgb or 0xFF000000.toInt()), startAngle = 90f, sweepAngle = 180f, useCenter = true, size = Size(size.width, size.height))
-        drawArc(Color(newArgb or 0xFF000000.toInt()), startAngle = 270f, sweepAngle = 180f, useCenter = true, size = Size(size.width, size.height))
+        drawArc(Color(newArgb), startAngle = 270f, sweepAngle = 180f, useCenter = true, size = Size(size.width, size.height))
         drawCircle(DesktopTheme.inkMuted, radius = size.minDimension / 2f - 0.5.dp.toPx(), style = Stroke(1.dp.toPx()))
     }
 }

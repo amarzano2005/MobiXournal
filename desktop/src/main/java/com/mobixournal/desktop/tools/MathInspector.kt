@@ -73,20 +73,9 @@ import com.mobixournal.render.insertMathSnippet
 import com.mobixournal.render.mathDelimiterWarning
 import kotlinx.coroutines.delay
 
-/** Per-shell state for the expanded formula dialog and its custom ink picker (keeps `DesktopShell.kt` untouched). */
+/** Per-shell state for the expanded formula dialog (keeps `DesktopShell.kt` untouched). */
 internal class MathDialogExpandState {
     var expanded by mutableStateOf(false)
-    var customColorInitial by mutableStateOf(0xFF000000.toInt())
-    var customColorCallback by mutableStateOf<((Int) -> Unit)?>(null)
-
-    fun openCustomColor(initial: Int, onPicked: (Int) -> Unit) {
-        customColorInitial = initial
-        customColorCallback = onPicked
-    }
-
-    fun dismissCustomColor() {
-        customColorCallback = null
-    }
 }
 
 internal val LocalMathDialogExpand = compositionLocalOf { MathDialogExpandState() }
@@ -167,7 +156,6 @@ internal fun MathQuestion(pending: PendingPlacement, onConfirm: () -> Unit) {
             onInsert = { snip -> applyDraft(applySnippetToField(current, snip, flavor)) },
         )
     }
-    val expandState = LocalMathDialogExpand.current
     SectionCard("Appearance") {
         Row(
             Modifier.fillMaxWidth(),
@@ -177,9 +165,6 @@ internal fun MathQuestion(pending: PendingPlacement, onConfirm: () -> Unit) {
             Text("Ink", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             InspectorCompactColorTrigger(
                 current = pending.mathColor,
-                onCustom = {
-                    expandState.openCustomColor(pending.mathColor) { picked -> pending.setMathColour(picked) }
-                },
                 onPick = { colour -> pending.setMathColour(colour) },
             )
         }
@@ -284,7 +269,6 @@ private fun MathAppearanceRow(
     onPickColor: (Int) -> Unit,
     onFitBox: () -> Unit,
 ) {
-    val expandState = LocalMathDialogExpand.current
     SectionCard("Appearance") {
         Row(
             Modifier.fillMaxWidth(),
@@ -294,7 +278,6 @@ private fun MathAppearanceRow(
             Text("Ink", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             InspectorCompactColorTrigger(
                 current = color,
-                onCustom = { expandState.openCustomColor(color, onPickColor) },
                 onPick = onPickColor,
             )
             Spacer(Modifier.weight(1f))
@@ -460,7 +443,6 @@ internal fun MathExpandedDialogHost(state: DesktopShellState) {
     } else null
     if (pending == null && liveBlock == null) {
         if (expandState.expanded) expandState.expanded = false
-        if (expandState.customColorCallback != null) expandState.dismissCustomColor()
         return
     }
 
@@ -485,48 +467,6 @@ internal fun MathExpandedDialogHost(state: DesktopShellState) {
                 )
             }
         }
-        val onPicked = expandState.customColorCallback
-        if (onPicked != null) {
-            MathCustomColorOverlay(
-                initial = expandState.customColorInitial,
-                palette = state.penPalette,
-                onDismiss = { expandState.dismissCustomColor() },
-                onConfirm = { picked, saveToPalette ->
-                    if (saveToPalette) state.inkState.addPaletteColour(picked, isHighlighter = false)
-                    onPicked(picked)
-                    expandState.dismissCustomColor()
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun MathCustomColorOverlay(
-    initial: Int,
-    palette: List<Int>,
-    onDismiss: () -> Unit,
-    onConfirm: (Int, Boolean) -> Unit,
-) {
-    var saveToPalette by remember { mutableStateOf(true) }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(DesktopTheme.scrim)
-            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
-        contentAlignment = Alignment.Center,
-    ) {
-        ColourPickerPanel(
-            title = "Pick colour",
-            initial = initial,
-            palette = palette,
-            showSaveToPalette = true,
-            initialSaveToPalette = saveToPalette,
-            onSaveToPaletteChange = { saveToPalette = it },
-            onSet = { picked -> onConfirm(picked, saveToPalette) },
-            onSetWithSave = { picked, save -> onConfirm(picked, save) },
-            onCancel = onDismiss,
-        )
     }
 }
 
@@ -659,7 +599,6 @@ private fun ExpandedMathFrame(
                     onInsert = { snip -> onValueChange(applySnippetToField(value, snip, flavor)) },
                 )
             }
-            val expandState = LocalMathDialogExpand.current
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MathPreview(source = value.text, flavour = flavor, inkArgb = color, height = 180.dp)
                 Row(
@@ -670,7 +609,6 @@ private fun ExpandedMathFrame(
                     Text("Ink", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                     InspectorCompactColorTrigger(
                         current = color,
-                        onCustom = { expandState.openCustomColor(color, onColorChange) },
                         onPick = onColorChange,
                     )
                     Spacer(Modifier.weight(1f))

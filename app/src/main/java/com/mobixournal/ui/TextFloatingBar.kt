@@ -124,6 +124,7 @@ internal fun TextFloatingBar(
     palette: ColorPaletteState,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    highlighterPalette: ColorPaletteState = palette,
 ) {
     val active = state.activeStyle()
     val accent = MaterialTheme.colorScheme.primary
@@ -131,8 +132,6 @@ internal fun TextFloatingBar(
     var openPopup by remember { mutableStateOf<FloatingBarPopup?>(null) }
     var dismissedAtMs by remember { mutableLongStateOf(0L) }
     var lastHighlightArgb by remember { mutableIntStateOf(DEFAULT_HIGHLIGHT_ARGB) }
-    var editingCustomInk by remember { mutableStateOf(false) }
-    var editingCustomHighlight by remember { mutableStateOf(false) }
 
     fun togglePopup(target: FloatingBarPopup) {
         if (SystemClock.uptimeMillis() - dismissedAtMs < 250L) return
@@ -143,19 +142,6 @@ internal fun TextFloatingBar(
         dismissedAtMs = SystemClock.uptimeMillis()
         openPopup = null
     }
-
-    FloatingBarColorEditors(
-        editingInk = editingCustomInk,
-        editingHighlight = editingCustomHighlight,
-        palette = palette,
-        onDismissInk = { editingCustomInk = false },
-        onDismissHighlight = { editingCustomHighlight = false },
-        onInk = { state.setInkColor(it) },
-        onHighlight = { hl ->
-            lastHighlightArgb = hl
-            state.setHighlightColor(hl)
-        },
-    )
 
     FloatingSurface(modifier = modifier.blockCanvasPointers()) {
         Row(
@@ -189,13 +175,13 @@ internal fun TextFloatingBar(
                 onClick = { togglePopup(FloatingBarPopup.INK_COLOR) },
                 onDismiss = ::dismissPopup,
                 onPickColor = { state.setInkColor(it); openPopup = null },
-                onEditCustom = { openPopup = null; editingCustomInk = true },
+                onEditCustom = { openPopup = null },
             )
             HighlightSplitButton(
                 activeColor = active.highlightColor,
                 fallbackColor = lastHighlightArgb,
                 expanded = openPopup == FloatingBarPopup.HIGHLIGHT_COLOR,
-                palette = palette,
+                palette = highlighterPalette,
                 accent = accent,
                 onSurface = onSurface,
                 onToggle = { state.toggleHighlight(lastHighlightArgb) },
@@ -206,7 +192,7 @@ internal fun TextFloatingBar(
                     state.setHighlightColor(hl)
                     openPopup = null
                 },
-                onEditCustom = { openPopup = null; editingCustomHighlight = true },
+                onEditCustom = { openPopup = null },
             )
             Spacer(Modifier.width(6.dp))
             FloatingBarListAndAlign(state = state, accent = accent, onSurface = onSurface)
@@ -318,33 +304,13 @@ private fun HighlightPalettePopupContent(
     onSelect: (Int?) -> Unit,
     onEditCustom: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        val eye = LocalEyedropperLauncher.current
-        ColorPaletteRows(selected = (activeHighlight ?: fallbackColor) or 0xFF000000.toInt(), palette = palette, onPick = { c -> onSelect((c and 0x00FFFFFF) or 0x55000000) }, onEyedropper = eye?.let { l -> { l({ c -> onSelect((c and 0x00FFFFFF) or 0x55000000) }, {}) } }, compact = true)
-        if (activeHighlight != null) {
-            Box(
-                modifier = Modifier
-                    .focusProperties { canFocus = false }
-                    .size(28.dp)
-                    .clip(BAR_ITEM_SHAPE)
-                    .glassControlBorder(BAR_ITEM_SHAPE)
-                    .clickable(role = Role.Button) { onSelect(null) }
-                    .semantics { contentDescription = "Clear highlight" },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = ChromeGlyph.CLOSE.imageVector(),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
-    }
+    MobixColorPopoverContent(
+        current = activeHighlight,
+        spec = com.mobixournal.design.ColorSlotSpec.TEXT_HIGHLIGHT,
+        onClear = { onSelect(null) },
+        onPick = { c -> onSelect(c) },
+        onDismiss = onEditCustom,
+    )
 }
 
 @Composable
@@ -492,8 +458,12 @@ private fun InkColorPickerButton(
             )
         }
         AnchoredBarPopup(expanded = expanded, onDismiss = onDismiss) {
-            val eye = LocalEyedropperLauncher.current
-            ColorPaletteRows(selected = colorArgb, palette = palette, onPick = onPickColor, onEyedropper = eye?.let { l -> { onDismiss(); l(onPickColor, {}) } }, compact = true, modifier = Modifier.padding(4.dp))
+            MobixColorPopoverContent(
+                current = colorArgb,
+                spec = com.mobixournal.design.ColorSlotSpec.PEN_INK,
+                onPick = onPickColor,
+                onDismiss = onDismiss,
+            )
         }
     }
 }
@@ -641,30 +611,4 @@ private fun DonePillButton(accent: Color, onClick: () -> Unit) {
         Icon(ChromeGlyph.CHECK.imageVector(), null, tint = accent, modifier = Modifier.size(14.dp))
         Text(text = "Done", style = BAR_LABEL_STYLE, color = accent)
     }
-}
-
-@Composable
-private fun FloatingBarColorEditors(
-    editingInk: Boolean, editingHighlight: Boolean, palette: ColorPaletteState,
-    onDismissInk: () -> Unit, onDismissHighlight: () -> Unit,
-    onInk: (Int) -> Unit, onHighlight: (Int) -> Unit,
-) {
-    CustomColorEditor(
-        visible = editingInk,
-        palette = palette,
-        onDismiss = onDismissInk,
-        onRedefine = { c ->
-            palette.redefineCustom(c)
-            onInk(c)
-        },
-    )
-    CustomColorEditor(
-        visible = editingHighlight,
-        palette = palette,
-        onDismiss = onDismissHighlight,
-        onRedefine = { c ->
-            palette.redefineCustom(c)
-            onHighlight((c and 0x00FFFFFF) or 0x55000000)
-        },
-    )
 }

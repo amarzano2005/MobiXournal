@@ -54,21 +54,20 @@ internal fun DesktopToolbarText(
     fallbackSizePt: Double,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    penPalette: List<Int> = emptyList(),
+    highlighterPalette: List<Int> = emptyList(),
 ) {
     val draft = textBox.box
     val activeStyle = remember(draft) { draft?.let { DesktopRichText.activeRunStyle(it) } }
     var openFlyout by remember { mutableStateOf(ToolbarTextFlyout.NONE) }
     var lastDismissed by remember { mutableStateOf(ToolbarTextFlyout.NONE to 0L) }
     var activeInk by remember { mutableStateOf(textBox.defaultColour ?: fallbackInk) }
-    var activeHighlight by remember { mutableStateOf(textBox.defaultHighlight ?: DEFAULT_HIGHLIGHT_ARGB) }
-    var showCustomHsv by remember { mutableStateOf(false) }
-    val recentInks = remember {
-        mutableStateListOf(
-            DEFAULT_RECENT_BLACK,
-            DEFAULT_RECENT_BLUE,
-            DEFAULT_RECENT_RED,
-            DEFAULT_RECENT_GREEN,
-            DEFAULT_RECENT_VIOLET,
+    var activeHighlight by remember {
+        mutableStateOf(
+            textBox.defaultHighlight ?: com.mobixournal.design.ColorPickerRules.withAlphaByte(
+                highlighterPalette.firstOrNull() ?: com.mobixournal.design.PenPalette.YELLOW,
+                com.mobixournal.design.ColorSlotSpec.TEXT_HIGHLIGHT.defaultAlpha,
+            ),
         )
     }
 
@@ -79,7 +78,6 @@ internal fun DesktopToolbarText(
     }
     val dismissFlyout: (ToolbarTextFlyout) -> Unit = { target ->
         lastDismissed = target to System.currentTimeMillis()
-        showCustomHsv = false
         if (openFlyout == target) openFlyout = ToolbarTextFlyout.NONE
     }
 
@@ -114,14 +112,12 @@ internal fun DesktopToolbarText(
         currentList = currentList,
         currentSpacing = currentSpacing,
         openFlyout = openFlyout,
-        recentInks = recentInks,
-        showCustomHsv = showCustomHsv,
+        penPalette = penPalette,
+        highlighterPalette = highlighterPalette,
         onToggle = toggleFlyout,
         onDismiss = dismissFlyout,
-        onToggleCustomHsv = { showCustomHsv = !showCustomHsv },
         onPickInk = { argb ->
             activeInk = argb
-            if (!recentInks.contains(argb)) recentInks.add(0, argb)
             textBox.setInkColor(argb)
             dismissFlyout(ToolbarTextFlyout.INK)
         },
@@ -153,11 +149,10 @@ private fun ToolbarTextControlsRow(
     currentList: TextListKind,
     currentSpacing: Double,
     openFlyout: ToolbarTextFlyout,
-    recentInks: List<Int>,
-    showCustomHsv: Boolean,
+    penPalette: List<Int>,
+    highlighterPalette: List<Int>,
     onToggle: (ToolbarTextFlyout) -> Unit,
     onDismiss: (ToolbarTextFlyout) -> Unit,
-    onToggleCustomHsv: () -> Unit,
     onPickInk: (Int) -> Unit,
     onPickHighlight: (Int?) -> Unit,
     onDone: () -> Unit,
@@ -201,11 +196,10 @@ private fun ToolbarTextControlsRow(
             highlightSwatch = highlightSwatch,
             isHighlighted = isHighlighted,
             openFlyout = openFlyout,
-            recentInks = recentInks,
-            showCustomHsv = showCustomHsv,
+            penPalette = penPalette,
+            highlighterPalette = highlighterPalette,
             onToggle = onToggle,
             onDismiss = onDismiss,
-            onToggleCustomHsv = onToggleCustomHsv,
             onApplyInk = { textBox.setInkColor(activeInk) },
             onPickInk = onPickInk,
             onApplyHighlight = { textBox.setHighlightColor(if (isHighlighted) null else highlightSwatch) },
@@ -338,11 +332,10 @@ private fun TextColorSplits(
     highlightSwatch: Int,
     isHighlighted: Boolean,
     openFlyout: ToolbarTextFlyout,
-    recentInks: List<Int>,
-    showCustomHsv: Boolean,
+    penPalette: List<Int>,
+    highlighterPalette: List<Int>,
     onToggle: (ToolbarTextFlyout) -> Unit,
     onDismiss: (ToolbarTextFlyout) -> Unit,
-    onToggleCustomHsv: () -> Unit,
     onApplyInk: () -> Unit,
     onPickInk: (Int) -> Unit,
     onApplyHighlight: () -> Unit,
@@ -359,7 +352,7 @@ private fun TextColorSplits(
             Text("A", color = DesktopTheme.ink, style = DesktopTheme.label.copy(fontWeight = FontWeight.Bold))
         }
         if (openFlyout == ToolbarTextFlyout.INK) {
-            InkColorFlyout(currentInk, recentInks, showCustomHsv, onToggleCustomHsv, onPickInk) {
+            InkColorFlyout(currentInk, penPalette, onPickInk) {
                 onDismiss(ToolbarTextFlyout.INK)
             }
         }
@@ -380,7 +373,9 @@ private fun TextColorSplits(
             }
         }
         if (openFlyout == ToolbarTextFlyout.HIGHLIGHT) {
-            HighlightFlyout(highlightSwatch, onPickHighlight) { onDismiss(ToolbarTextFlyout.HIGHLIGHT) }
+            HighlightFlyout(if (isHighlighted) highlightSwatch else null, highlighterPalette, onPickHighlight) {
+                onDismiss(ToolbarTextFlyout.HIGHLIGHT)
+            }
         }
     }
 }
@@ -489,9 +484,4 @@ private fun ToolbarSplitSwatch(
     }
 }
 
-private const val DEFAULT_HIGHLIGHT_ARGB: Int = 0xFFFEF08A.toInt()
-private const val DEFAULT_RECENT_BLACK: Int = 0xFF18181B.toInt()
-private const val DEFAULT_RECENT_BLUE: Int = 0xFF2563EB.toInt()
-private const val DEFAULT_RECENT_RED: Int = 0xFFDC2626.toInt()
-private const val DEFAULT_RECENT_GREEN: Int = 0xFF15803D.toInt()
-private const val DEFAULT_RECENT_VIOLET: Int = 0xFF7C3AED.toInt()
+

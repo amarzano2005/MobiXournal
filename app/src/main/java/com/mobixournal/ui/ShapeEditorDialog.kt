@@ -51,7 +51,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.PenPalette
 import com.mobixournal.format.XoppColor.withAlpha
 import com.mobixournal.format.model.ParametricShapeElement
 import com.mobixournal.format.model.ShapeVertex
@@ -61,9 +60,6 @@ import com.mobixournal.render.singleSelectedShape
 import com.mobixournal.ui.theme.rememberClosingArgument
 import kotlin.math.hypot
 import kotlin.math.roundToInt
-
-/** Translucent fill alpha applied when picking a fill swatch (keeps grid lines readable). */
-private const val FILL_ALPHA = 0x40
 
 private enum class ShapeInspectorTab(val label: String) {
     GEOMETRY("Geometry"),
@@ -533,49 +529,24 @@ private fun ShapeStyleTab(
     onFocusField: (String?) -> Unit,
     onUpdate: (ParametricShapeElement) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("Fill colour", style = MaterialTheme.typography.labelMedium)
-        InspectorChip(
-            label = "None",
-            selected = shape.fillColor == null,
-            onClick = { onUpdate(shape.copy(fillColor = null)) },
-        )
-    }
-    ShapeColorStrip(
-        selectedOpaqueRgb = (shape.fillColor ?: 0) and 0x00FFFFFF,
-        hasSelection = shape.fillColor != null,
-        onPick = { color -> onUpdate(shape.copy(fillColor = color.withAlpha(FILL_ALPHA))) },
+    Text("Stroke", style = MaterialTheme.typography.labelMedium)
+    InspectorColorSlot(
+        current = shape.strokeColor,
+        label = "Ink",
+        spec = com.mobixournal.design.ColorSlotSpec.STROKE_WITH_STYLE,
+        lineStyle = shape.lineStyle,
+        onPickLineStyle = { style -> onUpdate(shape.copy(lineStyle = style)) },
+        onPick = { color -> onUpdate(shape.copy(strokeColor = color)) },
     )
-}
-
-@Composable
-private fun ShapeColorStrip(
-    selectedOpaqueRgb: Int,
-    hasSelection: Boolean,
-    onPick: (Int) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (swatch in PenPalette.COLORS) {
-            val selected = hasSelection && ((swatch and 0x00FFFFFF) == selectedOpaqueRgb)
-            ColorSwatch(
-                color = swatch,
-                selected = selected,
-                onClick = { onPick(swatch) },
-                compact = true,
-            )
-        }
-        Spacer(Modifier.width(2.dp))
-    }
+    Spacer(Modifier.height(4.dp))
+    Text("Fill", style = MaterialTheme.typography.labelMedium)
+    InspectorColorSlot(
+        current = shape.fillColor,
+        label = "Fill",
+        spec = com.mobixournal.design.ColorSlotSpec.SHAPE_FILL,
+        onClear = { onUpdate(shape.copy(fillColor = null)) },
+        onPick = { color -> onUpdate(shape.copy(fillColor = color)) },
+    )
 }
 
 @Composable

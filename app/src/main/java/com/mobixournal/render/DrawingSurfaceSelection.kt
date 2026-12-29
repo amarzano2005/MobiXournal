@@ -270,6 +270,21 @@ fun DrawingSurfaceView.singleSelectedTable(): TableElement? {
 }
 
 /**
+ * Returns the currently selected [MathBlockElement] if the selection consists of exactly one formula.
+ */
+fun DrawingSurfaceView.singleSelectedMathBlock(): MathBlockElement? {
+    val sel = selection ?: return null
+    if (sel.refs.size != 1) return null
+    val ref = sel.refs.first()
+    val page = pageAt(sel.pageIndex) ?: return null
+    return page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex) as? MathBlockElement
+}
+
+/** Returns all elements on [pageIndex], for dynamic page-colour extraction in the colour studio. */
+fun DrawingSurfaceView.elementsOnPage(pageIndex: Int): List<Element> =
+    pageAt(pageIndex)?.layers?.flatMap { it.elements }.orEmpty()
+
+/**
  * Replace [old] table element with [new] in place: keeps the same layer, z-order and id, and
  * repaints. Records history for undo when [recordUndo] is true (live editing sessions pass
  * `false` after the initial edit so an entire session collapses into one undo step).

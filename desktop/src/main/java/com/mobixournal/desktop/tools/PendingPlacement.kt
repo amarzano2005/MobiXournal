@@ -89,10 +89,10 @@ class PendingPlacement(
     /** The formulas alone, for the lane's summary and its readiness rule. */
     val sources: List<String> get() = curves.map { it.first }
 
-    /** Add an empty equation row — the card's **Add equation**, capped so the list stays readable. */
-    fun addFormula() {
+    /** Add an empty equation row — cycling through the user's live [palette] when supplied. */
+    fun addFormula(palette: List<Int> = emptyList()) {
         if (formulas.size >= MAX_FORMULAS) return
-        formulaColours += PenPalette.COLORS[formulas.size % PenPalette.COLORS.size]
+        formulaColours += com.mobixournal.design.ColorPickerRules.nextSeriesColor(palette, formulaColours)
         formulas += ""
     }
 

@@ -41,26 +41,6 @@ import kotlin.math.abs
 
 private val RIBBON_SIZES = listOf(9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48)
 
-private val INK_MATRIX: List<List<Int>> = listOf(
-    listOf(0xFF18181B.toInt(), 0xFF3F3F46.toInt(), 0xFF71717A.toInt(), 0xFFA1A1AA.toInt(), 0xFFD4D4D8.toInt()),
-    listOf(0xFF1E3A8A.toInt(), 0xFF1D4ED8.toInt(), 0xFF2563EB.toInt(), 0xFF60A5FA.toInt(), 0xFFBFDBFE.toInt()),
-    listOf(0xFF7F1D1D.toInt(), 0xFFB91C1C.toInt(), 0xFFDC2626.toInt(), 0xFFF87171.toInt(), 0xFFFECACA.toInt()),
-    listOf(0xFF14532D.toInt(), 0xFF15803D.toInt(), 0xFF16A34A.toInt(), 0xFF4ADE80.toInt(), 0xFFBBF7D0.toInt()),
-    listOf(0xFF78350F.toInt(), 0xFFB45309.toInt(), 0xFFD97706.toInt(), 0xFFFBBF24.toInt(), 0xFFFDE68A.toInt()),
-    listOf(0xFF4C1D95.toInt(), 0xFF6D28D9.toInt(), 0xFF7C3AED.toInt(), 0xFFA78BFA.toInt(), 0xFFDDD6FE.toInt()),
-    listOf(0xFF164E63.toInt(), 0xFF0E7490.toInt(), 0xFF0891B2.toInt(), 0xFF22D3EE.toInt(), 0xFFA5F3FC.toInt()),
-    listOf(0xFF831843.toInt(), 0xFFBE185D.toInt(), 0xFFDB2777.toInt(), 0xFFF472B6.toInt(), 0xFFFBCFE8.toInt()),
-)
-
-private val HIGHLIGHT_COLORS: List<Pair<String, Int>> = listOf(
-    "Yellow" to 0xFFFEF08A.toInt(),
-    "Mint" to 0xFFBBF7D0.toInt(),
-    "Sky" to 0xFFBAE6FD.toInt(),
-    "Rose" to 0xFFFBCFE8.toInt(),
-    "Lavender" to 0xFFE9D5FF.toInt(),
-    "Peach" to 0xFFFED7AA.toInt(),
-)
-
 @Composable
 private fun rememberFlyoutProvider(): ClampedPopupPositionProvider {
     val density = LocalDensity.current
@@ -179,152 +159,37 @@ internal fun SizePickerFlyout(selectedSize: Int, onPick: (Int) -> Unit, onDismis
 @Composable
 internal fun InkColorFlyout(
     selectedColor: Int,
-    recentColors: List<Int>,
-    showCustomHsv: Boolean,
-    onToggleCustomHsv: () -> Unit,
+    palette: List<Int>,
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val provider = rememberFlyoutProvider()
-    GlassPopup(popupPositionProvider = provider, onDismissRequest = onDismiss, properties = MenuSurface) {
-        Column(
-            Modifier
-                .width(if (showCustomHsv) 332.dp else 232.dp)
-                .clip(DesktopTheme.surfaceShape)
-                .background(DesktopTheme.popupSurface)
-                .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.surfaceShape)
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(DesktopTheme.popupRowShape)
-                    .border(1.dp, DesktopTheme.hairline, DesktopTheme.popupRowShape)
-                    .clickable { onPick(INK_MATRIX[0][0]) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(Modifier.size(14.dp).clip(DesktopTheme.controlShape).background(Color(INK_MATRIX[0][0])))
-                Text("Automatic (paper ink)", color = DesktopTheme.ink, style = DesktopTheme.label)
-            }
-
-            Text("Ink palette", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-            InkMatrixGrid(selectedColor = selectedColor, onPick = onPick)
-
-            if (recentColors.isNotEmpty()) {
-                Text("Recent colours", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    recentColors.take(8).forEach { argb ->
-                        Box(
-                            Modifier
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .background(Color(argb))
-                                .border(1.dp, DesktopTheme.borderStrong, CircleShape)
-                                .clickable { onPick(argb) },
-                        )
-                    }
-                }
-            }
-
-            Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(DesktopTheme.popupRowShape)
-                    .clickable(onClick = onToggleCustomHsv)
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Custom colour…", color = DesktopTheme.ink, style = DesktopTheme.label)
-                RibbonChevron(up = showCustomHsv)
-            }
-
-            if (showCustomHsv) {
-                ColourPickerPanel(
-                    title = "Custom text colour",
-                    initial = selectedColor,
-                    onSet = onPick,
-                    onCancel = onToggleCustomHsv,
-                    embedded = true,
-                )
-            }
-        }
-    }
+    InspectorPalettePopover(
+        current = selectedColor,
+        showNone = false,
+        onClear = null,
+        palette = palette,
+        spec = com.mobixournal.design.ColorSlotSpec.PEN_INK,
+        onPick = onPick,
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable
-private fun InkMatrixGrid(selectedColor: Int, onPick: (Int) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (row in 0 until 5) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (col in 0 until 8) {
-                    val argb = INK_MATRIX[col][row]
-                    val sel = argb == selectedColor
-                    Box(
-                        Modifier
-                            .size(22.dp)
-                            .clip(DesktopTheme.controlShape)
-                            .background(Color(argb))
-                            .border(
-                                if (sel) 2.dp else 1.dp,
-                                if (sel) DesktopTheme.accent else DesktopTheme.hairline,
-                                DesktopTheme.controlShape,
-                            )
-                            .clickable { onPick(argb) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun HighlightFlyout(selected: Int, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
-    val provider = rememberFlyoutProvider()
-    GlassPopup(popupPositionProvider = provider, onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .width(184.dp)
-                .clip(DesktopTheme.surfaceShape)
-                .background(DesktopTheme.popupSurface)
-                .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.surfaceShape)
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("Highlight marker", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                HIGHLIGHT_COLORS.forEach { (name, argb) ->
-                    Box(
-                        Modifier
-                            .size(22.dp)
-                            .clip(DesktopTheme.controlShape)
-                            .background(Color(argb))
-                            .border(
-                                if (argb == selected) 2.dp else 1.dp,
-                                if (argb == selected) DesktopTheme.accent else DesktopTheme.hairline,
-                                DesktopTheme.controlShape,
-                            )
-                            .clickable(onClickLabel = name) { onPick(argb) },
-                    )
-                }
-            }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(DesktopTheme.popupRowShape)
-                    .border(1.dp, DesktopTheme.hairline, DesktopTheme.popupRowShape)
-                    .clickable { onPick(null) }
-                    .padding(vertical = 5.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("No highlight", color = DesktopTheme.ink, style = DesktopTheme.label)
-            }
-        }
-    }
+internal fun HighlightFlyout(
+    selected: Int?,
+    palette: List<Int>,
+    onPick: (Int?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    InspectorPalettePopover(
+        current = selected,
+        showNone = true,
+        onClear = { onPick(null) },
+        palette = palette,
+        spec = com.mobixournal.design.ColorSlotSpec.TEXT_HIGHLIGHT,
+        onPick = { onPick(it) },
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable

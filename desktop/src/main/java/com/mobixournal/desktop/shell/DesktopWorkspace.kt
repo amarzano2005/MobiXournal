@@ -291,6 +291,7 @@ internal fun selectionBarFor(state: DesktopShellState, tab: DesktopTab): Selecti
             ) { index -> state.edited(tab, index) }
         },
         supportsLineStyle = !onlyHighlighters && com.mobixournal.desktop.sheet.selectionSupportsLineStyle(tab),
+        inspectorOpen = state.editingLiving != null || state.pendingPlacement != null,
         onPickLineStyle = { style ->
             restyleSelection(tab, lineStyle = style) { index -> state.edited(tab, index) }
         },
