@@ -607,7 +607,10 @@ class DesktopShellState(
                 prefs.toggleFullScreen()
                 return true
             }
-            ShellCommand.TOGGLE_FOCUS_MODE -> { prefs.toggleFocusMode(); return true }
+            ShellCommand.TOGGLE_FOCUS_MODE -> {
+                if (prefs.focusMode || active != null) prefs.toggleFocusMode()
+                return true
+            }
             // The three switches need no document: they only change what a drag would do.
             // The ring at the pen: `Alt+B` opens it where the nib is, a second press puts it away.
             ShellCommand.RADIAL_HUD -> return ring.summon()

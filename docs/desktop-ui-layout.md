@@ -154,6 +154,7 @@ Everything the chrome does can also be done from the keyboard:
 | `Ctrl + ,`, `F12` | open the draggable Classic GTK3 Preferences window |
 | `Ctrl + =`, `Ctrl + NumPad +` | zoom in — see the layout note below |
 | `Ctrl + -`, `Ctrl + NumPad -` | zoom out |
+| `Ctrl + Shift + F` | toggle Focus mode (session-only; auto full screen by default, `Esc` exits) |
 | `Ctrl + 0` / `Ctrl + 1` | fit the page / fit the width — the readout's 100 %, also reached by clicking the zoom percentage |
 | `Page Up` / `Left`, `Page Down` / `Right` | previous / next page (also `Up` / `Down`) |
 | `Space` (held) | pan with the primary button; the middle button always pans |
@@ -289,3 +290,4 @@ ring is not held to those six: a logic gate or a flowchart arrow can sit at the 
 - **Outside the page the pointer is the arrow.** A ring, a hand and a caret all promise something the paper can take;
   over the desk around it (`PageCanvasSheetInput.kt`) the pointer is the desktop's own arrow instead, so the cursor
   says what the next press will do before it is made.
+- **Focus mode (`Ctrl+Shift+F`, toolbar trailing button, `View ▸ Focus mode`).** Session-only and disabled on the entry screen: hides menu bar, toolbar, tabs, sidebar, and status bar, entering full screen automatically by default (`Settings → Appearance & Layout → Focus mode`). Windowed Focus mode keeps a slim `28 dp` `headerBand` caption strip with dirty dot and `F11` button so native `— □ ×` controls never collide. A draggable, collapsible `4 dp` Classic GTK3 floating Focus deck (`DesktopFocusModePill.kt`, `DesktopFocusDeckContent.kt`; default bottom-center, `Balanced` inline widths/swatches or `Minimal` chip) sits over the canvas with `pointerBarrier()` beside an optional bottom-right `28 dp` page/zoom micro-HUD (`DesktopFocusHud.kt`, hiding `1 / 1` on single-page sheets), while the right-hand Inspector stays hidden at rest and opens on demand for living elements.

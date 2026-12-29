@@ -10,6 +10,7 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.PdfIndexLoader
 import com.mobixournal.desktop.io.saveOrPick
 import com.mobixournal.render.PdfOutlineSeeding
+import com.mobixournal.desktop.settings.FocusDeckDock
 import com.mobixournal.desktop.settings.InspectorPolicy
 import com.mobixournal.desktop.settings.LocalNavigationState
 import com.mobixournal.desktop.settings.RailSide
@@ -80,16 +81,18 @@ internal fun PageWorkspace(
     tablet: DesktopTablet?,
     onSavePicker: () -> Unit = {},
     onExportPdfPicker: () -> Unit = {},
+    onInsertImagePicker: () -> Unit = {},
 ) {
+    val inFocusMode = state.prefs.focusMode && state.active != null
     CompositionLocalProvider(LocalNavigationState provides state.prefs.navigation) {
         Row(Modifier.fillMaxSize()) {
             // Docked bands snap without layout animations (`docs/interface-contract.md` §7), avoiding
             // continuous canvas reflow and refit churn on every toggle.
-            if (!state.prefs.focusMode && state.sidebarVisible) {
+            if (!inFocusMode && state.sidebarVisible) {
                 WorkspaceSidebar(state, tab)
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                if (!state.prefs.focusMode) {
+                if (!inFocusMode) {
                     Header(
                         tabs = state.tabs,
                         saving = state.isSaving,
@@ -112,9 +115,9 @@ internal fun PageWorkspace(
                         onNew = { state.newDocument() },
                     )
                 }
-                WorkspaceCanvas(state, tab, tablet, Modifier.weight(1f).fillMaxWidth())
+                WorkspaceCanvas(state, tab, tablet, onSavePicker, onInsertImagePicker, Modifier.weight(1f).fillMaxWidth())
             }
-            if (!state.prefs.focusMode && state.prefs.inspectorPolicy != InspectorPolicy.NEVER) {
+            if (state.prefs.inspectorPolicy != InspectorPolicy.NEVER) {
                 InspectorLane(state = state, tab = tab)
             }
         }
@@ -126,8 +129,11 @@ private fun WorkspaceCanvas(
     state: DesktopShellState,
     tab: DesktopTab,
     tablet: DesktopTablet?,
+    onSavePicker: () -> Unit,
+    onInsertImagePicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val inFocusMode = state.prefs.focusMode && state.active != null
     Box(modifier) {
         // The PDF's text layer and Contents, read once per file off the UI thread and published
         // on the tab: the selection, the magnetic highlighter and the sidebar all read it there.
@@ -195,7 +201,15 @@ private fun WorkspaceCanvas(
         DesktopShapeCandidatesBar(
             state = tab.shapeCandidates,
             dismissKey = state.tools.current to tab.page,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = if (inFocusMode && state.prefs.focus.dock == FocusDeckDock.BOTTOM) 56.dp else 14.dp),
+        )
+        DesktopFocusOverlay(
+            state = state,
+            tab = tab,
+            onSavePicker = onSavePicker,
+            onInsertImagePicker = onInsertImagePicker,
         )
         DialHudOverlay(tablet?.dialHud)
     }

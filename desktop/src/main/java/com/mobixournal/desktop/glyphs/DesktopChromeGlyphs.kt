@@ -98,6 +98,8 @@ internal enum class DesktopChromeGlyph {
     MIRROR_PANE,
     BEAUTIFY,
     EXPAND,
+    FULLSCREEN,
+    FULLSCREEN_EXIT,
     GRID_VIEW,
     LIST_VIEW,
     MERGE_DOWN,

@@ -153,7 +153,7 @@ internal fun DesktopMenuBar(
     }
 }
 
-private fun Modifier.titleBarHitTest(
+internal fun Modifier.titleBarHitTest(
     customTitleBar: CustomTitleBarHandle?,
     hitRegion: TitleBarHitRegion,
     activeMenuState: Boolean,

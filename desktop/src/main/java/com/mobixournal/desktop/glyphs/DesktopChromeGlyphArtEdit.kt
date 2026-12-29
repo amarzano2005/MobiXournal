@@ -602,4 +602,26 @@ private fun MutableMap<DesktopChromeGlyph, DesktopGlyphArt>.putStateAndPaneGlyph
             ),
         ),
     )
+    put(
+        DesktopChromeGlyph.FULLSCREEN,
+        DesktopGlyphArt(
+            listOf(
+                poly(4f to 8.5f, 4f to 4f, 8.5f to 4f),
+                poly(15.5f to 4f, 20f to 4f, 20f to 8.5f),
+                poly(4f to 15.5f, 4f to 20f, 8.5f to 20f),
+                poly(15.5f to 20f, 20f to 20f, 20f to 15.5f),
+            ),
+        ),
+    )
+    put(
+        DesktopChromeGlyph.FULLSCREEN_EXIT,
+        DesktopGlyphArt(
+            listOf(
+                poly(4f to 8.5f, 8.5f to 8.5f, 8.5f to 4f),
+                poly(15.5f to 4f, 15.5f to 8.5f, 20f to 8.5f),
+                poly(4f to 15.5f, 8.5f to 15.5f, 8.5f to 20f),
+                poly(15.5f to 20f, 15.5f to 15.5f, 20f to 15.5f),
+            ),
+        ),
+    )
 }

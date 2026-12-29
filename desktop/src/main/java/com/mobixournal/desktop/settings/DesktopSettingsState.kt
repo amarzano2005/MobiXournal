@@ -52,51 +52,20 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     /** The pen-tip ring's own choices: what it holds, edited by the Ring page (`RingSettingsState`). */
     internal val ring = RingSettingsState(store)
 
-    /** Whether the surface is up. */
     var open by mutableStateOf(false)
-
-    /** The section the surface shows; the list on its left picks another. */
-    var section by mutableStateOf(DesktopSettingSection.DEFAULT)
-        private set
-
-    /** What has been typed into the search field; empty lists every section. */
-    var query by mutableStateOf("")
-        private set
-
-    /** True while the search field holds the keyboard: the page's shortcuts stand down, and [sections] filters. */
+    var section by mutableStateOf(DesktopSettingSection.DEFAULT); private set
+    var query by mutableStateOf(""); private set
     var typing by mutableStateOf(false)
-
-    /** Where the tool strips stand — read by `PageWorkspace`, so a change re-lays them at once. */
-    var stripPlacement by mutableStateOf(store.stripPlacement)
-        private set
+    var stripPlacement by mutableStateOf(store.stripPlacement); private set
     var toolbarLayout by mutableStateOf(store.toolbarLayout); private set
-    /** The edge the rail takes, derived from the placement: a ribbon has no side. */
     val railSide: RailSide get() = stripPlacement.railSide ?: RailSide.LEFT
-
-    /** Dragged panel offset in dp from window center (`panelDx`, `panelDy`). */
-    var panelDx by mutableStateOf(0f)
-        private set
-    var panelDy by mutableStateOf(0f)
-        private set
-
-    /** The zoom a document opens at. */
-    var fitOnOpen by mutableStateOf(store.fitOnOpen)
-        private set
-
-    /** When the page list shows itself. */
-    var sidebarPolicy by mutableStateOf(store.sidebarPolicy)
-        private set
-
-    /** Whether the inspector lane may open. */
+    var panelDx by mutableStateOf(0f); private set
+    var panelDy by mutableStateOf(0f); private set
+    var fitOnOpen by mutableStateOf(store.fitOnOpen); private set
+    var sidebarPolicy by mutableStateOf(store.sidebarPolicy); private set
     internal val inspectorSizing = com.mobixournal.desktop.tools.InspectorSizing()
-
-    var inspectorPolicy by mutableStateOf(store.inspectorPolicy)
-        private set
-
-    /** The window's theme: the file's answer and the live one, in one place (`DesktopThemeStore`). */
+    var inspectorPolicy by mutableStateOf(store.inspectorPolicy); private set
     internal val appearance = DesktopAppearanceState(store)
-
-    /** Navigation preferences: zoom steps and smooth scrolling. */
     val navigation = DesktopNavigationState(store.navigation)
 
     /** Wheel & Dial preferences: mode, click action, anchor, invert, sensitivity, and haptics. */
@@ -106,12 +75,9 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     var frameTime by mutableStateOf(store.frameTime)
         private set
 
-    /** Whether the window is on the whole screen (`F11`) — deliberately not stored, so a file cannot take the desk. */
-    var fullScreen by mutableStateOf(false)
-        private set
-
-    var focusMode by mutableStateOf(store.focusMode)
-        private set
+    var fullScreen by mutableStateOf(false); private set
+    var focusMode by mutableStateOf(false); private set
+    internal val focus = DesktopFocusState(store.focus)
 
     /** The rate the window asks the display for while it is full screen; a wish the panel may refuse. */
     var targetHz by mutableStateOf(store.targetHz)
@@ -559,6 +525,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         appearance.reload()
         ring.reload()
         navigation.reload()
+        focus.reload()
         dial.reload()
         frameTime = store.frameTime
         targetHz = store.targetHz
@@ -688,7 +655,11 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     }
 
     /** Take the whole screen, or give it back — the `F11` answer and the Display row's switch. */
-    fun toggleFullScreen() { fullScreen = !fullScreen }
+    fun toggleFullScreen() { focus.noteManualFullScreenToggle(); fullScreen = !fullScreen }
     fun toggleFocusMode() = chooseFocusMode(!focusMode)
-    fun chooseFocusMode(value: Boolean) { focusMode = value; store.focusMode = value }
+    fun chooseFocusMode(value: Boolean) {
+        if (focusMode == value) return
+        focusMode = value
+        fullScreen = focus.transitionFullScreen(entering = value, currentlyFullScreen = fullScreen)
+    }
 }

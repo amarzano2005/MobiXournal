@@ -98,14 +98,16 @@ class DesktopParityToolsTest {
     }
 
     @Test
-    fun `focus mode persists in settings and escapes cleanly`() {
+    fun `focus mode is session-only, preferences persist, and escape exits cleanly`() {
         val file = temp.newFile("desktop.properties")
         val settings = DesktopSettings(file)
-        assertFalse(settings.focusMode)
-        settings.focusMode = true
-        assertTrue(DesktopSettings(file).focusMode)
+        assertTrue(settings.focus.autoFullScreen)
+        settings.focus.autoFullScreen = false
+        assertFalse(DesktopSettings(file).focus.autoFullScreen)
 
         val state = DesktopShellState(settings)
+        assertFalse(state.prefs.focusMode)
+        state.prefs.chooseFocusMode(true)
         assertTrue(state.prefs.focusMode)
         assertTrue(WindowEscape.keys(state))
         assertFalse(state.prefs.focusMode)

@@ -239,6 +239,9 @@ class DesktopSettings(val file: File = defaultFile()) {
     /** Navigation settings: zoom step and smooth scrolling. */
     val navigation = DesktopNavigationStore(properties, ::save)
 
+    /** Focus mode preferences (full-screen automation, deck dock, style, and HUD visibility). */
+    internal val focus = DesktopFocusStore(properties, ::save)
+
     /** When the page list shows itself: the window's own more-than-one-page rule, always or never. */
     var sidebarPolicy: SidebarPolicy
         get() = SidebarPolicy.of(properties.getProperty(KEY_SIDEBAR_POLICY))
@@ -254,10 +257,6 @@ class DesktopSettings(val file: File = defaultFile()) {
             properties.setProperty(KEY_INSPECTOR_POLICY, value.name)
             save()
         }
-
-    var focusMode: Boolean
-        get() = properties.getProperty(KEY_FOCUS_MODE) == "true"
-        set(value) { properties.setProperty(KEY_FOCUS_MODE, value.toString()); save() }
 
     /**
      * The microphone the Audio section picked (`audio.inputDevice`), by the platform's own name.
@@ -601,7 +600,6 @@ class DesktopSettings(val file: File = defaultFile()) {
         const val KEY_RECOGNIZE_SENSITIVITY = "figure.recognizeSensitivity"
         const val KEY_SHAPE_CALIBRATION = "figure.shapeCalibration"
         const val KEY_DEFAULT_FIGURE_ASPECT_LOCK = "figure.defaultAspectLock"
-        const val KEY_FOCUS_MODE = "window.focusMode"
 
         /** What a new tab is written as: `.mobix`, a gzip `.xopp` or a zipped `.xopp`. */
         const val KEY_NEW_DOCUMENT_FORMAT = "document.newFormat"

@@ -122,7 +122,7 @@ internal fun DesktopToolbarInk(
 }
 
 @Composable
-private fun ThicknessBarButton(
+internal fun ThicknessBarButton(
     label: String,
     widthPt: Float,
     barStrokeDp: Dp,
@@ -315,13 +315,13 @@ private fun DrawScope.drawLineStylePreview(style: LineStyle, color: Color) {
     )
 }
 
-private val WIDTH_TIER_LABELS = listOf("Fine", "Medium", "Thick")
-private val PEN_BAR_STROKES = listOf(1.4.dp, 2.6.dp, 4.1.dp)
-private val HIGHLIGHTER_BAR_STROKES = listOf(1.8.dp, 3.1.dp, 4.6.dp)
+internal val WIDTH_TIER_LABELS = listOf("Fine", "Medium", "Thick")
+internal val PEN_BAR_STROKES = listOf(1.4.dp, 2.6.dp, 4.1.dp)
+internal val HIGHLIGHTER_BAR_STROKES = listOf(1.8.dp, 3.1.dp, 4.6.dp)
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun ToolbarColorDot(
+internal fun ToolbarColorDot(
     argb: Int,
     active: Boolean,
     onPick: () -> Unit,

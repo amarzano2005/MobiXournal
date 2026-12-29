@@ -132,6 +132,12 @@ private fun ToolbarActionRow(
                 )
             }
         }
+        ToolbarChromeButton(
+            glyph = DesktopChromeGlyph.FULLSCREEN,
+            tooltip = if (state.prefs.focusMode) "Exit focus mode" else "Focus mode",
+            shortcut = "Ctrl+Shift+F",
+            picked = state.prefs.focusMode,
+        ) { state.apply(ShellCommand.TOGGLE_FOCUS_MODE) }
     }
 }
 
@@ -441,5 +447,11 @@ private fun ToolbarCompactRow(
                 )
             }
         }
+        ToolbarChromeButton(
+            glyph = DesktopChromeGlyph.FULLSCREEN,
+            tooltip = if (state.prefs.focusMode) "Exit focus mode" else "Focus mode",
+            shortcut = "Ctrl+Shift+F",
+            picked = state.prefs.focusMode,
+        ) { state.apply(ShellCommand.TOGGLE_FOCUS_MODE) }
     }
 }

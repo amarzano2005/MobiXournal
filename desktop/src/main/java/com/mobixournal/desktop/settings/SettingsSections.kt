@@ -98,8 +98,8 @@ enum class DesktopSettingSection(
     APPEARANCE(
         "Appearance & Layout",
         "Theme, toolbar layout, side panels, refresh rate, and frame time.",
-        "workspace appearance theme dark light system classic gtk full screen status bar frame time " +
-            "painting refresh display hz toolbar layout 2-row 1-row sidebar inspector panel",
+        "workspace appearance theme dark light system classic gtk full screen focus deck dock hud minimal balanced " +
+            "status bar frame time painting refresh display hz toolbar layout 2-row 1-row sidebar inspector panel",
         DesktopSettingsGlyph.APPEARANCE,
     ),
     SHORTCUTS(
@@ -203,6 +203,7 @@ internal fun DesktopSettingPage(
 private fun AppearanceLayoutSettings(policy: DesktopSettingsState) {
     AppearanceThemeGroup(policy)
     AppearanceToolbarGroup(policy)
+    AppearanceFocusGroup(policy)
     AppearanceDisplayGroup(policy)
 }
 
@@ -335,15 +336,6 @@ private fun AppearanceDisplayGroup(policy: DesktopSettingsState) {
         },
         resetEnabled = policy.frameTime,
     ) {
-        SettingsCheckRow(
-            label = "Focus mode",
-            note = "Hide menu bar, toolbar, tabs, sidebar, and status bar (Ctrl+Shift+F or Esc to exit).",
-            checked = policy.focusMode,
-            onChange = {
-                policy.chooseFocusMode(it)
-                policy.noteChange(if (it) "Focus mode enabled" else "Focus mode disabled")
-            },
-        )
         SettingsChoiceRow(
             label = "Full-screen target rate",
             note = "Requested refresh rate in full screen (F11). Current display: ${refreshLabel(displayRefreshHz())}.",

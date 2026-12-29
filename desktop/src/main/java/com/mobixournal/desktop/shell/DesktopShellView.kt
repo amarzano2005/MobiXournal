@@ -110,6 +110,10 @@ internal fun DesktopShell(
     }
     // The one export in flight, written off the UI thread (`DesktopExportCommands.kt`).
     ExportWorker(state)
+    val inFocusMode = state.prefs.focusMode && state.active != null
+    LaunchedEffect(state.active == null) {
+        if (state.active == null && state.prefs.focusMode) state.prefs.chooseFocusMode(false)
+    }
     val focusVisibility = LocalDesktopFocusVisibility.current
     val focusManager = LocalFocusManager.current
     val chromeTracker = remember { TitleBarChromeTracker() }
@@ -152,7 +156,7 @@ internal fun DesktopShell(
             },
     ) {
     Column(Modifier.fillMaxSize().desktopFocusTrapLayer(blocked = DesktopModalGuard.isActive)) {
-        if (!state.prefs.focusMode) {
+        if (!inFocusMode) {
             ShellUnifiedMenuBar(
                 state = state,
                 tablet = tablet,
@@ -176,15 +180,17 @@ internal fun DesktopShell(
                     audio = DesktopAudioSession,
                 )
             }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            WorkspaceBody(state, tablet, onOpenPicker, onImportPdfPicker, onSavePicker, onExportPdfPicker)
-            if (state.prefs.focusMode) {
-                DesktopFocusModePill(
-                    state = state,
-                    modifier = Modifier.align(Alignment.TopCenter),
+        } else if (!state.prefs.fullScreen) {
+            state.active?.let { activeTab ->
+                DesktopFocusCaptionStrip(
+                    tab = activeTab,
+                    customTitleBar = customTitleBar,
+                    onToggleFullScreen = { state.apply(ShellCommand.TOGGLE_FULLSCREEN) },
                 )
             }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            WorkspaceBody(state, tablet, onOpenPicker, onImportPdfPicker, onSavePicker, onExportPdfPicker, onInsertImagePicker)
             state.active?.let { activeTab ->
                 com.mobixournal.desktop.sheet.DesktopBackgroundRegionBar(
                     visible = activeTab.backgroundRegion != null,
@@ -205,7 +211,7 @@ internal fun DesktopShell(
                 )
             }
         }
-        if (!state.prefs.focusMode) {
+        if (!inFocusMode) {
             StatusBar(
                 tab = state.active,
                 tablet = tablet,
@@ -275,6 +281,7 @@ private fun BoxScope.WorkspaceBody(
     onImportPdf: () -> Unit,
     onSavePicker: () -> Unit,
     onExportPdfPicker: () -> Unit,
+    onInsertImagePicker: () -> Unit,
 ) {
     val tab = state.active
     ScreenEntrance(key = tab == null) {
@@ -282,7 +289,7 @@ private fun BoxScope.WorkspaceBody(
             tab == null && state.failure != null && state.failure?.actionLabel == null ->
                 Notice(state.failure!!.title, state.failure!!.detail)
             tab == null -> EntryScreen(state, onOpen, onImportPdf)
-            else -> PageWorkspace(state, tab, tablet, onSavePicker, onExportPdfPicker)
+            else -> PageWorkspace(state, tab, tablet, onSavePicker, onExportPdfPicker, onInsertImagePicker)
         }
     }
     val failure = rememberClosingValue(state.failure)

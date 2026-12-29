@@ -70,6 +70,7 @@ A compact two-column **Default new page** studio inside `SettingsStudioWell`: re
 
 - **Theme**: three clickable preview cards (`System`, `Classic Dark`, `Classic Light`).
 - **Toolbar & panels**: two schematic cards for `Toolbar layout` (`2-row Classic` / `1-row Compact`), `Pages sidebar` (`Auto` / `Always` / `Never`), and `Inspector panel` (`Auto` / `Never`, controlling `interface.inspectorPolicy`). The obsolete toolbar button reorder list has been removed because the Classic GTK3 horizontal toolbar defines fixed layouts.
+- **Focus mode**: session-only distraction-free view (`Ctrl+Shift+F`, toolbar button, or `View ▸ Focus mode`, never active on `EntryScreen` and never stuck across restarts). Configures `Enter full screen automatically` (`window.focusAutoFullScreen`, default `true`), `Floating deck position` (`window.focusDeckDock`: `Bottom` default, `Top`, `Left`, `Right`), `Deck style` (`window.focusDeckStyle`: `Balanced` default or `Minimal`), and `Show page & zoom HUD` (`window.focusShowHud`, default `true`).
 - **Display & diagnostics**: `Full-screen target rate` (always editable, reporting the current detected refresh rate) and `Show frame time in status bar` with a live paint-time readout when enabled.
 
 ### Shortcuts
