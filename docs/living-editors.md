@@ -109,6 +109,17 @@ are neither stretched full-width nor squashed into tiny squares:
 - **Balanced pairs vs content-sized actions:** put two peer inputs side-by-side in equal halves
   (`InspectorPair` on Desktop; `Modifier.weight(1f)` columns on Android). Keep single action buttons
   (such as `Fit to formula`, `Auto`, or `Done`) **content-sized** — never `fillMaxWidth()`.
+- **Bounded modal width & left-aligned row labels:** dialogs that reuse compact inspector bodies
+  (such as Android's `LatexDialog`) must cap their width on tablets (`usePlatformDefaultWidth = false`
+  plus `widthIn(max = ...)` — never fall back to Material's `560 dp` default). Side-by-side labelled
+  controls (such as `Align` and `Size`) keep **both** labels left-aligned on the same top baseline
+  with equal outer control heights (`34 dp` Android, `26 dp` Desktop) and a compact fixed gap.
+- **Shared segmented tracks:** mode switchers (`LaTeX` / `Typst`) and compact symbol/icon tab strips
+  (such as snippet categories) sit inside one shared rounded track container so inactive items read
+  as part of the strip rather than floating loose.
+- **Source placeholders & primary dialog footer:** editable `BasicTextField` inputs always provide
+  a muted `decorationBox` placeholder when empty. Modal confirm actions (`Place`, `Save`) use a
+  primary filled button paired with a quiet `Cancel` text button.
 - **Header icon actions:** secondary transforms and clipboard actions (`⇄` Convert, Copy with brief
   checkmark feedback) sit inline on the mode-switcher header row as compact square icon buttons
   (`22 dp` Desktop, `32 dp` Android) instead of claiming a separate full-width button row.

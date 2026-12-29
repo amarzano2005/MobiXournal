@@ -112,6 +112,12 @@ class LivingEditorParityGuardTest {
         assertTrue("MathInspectorAnchor.kt must use typographic alignment icons", androidMath.contains("FormatAlignLeft") && androidMath.contains("FormatAlignCenter") && androidMath.contains("FormatAlignRight"))
         assertTrue("MathInspectorAnchor.kt must not use L/C/R alignment letters", !Regex("""MathAlign\.LEFT\s*->\s*"L"""").containsMatchIn(androidMath))
         assertTrue("MathInspectorAnchor.kt must not use CompactChip for paired Ink/Box fill slots", !androidMath.contains("ColorSlotVariant.CompactChip"))
+        assertTrue("MathInspectorAnchor.kt must provide a decorationBox placeholder for BasicTextField", androidMath.contains("decorationBox"))
+        assertTrue("MathInspectorAnchor.kt must left-align Size alongside Align (no Alignment.End)", !androidMath.contains("Alignment.End"))
+        assertTrue("MathInspector.kt must left-align Size alongside Align (no Alignment.End)", !desktopMath.contains("Alignment.End"))
+
+        val androidLatexDialog = File(root, "app/src/main/java/com/mobixournal/ui/LatexPalette.kt").readText()
+        assertTrue("LatexPalette.kt must cap dialog width on tablets (usePlatformDefaultWidth = false)", androidLatexDialog.contains("usePlatformDefaultWidth = false") && androidLatexDialog.contains("widthIn(max ="))
 
         for (rel in listOf("desktop/src/main/java/com/mobixournal/desktop/tools/InspectorColours.kt", "app/src/main/java/com/mobixournal/ui/MobixColorSlot.kt")) {
             val text = File(root, rel).readText()

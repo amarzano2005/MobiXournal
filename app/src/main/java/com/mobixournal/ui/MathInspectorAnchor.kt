@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -332,11 +333,45 @@ internal fun MathSourceHeaderRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            InspectorChip("LaTeX", flavor == MathFlavor.LATEX, { onSwitchFlavor(MathFlavor.LATEX) })
-            InspectorChip("Typst", flavor == MathFlavor.TYPST, { onSwitchFlavor(MathFlavor.TYPST) })
-        }
+        MathFlavorSegmentedRow(flavor = flavor, onSwitchFlavor = onSwitchFlavor)
         MathSourceIconActions(flavor = flavor, source = source, onConvert = onConvert)
+    }
+}
+
+@Composable
+private fun MathFlavorSegmentedRow(flavor: MathFlavor, onSwitchFlavor: (MathFlavor) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val trackShape = RoundedCornerShape(8.dp)
+    val itemShape = RoundedCornerShape(6.dp)
+    Row(
+        modifier = Modifier
+            .height(32.dp)
+            .clip(trackShape)
+            .background(scheme.surfaceVariant.copy(alpha = 0.28f))
+            .border(rememberGlassControlBorder(selected = false), trackShape)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (opt in listOf(MathFlavor.LATEX, MathFlavor.TYPST)) {
+            val active = flavor == opt
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .height(28.dp)
+                    .clip(itemShape)
+                    .background(if (active) scheme.primaryContainer else Color.Transparent)
+                    .clickable(role = Role.Tab) { onSwitchFlavor(opt) }
+                    .padding(horizontal = 10.dp),
+            ) {
+                Text(
+                    text = if (opt == MathFlavor.TYPST) "Typst" else "LaTeX",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (active) scheme.primary else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -413,15 +448,28 @@ internal fun MathHighlightedSourceField(
             .clickable(enabled = !useSystemIme, onClick = onTapField)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
+        val placeholder = if (flavor == MathFlavor.TYPST) "frac(a, b)" else "\\frac{a}{b}"
         if (useSystemIme) {
             BasicTextField(
                 value = value, onValueChange = onValueChange, visualTransformation = visual,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary),
                 modifier = Modifier.fillMaxWidth(),
+                decorationBox = { innerTextField ->
+                    if (value.text.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                            color = scheme.onSurfaceVariant.copy(alpha = 0.55f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    innerTextField()
+                },
             )
         } else {
-            val shown = visual.filter(AnnotatedString(value.text.ifEmpty { if (flavor == MathFlavor.TYPST) "frac(a, b)" else "\\frac{a}{b}" })).text
+            val shown = visual.filter(AnnotatedString(value.text.ifEmpty { placeholder })).text
             Text(
                 text = shown,
                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
@@ -496,22 +544,21 @@ internal fun MathAppearanceTab(
                 )
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Align", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 MathAlignIconRow(align = align, onPickAlign = onPickAlign)
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Size", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 if (fontSizePt == null) {
-                    InspectorChip("Auto", false, { onPickFontSize(16.0) })
+                    InspectorChip("Auto", false, { onPickFontSize(16.0) }, modifier = Modifier.height(34.dp))
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        InspectorChip("−", false, { onPickFontSize((fontSizePt - 2.0).coerceAtLeast(6.0)) })
-                        Text("${fontSizePt.roundToInt()} pt", style = MaterialTheme.typography.labelMedium, color = scheme.onSurface)
-                        InspectorChip("+", false, { onPickFontSize((fontSizePt + 2.0).coerceAtMost(96.0)) })
-                        Spacer(Modifier.width(2.dp))
-                        InspectorChip("Auto", false, { onPickFontSize(null) })
+                        InspectorChip("−", false, { onPickFontSize((fontSizePt - 2.0).coerceAtLeast(6.0)) }, modifier = Modifier.height(34.dp))
+                        Text("${fontSizePt.roundToInt()} pt", style = MaterialTheme.typography.labelMedium, color = scheme.onSurface, maxLines = 1)
+                        InspectorChip("+", false, { onPickFontSize((fontSizePt + 2.0).coerceAtMost(96.0)) }, modifier = Modifier.height(34.dp))
+                        InspectorChip("Auto", false, { onPickFontSize(null) }, modifier = Modifier.height(34.dp))
                     }
                 }
             }
@@ -543,6 +590,7 @@ private fun MathAlignIconRow(align: MathAlign, onPickAlign: (MathAlign) -> Unit)
     val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = Modifier
+            .height(34.dp)
             .clip(shape)
             .background(scheme.surfaceVariant.copy(alpha = 0.28f))
             .border(rememberGlassControlBorder(selected = false), shape)

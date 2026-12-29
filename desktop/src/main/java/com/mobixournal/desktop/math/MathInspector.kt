@@ -495,14 +495,14 @@ internal fun MathAppearanceSection(
         )
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("Align", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                 MathAlignSegment(selected = align, onSelect = onPickAlign)
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("Size", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                 if (fontSizePt == null) {
                     InspectorTonalButton("Auto") { onPickFontSize(16.0) }
@@ -599,16 +599,25 @@ internal fun MathSnippetPanel(
     onInsert: (MathSnippet) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(26.dp)
+                .clip(DesktopTheme.controlShape)
+                .background(DesktopTheme.inspectorWell, DesktopTheme.controlShape)
+                .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             for (cat in MathSnippetCategory.entries) {
                 val active = cat == category
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(24.dp)
+                        .height(22.dp)
                         .clip(DesktopTheme.controlShape)
                         .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
-                        .border(1.dp, if (active) DesktopTheme.accent else Color.Transparent, DesktopTheme.controlShape)
+                        .border(1.dp, if (active) DesktopTheme.accent.copy(alpha = 0.6f) else Color.Transparent, DesktopTheme.controlShape)
                         .clickable(role = Role.Button) { onSelectCategory(cat) },
                     contentAlignment = Alignment.Center,
                 ) {

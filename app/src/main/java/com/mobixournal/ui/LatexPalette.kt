@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.mobixournal.format.model.MathAlign
 import com.mobixournal.format.model.MathFlavor
 import com.mobixournal.render.Bounds
@@ -85,18 +88,31 @@ fun LatexPalette(
 ) {
     val border = rememberGlassControlBorder()
     val dark = chromeIsDark()
+    val scheme = MaterialTheme.colorScheme
+    val trackShape = RoundedCornerShape(8.dp)
+    val tabShape = RoundedCornerShape(6.dp)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(32.dp)
+                .clip(trackShape)
+                .background(scheme.surfaceVariant.copy(alpha = 0.28f))
+                .border(border, trackShape)
+                .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             for (cat in MathSnippetCategory.entries) {
                 val active = cat == selectedCategory
-                val bg = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
-                val ink = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val bg = if (active) scheme.primaryContainer else Color.Transparent
+                val ink = if (active) scheme.primary else scheme.onSurfaceVariant
                 Box(
                     modifier = Modifier
-                        .weight(1f).height(30.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .weight(1f).height(28.dp)
+                        .clip(tabShape)
                         .background(bg)
-                        .then(if (active) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)) else Modifier)
+                        .then(if (active) Modifier.border(1.dp, scheme.primary.copy(alpha = 0.45f), tabShape) else Modifier)
                         .clickable { onSelectCategory(cat) },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -105,7 +121,7 @@ fun LatexPalette(
             }
         }
         val symbols = MATH_SNIPPETS[selectedCategory].orEmpty()
-        val keyBg = if (dark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceContainerLowest
+        val keyBg = if (dark) scheme.surfaceVariant.copy(alpha = 0.55f) else scheme.surfaceContainerLowest
         for (row in symbols.chunked(SNIPPET_COLUMNS)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (sym in row) {
@@ -113,7 +129,7 @@ fun LatexPalette(
                         onClick = { onInsertSnippet(sym) },
                         shape = RoundedCornerShape(8.dp),
                         color = keyBg, border = border,
-                        modifier = Modifier.weight(1f).height(34.dp),
+                        modifier = Modifier.weight(1f).height(32.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Text(sym.label, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Serif, maxLines = 1, overflow = TextOverflow.Clip)
@@ -181,6 +197,8 @@ fun LatexDialog(
     }
     FloatingDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = STUDIO_DIALOG_MAX_WIDTH_DP),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { FormulaDialogHeader(title, flavor, currentValue.text, ::switchFlavor, ::convertFlavor) },
         text = {
             FormulaStudioBody(
@@ -200,17 +218,22 @@ fun LatexDialog(
             )
         },
         confirmButton = {
-            TextButton(
+            Button(
                 enabled = currentValue.text.isNotBlank(),
+                shape = RoundedCornerShape(8.dp),
                 onClick = {
                     if (onConfirmStudio != null) onConfirmStudio(currentValue.text, flavor, colorArgb, align, fontSizePt, bgColor)
                     else if (onConfirmFull != null) onConfirmFull(currentValue.text, flavor, colorArgb)
                     else if (onConfirmWithFlavor != null) onConfirmWithFlavor(currentValue.text, flavor)
                     else onConfirm(currentValue.text)
                 },
-            ) { Text(confirmLabel) }
+            ) { Text(confirmLabel, maxLines = 1) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        },
     )
 }
 
@@ -320,3 +343,4 @@ private fun FormulaPreviewBox(
 
 private const val SNIPPET_COLUMNS = 6
 private val PREVIEW_HEIGHT_DP = 88.dp
+private val STUDIO_DIALOG_MAX_WIDTH_DP = 396.dp
