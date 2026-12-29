@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 private val TWO_COLUMN_MIN_WIDTH = 560.dp
 private val LEFT_COLUMN_WIDTH = 232.dp
 private val STUDIO_GRID_HEIGHT = 328.dp
+private val STUDIO_HEADER_HEIGHT = 35.dp
+private val STUDIO_BROWSER_HEIGHT = STUDIO_GRID_HEIGHT + STUDIO_HEADER_HEIGHT
 
 /**
  * **Where the pages of an imported PDF go** — compact two-column desktop dialog ([DialogWidth.StudioWide]).
@@ -93,12 +95,14 @@ internal fun ImportPdfDialog(
             Spacer(Modifier.height(10.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 if (maxWidth >= TWO_COLUMN_MIN_WIDTH) {
+                    val browserHeight = minOf(STUDIO_BROWSER_HEIGHT, maxHeight).coerceAtLeast(155.dp)
+                    val gridHeight = (browserHeight - STUDIO_HEADER_HEIGHT).coerceAtLeast(120.dp)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(browserHeight),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
-                        Box(Modifier.width(LEFT_COLUMN_WIDTH)) {
+                        Box(Modifier.width(LEFT_COLUMN_WIDTH).fillMaxHeight()) {
                             Column(Modifier.fillMaxWidth().padding(end = 6.dp).verticalScroll(scroll)) {
                                 ImportControlsColumn(request, picked, onEdit)
                             }
@@ -110,13 +114,14 @@ internal fun ImportPdfDialog(
                         Box(
                             Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .background(DesktopTheme.bandAlt, DesktopTheme.surfaceShape)
                                 .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.surfaceShape),
                         ) {
                             ImportPdfPagesGrid(
                                 request = request,
                                 onEdit = onEdit,
-                                gridHeight = STUDIO_GRID_HEIGHT,
+                                gridHeight = gridHeight,
                             )
                         }
                     }

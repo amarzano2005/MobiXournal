@@ -64,6 +64,13 @@ class DesktopImportDialogCompactTest {
     }
 
     @Test
+    fun `a tall window does not stretch the card beyond its content`() {
+        val size = cardSize(1280, 1000)
+        assertEquals(740, size.width)
+        assertTrue("the card must stay compact instead of stretching: $size", size.height <= 560)
+    }
+
+    @Test
     fun `a narrow window narrows the card instead of clipping it`() {
         val size = cardSize(320, 420)
         assertTrue("the card must fit the window's width: $size", size.width <= 320)

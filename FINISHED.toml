@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-import-pdf-height-fix"
+title = "Fix desktop Import PDF dialog vertical stretching"
+description = "Fixed ImportPdfDialog.kt vertical stretching caused by DesktopVerticalScrollbar.fillMaxHeight() inside an unbounded Box: bound the two-column Row to minOf(STUDIO_BROWSER_HEIGHT, maxHeight) with matching gridHeight. Added a 1280x1000 regression test in DesktopImportDialogCompactTest.kt. Verified :desktop:test (DesktopImportDialogCompactTest, DesktopImportPagesGridTest, DesktopImportKeyboardTest), SourceStructureTest, DocsGuardTest, and refreshed :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: unchanged GTK3 dialog frame; tokens: unchanged; glyph: unchanged; states: compact height on tall windows and clamped on short windows; copy: unchanged; keyboard: unchanged; parity: desktop-only layout bug; docs: none (layout fix); tests: DesktopImportDialogCompactTest added 1280x1000 regression"
+
+[[task]]
 id = "desktop-pages-header-and-import-pdf-polish"
 title = "Desktop Pages sidebar header icons and compact Import PDF dialog"
 description = "Updated desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsSidebar.kt (PAGE_RANGE stacked-pages tab glyph, PageLayoutSegmentedToggle for Grid/List, 1 dp borderSubtle divider between actions and tabs) and streamlined desktop/src/main/java/com/mobixournal/desktop/io/ImportPdfDialog.kt and desktop/src/main/java/com/mobixournal/desktop/previews/ImportPdfPagesGrid.kt (compact 740 dp StudioWide two-pane layout, All/Odd/Even chips only, quiet size slider, DesktopTheme.previewPaper thumbnails with neutral loading sheets and page numbers below each sheet). Verified DesktopImportDialogCompactTest, DesktopImportPagesGridTest, DesktopImportKeyboardTest, DesktopSidebarTest, DesktopSidebarSizingAndActionsTest, SourceStructureTest, DocsGuardTest, and :desktop:createDistributable."
