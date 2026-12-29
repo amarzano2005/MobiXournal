@@ -1,6 +1,5 @@
 package com.mobixournal.desktop.settings
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -39,6 +38,9 @@ enum class FocusDeckStyle(val label: String) {
 
     /** Core tools with a single active ink chip opening a compact popover. */
     MINIMAL("Minimal"),
+
+    /** Hide ink controls from the Focus deck for the smallest footprint. */
+    HIDDEN("Hidden"),
     ;
 
     companion object {
@@ -82,11 +84,60 @@ internal class DesktopFocusStore(
             save()
         }
 
+    var items: List<BarToolItem>
+        get() = BarListOps.decodeItems(
+            raw = properties.getProperty(KEY_FOCUS_DECK_ITEMS),
+            allowDividers = false,
+            minTools = BarToolItem.FOCUS_MIN_TOOLS,
+            maxTools = BarToolItem.FOCUS_MAX_TOOLS,
+            fallback = BarToolItem.DEFAULT_FOCUS_ITEMS,
+        )
+        set(value) {
+            val clean = BarListOps.sanitize(
+                raw = value,
+                allowDividers = false,
+                minTools = BarToolItem.FOCUS_MIN_TOOLS,
+                maxTools = BarToolItem.FOCUS_MAX_TOOLS,
+                fallback = BarToolItem.DEFAULT_FOCUS_ITEMS,
+            )
+            if (clean == BarToolItem.DEFAULT_FOCUS_ITEMS) {
+                properties.remove(KEY_FOCUS_DECK_ITEMS)
+            } else {
+                properties.setProperty(KEY_FOCUS_DECK_ITEMS, BarListOps.encodeItems(clean))
+            }
+            save()
+        }
+
+    var showMoreMenu: Boolean
+        get() = properties.getProperty(KEY_FOCUS_SHOW_MORE)?.toBooleanStrictOrNull() ?: true
+        set(value) {
+            properties.setProperty(KEY_FOCUS_SHOW_MORE, value.toString())
+            save()
+        }
+
+    var showUndoRedo: Boolean
+        get() = properties.getProperty(KEY_FOCUS_SHOW_UNDO_REDO)?.toBooleanStrictOrNull() ?: true
+        set(value) {
+            properties.setProperty(KEY_FOCUS_SHOW_UNDO_REDO, value.toString())
+            save()
+        }
+
+    var showSave: Boolean
+        get() = properties.getProperty(KEY_FOCUS_SHOW_SAVE)?.toBooleanStrictOrNull() ?: true
+        set(value) {
+            properties.setProperty(KEY_FOCUS_SHOW_SAVE, value.toString())
+            save()
+        }
+
     companion object {
         const val KEY_FOCUS_AUTO_FULLSCREEN = "window.focusAutoFullScreen"
         const val KEY_FOCUS_DECK_DOCK = "window.focusDeckDock"
         const val KEY_FOCUS_DECK_STYLE = "window.focusDeckStyle"
         const val KEY_FOCUS_SHOW_HUD = "window.focusShowHud"
+        const val KEY_FOCUS_DECK_ITEMS = "window.focusDeckItems"
+        const val KEY_FOCUS_SHOW_MORE = "window.focusShowMoreMenu"
+        const val KEY_FOCUS_SHOW_UNDO_REDO = "window.focusShowUndoRedo"
+        const val KEY_FOCUS_SHOW_SAVE = "window.focusShowSave"
     }
 }
 
@@ -104,6 +155,18 @@ internal class DesktopFocusState(private val store: DesktopFocusStore) {
     var showHud by mutableStateOf(store.showHud)
         private set
 
+    var items by mutableStateOf(store.items)
+        private set
+
+    var showMoreMenu by mutableStateOf(store.showMoreMenu)
+        private set
+
+    var showUndoRedo by mutableStateOf(store.showUndoRedo)
+        private set
+
+    var showSave by mutableStateOf(store.showSave)
+        private set
+
     /** Session-only collapse state for the floating deck (reset on exiting Focus mode). */
     var collapsed by mutableStateOf(false)
         private set
@@ -112,7 +175,11 @@ internal class DesktopFocusState(private val store: DesktopFocusStore) {
         get() = !autoFullScreen ||
             dock != FocusDeckDock.DEFAULT ||
             style != FocusDeckStyle.DEFAULT ||
-            !showHud
+            !showHud ||
+            items != BarToolItem.DEFAULT_FOCUS_ITEMS ||
+            !showMoreMenu ||
+            !showUndoRedo ||
+            !showSave
 
     fun chooseAutoFullScreen(value: Boolean) {
         autoFullScreen = value
@@ -134,6 +201,53 @@ internal class DesktopFocusState(private val store: DesktopFocusStore) {
         store.showHud = value
     }
 
+    fun chooseShowMoreMenu(value: Boolean) {
+        showMoreMenu = value
+        store.showMoreMenu = value
+    }
+
+    fun chooseShowUndoRedo(value: Boolean) {
+        showUndoRedo = value
+        store.showUndoRedo = value
+    }
+
+    fun chooseShowSave(value: Boolean) {
+        showSave = value
+        store.showSave = value
+    }
+
+    fun toggleItem(item: BarToolItem): Boolean {
+        val next = BarListOps.toggle(
+            items = items,
+            item = item,
+            allowDividers = false,
+            minTools = BarToolItem.FOCUS_MIN_TOOLS,
+            maxTools = BarToolItem.FOCUS_MAX_TOOLS,
+        ) ?: return false
+        items = next
+        store.items = next
+        return true
+    }
+
+    fun moveItem(from: Int, to: Int) {
+        val next = BarListOps.move(items, from, to, allowDividers = false)
+        if (next == items) return
+        items = next
+        store.items = next
+    }
+
+    fun removeAt(index: Int): Boolean {
+        val next = BarListOps.removeAt(
+            items = items,
+            index = index,
+            allowDividers = false,
+            minTools = BarToolItem.FOCUS_MIN_TOOLS,
+        ) ?: return false
+        items = next
+        store.items = next
+        return true
+    }
+
     fun chooseCollapsed(value: Boolean) {
         collapsed = value
     }
@@ -143,6 +257,11 @@ internal class DesktopFocusState(private val store: DesktopFocusStore) {
         chooseDock(FocusDeckDock.DEFAULT)
         chooseStyle(FocusDeckStyle.DEFAULT)
         chooseShowHud(true)
+        chooseShowMoreMenu(true)
+        chooseShowUndoRedo(true)
+        chooseShowSave(true)
+        items = BarToolItem.DEFAULT_FOCUS_ITEMS
+        store.items = BarToolItem.DEFAULT_FOCUS_ITEMS
     }
 
     fun reload() {
@@ -150,6 +269,10 @@ internal class DesktopFocusState(private val store: DesktopFocusStore) {
         dock = store.dock
         style = store.style
         showHud = store.showHud
+        items = store.items
+        showMoreMenu = store.showMoreMenu
+        showUndoRedo = store.showUndoRedo
+        showSave = store.showSave
     }
 
     /** Returns the updated full-screen flag when toggling Focus mode on or off. */
@@ -170,62 +293,4 @@ internal class DesktopFocusState(private val store: DesktopFocusStore) {
     }
 
     private var enteredFullScreen = false
-}
-
-/** **Settings → Appearance & Layout → Focus mode** group. */
-@Composable
-internal fun AppearanceFocusGroup(policy: DesktopSettingsState) {
-    val focus = policy.focus
-    SettingsGroup(
-        title = "Focus mode",
-        onReset = {
-            focus.resetDefaults()
-            policy.noteChange("Focus mode restored to defaults")
-        },
-        resetEnabled = focus.isModified,
-    ) {
-        SettingsCheckRow(
-            label = "Enter full screen automatically",
-            note = "Switch to full screen (F11) when entering Focus mode and restore the window on exit.",
-            checked = focus.autoFullScreen,
-            onChange = {
-                focus.chooseAutoFullScreen(it)
-                policy.noteChange(
-                    if (it) "Focus mode will enter full screen automatically"
-                    else "Focus mode will keep the current window state",
-                )
-            },
-        )
-        SettingsSegmentedRow(
-            label = "Floating deck position",
-            note = "Edge where the Focus deck docks. You can also drag or click its grip handle.",
-            options = FocusDeckDock.entries,
-            selected = focus.dock,
-            optionLabel = { it.label },
-            onSelect = {
-                focus.chooseDock(it)
-                policy.noteChange("Focus deck position set to ${it.label}")
-            },
-        )
-        SettingsSegmentedRow(
-            label = "Deck style",
-            note = "Balanced keeps stroke widths and colour swatches inline; Minimal folds them into one chip.",
-            options = FocusDeckStyle.entries,
-            selected = focus.style,
-            optionLabel = { it.label },
-            onSelect = {
-                focus.chooseStyle(it)
-                policy.noteChange("Focus deck style set to ${it.label}")
-            },
-        )
-        SettingsCheckRow(
-            label = "Show page & zoom HUD",
-            note = "Keep the compact bottom-right page and zoom readout visible in Focus mode.",
-            checked = focus.showHud,
-            onChange = {
-                focus.chooseShowHud(it)
-                policy.noteChange(if (it) "Focus mode HUD enabled" else "Focus mode HUD hidden")
-            },
-        )
-    }
 }

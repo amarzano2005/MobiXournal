@@ -78,6 +78,13 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     var fullScreen by mutableStateOf(false); private set
     var focusMode by mutableStateOf(false); private set
     internal val focus = DesktopFocusState(store.focus)
+    internal val toolbar = DesktopToolbarState(store.toolbar)
+    var customizerTarget by mutableStateOf(BarCustomTarget.TOOLBAR); private set
+    fun chooseCustomizerTarget(target: BarCustomTarget) { customizerTarget = target }
+    fun openBarCustomizer(target: BarCustomTarget) {
+        customizerTarget = target
+        openAt(DesktopSettingSection.APPEARANCE)
+    }
 
     /** The rate the window asks the display for while it is full screen; a wish the panel may refuse. */
     var targetHz by mutableStateOf(store.targetHz)
@@ -526,6 +533,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         ring.reload()
         navigation.reload()
         focus.reload()
+        toolbar.reload()
         dial.reload()
         frameTime = store.frameTime
         targetHz = store.targetHz

@@ -242,6 +242,9 @@ class DesktopSettings(val file: File = defaultFile()) {
     /** Focus mode preferences (full-screen automation, deck dock, style, and HUD visibility). */
     internal val focus = DesktopFocusStore(properties, ::save)
 
+    /** Main toolbar item order, dividers, and Row-1 action group visibility. */
+    internal val toolbar = DesktopToolbarStore(properties, ::save)
+
     /** When the page list shows itself: the window's own more-than-one-page rule, always or never. */
     var sidebarPolicy: SidebarPolicy
         get() = SidebarPolicy.of(properties.getProperty(KEY_SIDEBAR_POLICY))

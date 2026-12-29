@@ -37,11 +37,16 @@ import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.ink.inkTool
+import com.mobixournal.desktop.settings.BarCustomTarget
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.FocusDeckDock
+import com.mobixournal.desktop.settings.FocusDeckStyle
 import com.mobixournal.desktop.tools.DesktopIconButton
+import com.mobixournal.desktop.tools.DismissGuard
+import com.mobixournal.desktop.tools.FocusDeckContextMenu
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.desktopSurfaceFade
+import com.mobixournal.desktop.tools.onSecondaryClick
 import com.mobixournal.desktop.tools.pointerBarrier
 import kotlin.math.min
 
@@ -127,15 +132,17 @@ private fun DesktopFocusDeck(
     val focus = state.prefs.focus
     val dock = focus.dock
     val vertical = dock.isVertical
-    val collapsed = focus.collapsed
     var deckOrigin by remember { mutableStateOf(Offset.Zero) }
     var deckSize by remember { mutableStateOf(IntSize.Zero) }
+    var contextOpen by remember { mutableStateOf(false) }
+    val contextGuard = remember { DismissGuard() }
     val surfaceMod = modifier
         .onGloballyPositioned { coords ->
             deckOrigin = coords.positionInParent()
             deckSize = coords.size
         }
         .then(pointerBarrier())
+        .onSecondaryClick { if (contextGuard.mayOpen(Unit)) contextOpen = true }
         .clip(DesktopTheme.surfaceShape)
         .background(DesktopTheme.popupSurface, DesktopTheme.surfaceShape)
         .border(1.dp, DesktopTheme.border, DesktopTheme.surfaceShape)
@@ -155,55 +162,68 @@ private fun DesktopFocusDeck(
         )
     }
 
-    if (vertical) {
-        Column(
-            modifier = surfaceMod,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            grip()
-            if (collapsed) {
-                FocusCollapsedControls(state, dock)
-            } else {
-                FocusDeckTools(state, dock, onInsertImagePicker)
-                FocusDeckSep(vertical = true)
-                FocusDeckInkSection(state, tab, dock, focus.style)
-                FocusDeckSep(vertical = true)
-                FocusDeckActionsAndExit(
-                    state = state,
-                    tab = tab,
-                    dock = dock,
-                    onSavePicker = onSavePicker,
-                    onCollapse = { focus.chooseCollapsed(true) },
-                    onExit = { state.prefs.chooseFocusMode(false) },
-                )
+    Box(modifier = Modifier) {
+        if (vertical) {
+            Column(
+                modifier = surfaceMod,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                grip()
+                FocusDeckBody(state, tab, dock, onSavePicker, onInsertImagePicker)
+            }
+        } else {
+            Row(
+                modifier = surfaceMod,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                grip()
+                FocusDeckBody(state, tab, dock, onSavePicker, onInsertImagePicker)
             }
         }
-    } else {
-        Row(
-            modifier = surfaceMod,
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            grip()
-            if (collapsed) {
-                FocusCollapsedControls(state, dock)
-            } else {
-                FocusDeckTools(state, dock, onInsertImagePicker)
-                FocusDeckSep(vertical = false)
-                FocusDeckInkSection(state, tab, dock, focus.style)
-                FocusDeckSep(vertical = false)
-                FocusDeckActionsAndExit(
-                    state = state,
-                    tab = tab,
-                    dock = dock,
-                    onSavePicker = onSavePicker,
-                    onCollapse = { focus.chooseCollapsed(true) },
-                    onExit = { state.prefs.chooseFocusMode(false) },
-                )
-            }
+        if (contextOpen) {
+            FocusDeckContextMenu(
+                focus = focus,
+                dock = dock,
+                onCollapse = { focus.chooseCollapsed(true) },
+                onCustomize = { state.prefs.openBarCustomizer(BarCustomTarget.FOCUS) },
+                onExit = { state.prefs.chooseFocusMode(false) },
+                onDismiss = { contextGuard.closed(Unit); contextOpen = false },
+            )
         }
     }
+}
+
+@Composable
+private fun FocusDeckBody(
+    state: DesktopShellState,
+    tab: DesktopTab,
+    dock: FocusDeckDock,
+    onSavePicker: () -> Unit,
+    onInsertImagePicker: () -> Unit,
+) {
+    val focus = state.prefs.focus
+    val vertical = dock.isVertical
+    val showInk = focus.style != FocusDeckStyle.HIDDEN
+    if (focus.collapsed) {
+        FocusCollapsedControls(state, dock)
+        return
+    }
+    FocusDeckTools(state, dock, onInsertImagePicker)
+    if (showInk) {
+        FocusDeckSep(vertical)
+        FocusDeckInkSection(state, tab, dock, focus.style)
+    }
+    FocusDeckSep(vertical)
+    FocusDeckActionsAndExit(
+        state = state,
+        tab = tab,
+        dock = dock,
+        onSavePicker = onSavePicker,
+        onCollapse = { focus.chooseCollapsed(true) },
+        onExit = { state.prefs.chooseFocusMode(false) },
+    )
 }
 
 @Composable

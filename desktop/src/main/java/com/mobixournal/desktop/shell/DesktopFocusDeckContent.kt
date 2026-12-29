@@ -44,6 +44,7 @@ import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.ink.ColourEditorTarget
 import com.mobixournal.desktop.ink.inkTool
 import com.mobixournal.desktop.io.saveOrPick
+import com.mobixournal.desktop.settings.BarToolItem
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.FocusDeckDock
 import com.mobixournal.desktop.settings.FocusDeckStyle
@@ -57,6 +58,9 @@ import com.mobixournal.desktop.tools.FloatingSurface
 import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.HIGHLIGHTER_BAR_STROKES
 import com.mobixournal.desktop.tools.PEN_BAR_STROKES
+import com.mobixournal.desktop.tools.TOOLBAR_LINE_TOOLS
+import com.mobixournal.desktop.tools.TOOLBAR_SHAPE_TOOLS
+import com.mobixournal.desktop.tools.TOOLBAR_STEM_TOOLS
 import com.mobixournal.desktop.tools.ThicknessBarButton
 import com.mobixournal.desktop.tools.ToolbarColorDot
 import com.mobixournal.desktop.tools.WIDTH_TIER_LABELS
@@ -64,11 +68,12 @@ import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.tools.selectTool
 import com.mobixournal.desktop.tools.textSizeFor
+import com.mobixournal.desktop.sheet.circuitFamilyOf
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class FocusPopup { NONE, ERASER, TEXT, SELECT, MORE, INK }
+private enum class FocusPopup { NONE, ERASER, TEXT, LINES, SHAPES, STEM, CIRCUITS, SELECT, GUIDES, MORE, INK }
 
 @Composable
 internal fun rememberFocusPopupProvider(dock: FocusDeckDock): ClampedPopupPositionProvider {
@@ -101,6 +106,44 @@ internal fun FocusDeckTools(
         guard.closed(target)
         if (openPopup == target) openPopup = FocusPopup.NONE
     }
+    state.prefs.focus.items.forEach { item ->
+        FocusDeckToolEntry(
+            item = item,
+            tool = tool,
+            vertical = vertical,
+            openPopup = openPopup,
+            provider = provider,
+            state = state,
+            onToggle = toggle,
+            onDismiss = dismiss,
+            onInsertImagePicker = onInsertImagePicker,
+        )
+    }
+    if (state.prefs.focus.showMoreMenu) {
+        FocusMoreToolsButton(
+            tool = tool,
+            menuOpen = openPopup == FocusPopup.MORE,
+            provider = provider,
+            onToggle = { toggle(FocusPopup.MORE) },
+            onDismiss = { dismiss(FocusPopup.MORE) },
+            onPickTool = { state.selectTool(it); dismiss(FocusPopup.MORE) },
+            onInsertImage = { dismiss(FocusPopup.MORE); onInsertImagePicker() },
+        )
+    }
+}
+
+@Composable
+private fun FocusDeckToolEntry(
+    item: BarToolItem,
+    tool: DesktopTool,
+    vertical: Boolean,
+    openPopup: FocusPopup,
+    provider: ClampedPopupPositionProvider,
+    state: DesktopShellState,
+    onToggle: (FocusPopup) -> Unit,
+    onDismiss: (FocusPopup) -> Unit,
+    onInsertImagePicker: () -> Unit,
+) {
     val eraserFace = if (tool == DesktopTool.ERASER_WHOLE) DesktopTool.ERASER_WHOLE else DesktopTool.ERASER
     val textFace = if (tool == DesktopTool.MATH) DesktopTool.MATH else DesktopTool.TEXT
     val selectFace = when (tool) {
@@ -108,73 +151,76 @@ internal fun FocusDeckTools(
         DesktopTool.BG_SELECT -> DesktopTool.BG_SELECT
         else -> DesktopTool.MARQUEE
     }
-
-    FocusToolSlot(DesktopTool.PEN, tool == DesktopTool.PEN) { state.selectTool(DesktopTool.PEN) }
-    FocusToolSlot(DesktopTool.HIGHLIGHTER, tool == DesktopTool.HIGHLIGHTER) { state.selectTool(DesktopTool.HIGHLIGHTER) }
-    FocusSplitSlot(
-        face = eraserFace,
-        active = tool == DesktopTool.ERASER || tool == DesktopTool.ERASER_WHOLE,
-        vertical = vertical,
-        menuOpen = openPopup == FocusPopup.ERASER,
-        onSelect = { state.selectTool(eraserFace) },
-        onToggleMenu = { toggle(FocusPopup.ERASER) },
-    ) {
-        FocusPopupList(provider, { dismiss(FocusPopup.ERASER) }) {
-            FocusMenuRow("Standard eraser", "E", tool == DesktopTool.ERASER) {
-                state.selectTool(DesktopTool.ERASER); dismiss(FocusPopup.ERASER)
-            }
-            FocusMenuRow("Whole-stroke eraser", "Shift+E", tool == DesktopTool.ERASER_WHOLE) {
-                state.selectTool(DesktopTool.ERASER_WHOLE); dismiss(FocusPopup.ERASER)
+    val linesFace = tool.takeIf { it in TOOLBAR_LINE_TOOLS } ?: DesktopTool.LINE
+    val shapesFace = tool.takeIf { it in TOOLBAR_SHAPE_TOOLS } ?: DesktopTool.RECTANGLE
+    val stemFace = tool.takeIf { it in TOOLBAR_STEM_TOOLS } ?: DesktopTool.PLOT
+    val circuitFace = tool.takeIf { circuitFamilyOf(it) != null } ?: DesktopTool.CIRCUIT
+    val guideFace = if (tool == DesktopTool.COMPASS) DesktopTool.COMPASS else DesktopTool.SETSQUARE
+    when (item) {
+        BarToolItem.PEN -> FocusToolSlot(DesktopTool.PEN, tool == DesktopTool.PEN) { state.selectTool(DesktopTool.PEN) }
+        BarToolItem.HIGHLIGHTER -> FocusToolSlot(DesktopTool.HIGHLIGHTER, tool == DesktopTool.HIGHLIGHTER) { state.selectTool(DesktopTool.HIGHLIGHTER) }
+        BarToolItem.TEXT_ONLY -> FocusToolSlot(DesktopTool.TEXT, tool == DesktopTool.TEXT) { state.selectTool(DesktopTool.TEXT) }
+        BarToolItem.FORMULA -> FocusToolSlot(DesktopTool.MATH, tool == DesktopTool.MATH) { state.selectTool(DesktopTool.MATH) }
+        BarToolItem.AXES -> FocusToolSlot(DesktopTool.AXES, tool == DesktopTool.AXES) { state.selectTool(DesktopTool.AXES) }
+        BarToolItem.PLOT -> FocusToolSlot(DesktopTool.PLOT, tool == DesktopTool.PLOT) { state.selectTool(DesktopTool.PLOT) }
+        BarToolItem.TABLE -> FocusToolSlot(DesktopTool.TABLE, tool == DesktopTool.TABLE) { state.selectTool(DesktopTool.TABLE) }
+        BarToolItem.HAND -> FocusToolSlot(DesktopTool.HAND, tool == DesktopTool.HAND) { state.selectTool(DesktopTool.HAND) }
+        BarToolItem.VERTICAL_SPACE -> FocusToolSlot(DesktopTool.VERTICAL_SPACE, tool == DesktopTool.VERTICAL_SPACE) { state.selectTool(DesktopTool.VERTICAL_SPACE) }
+        BarToolItem.IMAGE -> DesktopIconButton("Insert image", onInsertImagePicker, size = 26.dp) {
+            Canvas(Modifier.size(15.dp)) { drawDesktopChromeGlyph(DesktopChromeGlyph.PICTURE, DesktopTheme.chromeInk) }
+        }
+        BarToolItem.ERASER_GROUP -> FocusSplitSlot(eraserFace, tool == DesktopTool.ERASER || tool == DesktopTool.ERASER_WHOLE, vertical, openPopup == FocusPopup.ERASER, { state.selectTool(eraserFace) }, { onToggle(FocusPopup.ERASER) }) {
+            FocusPopupList(provider, { onDismiss(FocusPopup.ERASER) }) {
+                FocusMenuRow("Standard eraser", "E", tool == DesktopTool.ERASER) { state.selectTool(DesktopTool.ERASER); onDismiss(FocusPopup.ERASER) }
+                FocusMenuRow("Whole-stroke eraser", "Shift+E", tool == DesktopTool.ERASER_WHOLE) { state.selectTool(DesktopTool.ERASER_WHOLE); onDismiss(FocusPopup.ERASER) }
             }
         }
-    }
-    FocusSplitSlot(
-        face = textFace,
-        active = tool == DesktopTool.TEXT || tool == DesktopTool.MATH,
-        vertical = vertical,
-        menuOpen = openPopup == FocusPopup.TEXT,
-        onSelect = { state.selectTool(textFace) },
-        onToggleMenu = { toggle(FocusPopup.TEXT) },
-    ) {
-        FocusPopupList(provider, { dismiss(FocusPopup.TEXT) }) {
-            FocusMenuRow("Text box", "X", tool == DesktopTool.TEXT) {
-                state.selectTool(DesktopTool.TEXT); dismiss(FocusPopup.TEXT)
-            }
-            FocusMenuRow("Formula (LaTeX / Typst)", "Shift+T", tool == DesktopTool.MATH) {
-                state.selectTool(DesktopTool.MATH); dismiss(FocusPopup.TEXT)
+        BarToolItem.TEXT_GROUP -> FocusSplitSlot(textFace, tool == DesktopTool.TEXT || tool == DesktopTool.MATH, vertical, openPopup == FocusPopup.TEXT, { state.selectTool(textFace) }, { onToggle(FocusPopup.TEXT) }) {
+            FocusPopupList(provider, { onDismiss(FocusPopup.TEXT) }) {
+                FocusMenuRow("Text box", "X", tool == DesktopTool.TEXT) { state.selectTool(DesktopTool.TEXT); onDismiss(FocusPopup.TEXT) }
+                FocusMenuRow("Formula (LaTeX / Typst)", "Shift+T", tool == DesktopTool.MATH) { state.selectTool(DesktopTool.MATH); onDismiss(FocusPopup.TEXT) }
             }
         }
-    }
-    FocusSplitSlot(
-        face = selectFace,
-        active = tool == DesktopTool.MARQUEE || tool == DesktopTool.LASSO || tool == DesktopTool.BG_SELECT,
-        vertical = vertical,
-        menuOpen = openPopup == FocusPopup.SELECT,
-        onSelect = { state.selectTool(selectFace) },
-        onToggleMenu = { toggle(FocusPopup.SELECT) },
-    ) {
-        FocusPopupList(provider, { dismiss(FocusPopup.SELECT) }) {
-            FocusMenuRow("Rectangle select", "S", tool == DesktopTool.MARQUEE) {
-                state.selectTool(DesktopTool.MARQUEE); dismiss(FocusPopup.SELECT)
-            }
-            FocusMenuRow("Lasso select", "V", tool == DesktopTool.LASSO) {
-                state.selectTool(DesktopTool.LASSO); dismiss(FocusPopup.SELECT)
-            }
-            FocusMenuRow("Background select", "", tool == DesktopTool.BG_SELECT) {
-                state.selectTool(DesktopTool.BG_SELECT); dismiss(FocusPopup.SELECT)
+        BarToolItem.LINES_GROUP -> FocusSplitSlot(linesFace, tool in TOOLBAR_LINE_TOOLS, vertical, openPopup == FocusPopup.LINES, { state.selectTool(linesFace) }, { onToggle(FocusPopup.LINES) }) {
+            FocusPopupList(provider, { onDismiss(FocusPopup.LINES) }) {
+                FocusMenuRow("Line", "L", tool == DesktopTool.LINE) { state.selectTool(DesktopTool.LINE); onDismiss(FocusPopup.LINES) }
+                FocusMenuRow("Spline", "", tool == DesktopTool.SPLINE) { state.selectTool(DesktopTool.SPLINE); onDismiss(FocusPopup.LINES) }
+                FocusMenuRow("Arrow", "A", tool == DesktopTool.ARROW) { state.selectTool(DesktopTool.ARROW); onDismiss(FocusPopup.LINES) }
+                FocusMenuRow("Double arrow", "Shift+A", tool == DesktopTool.DOUBLE_ARROW) { state.selectTool(DesktopTool.DOUBLE_ARROW); onDismiss(FocusPopup.LINES) }
             }
         }
+        BarToolItem.SHAPES_GROUP -> FocusSplitSlot(shapesFace, tool in TOOLBAR_SHAPE_TOOLS, vertical, openPopup == FocusPopup.SHAPES, { state.selectTool(shapesFace) }, { onToggle(FocusPopup.SHAPES) }) {
+            FocusPopupList(provider, { onDismiss(FocusPopup.SHAPES) }) {
+                FocusMenuRow("Rectangle", "R", tool == DesktopTool.RECTANGLE) { state.selectTool(DesktopTool.RECTANGLE); onDismiss(FocusPopup.SHAPES) }
+                FocusMenuRow("Ellipse", "C", tool == DesktopTool.ELLIPSE) { state.selectTool(DesktopTool.ELLIPSE); onDismiss(FocusPopup.SHAPES) }
+                FocusMenuRow("Triangle", "Alt+R", tool == DesktopTool.TRIANGLE) { state.selectTool(DesktopTool.TRIANGLE); onDismiss(FocusPopup.SHAPES) }
+                FocusMenuRow("Trapezoid", "Alt+Z", tool == DesktopTool.TRAPEZOID) { state.selectTool(DesktopTool.TRAPEZOID); onDismiss(FocusPopup.SHAPES) }
+                FocusMenuRow("Polygon", "P", tool == DesktopTool.POLYGON) { state.selectTool(DesktopTool.POLYGON); onDismiss(FocusPopup.SHAPES) }
+            }
+        }
+        BarToolItem.STEM_GROUP -> FocusSplitSlot(stemFace, tool in TOOLBAR_STEM_TOOLS, vertical, openPopup == FocusPopup.STEM, { state.selectTool(stemFace) }, { onToggle(FocusPopup.STEM) }) {
+            FocusPopupList(provider, { onDismiss(FocusPopup.STEM) }) {
+                FocusMenuRow("Axes", "Shift+X", tool == DesktopTool.AXES) { state.selectTool(DesktopTool.AXES); onDismiss(FocusPopup.STEM) }
+                FocusMenuRow("Function plot", "M", tool == DesktopTool.PLOT) { state.selectTool(DesktopTool.PLOT); onDismiss(FocusPopup.STEM) }
+                FocusMenuRow("Table", "T", tool == DesktopTool.TABLE) { state.selectTool(DesktopTool.TABLE); onDismiss(FocusPopup.STEM) }
+            }
+        }
+        BarToolItem.CIRCUITS_GROUP -> FocusToolSlot(circuitFace, circuitFamilyOf(tool) != null) { state.selectTool(circuitFace) }
+        BarToolItem.SELECT_GROUP -> FocusSplitSlot(selectFace, tool == DesktopTool.MARQUEE || tool == DesktopTool.LASSO || tool == DesktopTool.BG_SELECT, vertical, openPopup == FocusPopup.SELECT, { state.selectTool(selectFace) }, { onToggle(FocusPopup.SELECT) }) {
+            FocusPopupList(provider, { onDismiss(FocusPopup.SELECT) }) {
+                FocusMenuRow("Rectangle select", "S", tool == DesktopTool.MARQUEE) { state.selectTool(DesktopTool.MARQUEE); onDismiss(FocusPopup.SELECT) }
+                FocusMenuRow("Lasso select", "V", tool == DesktopTool.LASSO) { state.selectTool(DesktopTool.LASSO); onDismiss(FocusPopup.SELECT) }
+                FocusMenuRow("Background select", "", tool == DesktopTool.BG_SELECT) { state.selectTool(DesktopTool.BG_SELECT); onDismiss(FocusPopup.SELECT) }
+            }
+        }
+        BarToolItem.GUIDES_GROUP -> FocusSplitSlot(guideFace, tool == DesktopTool.SETSQUARE || tool == DesktopTool.COMPASS, vertical, openPopup == FocusPopup.GUIDES, { state.selectTool(guideFace) }, { onToggle(FocusPopup.GUIDES) }) {
+            FocusPopupList(provider, { onDismiss(FocusPopup.GUIDES) }) {
+                FocusMenuRow("Setsquare", "Q", tool == DesktopTool.SETSQUARE) { state.selectTool(DesktopTool.SETSQUARE); onDismiss(FocusPopup.GUIDES) }
+                FocusMenuRow("Compass", "Shift+Q", tool == DesktopTool.COMPASS) { state.selectTool(DesktopTool.COMPASS); onDismiss(FocusPopup.GUIDES) }
+            }
+        }
+        BarToolItem.DIVIDER -> Unit
     }
-    FocusToolSlot(DesktopTool.HAND, tool == DesktopTool.HAND) { state.selectTool(DesktopTool.HAND) }
-    FocusMoreToolsButton(
-        tool = tool,
-        menuOpen = openPopup == FocusPopup.MORE,
-        provider = provider,
-        onToggle = { toggle(FocusPopup.MORE) },
-        onDismiss = { dismiss(FocusPopup.MORE) },
-        onPickTool = { state.selectTool(it); dismiss(FocusPopup.MORE) },
-        onInsertImage = { dismiss(FocusPopup.MORE); onInsertImagePicker() },
-    )
 }
 
 @Composable
@@ -221,6 +267,7 @@ internal fun FocusDeckInkSection(
     dock: FocusDeckDock,
     style: FocusDeckStyle,
 ) {
+    if (style == FocusDeckStyle.HIDDEN) return
     val tool = state.tools.current
     val vertical = dock.isVertical
     val useChip = style == FocusDeckStyle.MINIMAL || vertical
@@ -416,29 +463,34 @@ internal fun FocusDeckActionsAndExit(
     onExit: () -> Unit,
 ) {
     val vertical = dock.isVertical
+    val focus = state.prefs.focus
     val saveTurn = rememberSavingTurn(state.isSaving)
-    DesktopIconButton("Undo", { state.apply(ShellCommand.UNDO) }, size = 26.dp, enabled = tab.canUndo, shortcut = "Ctrl+Z") {
-        Canvas(Modifier.size(15.dp)) {
-            drawDesktopChromeGlyph(DesktopChromeGlyph.UNDO, if (tab.canUndo) DesktopTheme.chromeInk else DesktopTheme.inkMuted)
-        }
-    }
-    DesktopIconButton("Redo", { state.apply(ShellCommand.REDO) }, size = 26.dp, enabled = tab.canRedo, shortcut = "Ctrl+Shift+Z") {
-        Canvas(Modifier.size(15.dp)) {
-            drawDesktopChromeGlyph(DesktopChromeGlyph.REDO, if (tab.canRedo) DesktopTheme.chromeInk else DesktopTheme.inkMuted)
-        }
-    }
-    Box {
-        DesktopIconButton("Save", { state.saveOrPick(onSavePicker) }, size = 26.dp, enabled = tab.canSave, shortcut = "Ctrl+S") {
+    if (focus.showUndoRedo) {
+        DesktopIconButton("Undo", { state.apply(ShellCommand.UNDO) }, size = 26.dp, enabled = tab.canUndo, shortcut = "Ctrl+Z") {
             Canvas(Modifier.size(15.dp)) {
-                if (state.isSaving) drawSavingArc(DesktopTheme.accent, saveTurn.value)
-                else drawDesktopChromeGlyph(DesktopChromeGlyph.SAVE, if (tab.canSave) DesktopTheme.chromeInk else DesktopTheme.inkMuted)
+                drawDesktopChromeGlyph(DesktopChromeGlyph.UNDO, if (tab.canUndo) DesktopTheme.chromeInk else DesktopTheme.inkMuted)
             }
         }
-        if (tab.isDirty) {
-            Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(5.dp).clip(CircleShape).background(DesktopTheme.accent, CircleShape))
+        DesktopIconButton("Redo", { state.apply(ShellCommand.REDO) }, size = 26.dp, enabled = tab.canRedo, shortcut = "Ctrl+Shift+Z") {
+            Canvas(Modifier.size(15.dp)) {
+                drawDesktopChromeGlyph(DesktopChromeGlyph.REDO, if (tab.canRedo) DesktopTheme.chromeInk else DesktopTheme.inkMuted)
+            }
         }
     }
-    FocusDeckSep(vertical)
+    if (focus.showSave) {
+        Box {
+            DesktopIconButton("Save", { state.saveOrPick(onSavePicker) }, size = 26.dp, enabled = tab.canSave, shortcut = "Ctrl+S") {
+                Canvas(Modifier.size(15.dp)) {
+                    if (state.isSaving) drawSavingArc(DesktopTheme.accent, saveTurn.value)
+                    else drawDesktopChromeGlyph(DesktopChromeGlyph.SAVE, if (tab.canSave) DesktopTheme.chromeInk else DesktopTheme.inkMuted)
+                }
+            }
+            if (tab.isDirty) {
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(5.dp).clip(CircleShape).background(DesktopTheme.accent, CircleShape))
+            }
+        }
+    }
+    if (focus.showUndoRedo || focus.showSave) FocusDeckSep(vertical)
     val collapseGlyph = when (dock) {
         FocusDeckDock.BOTTOM -> DesktopChromeGlyph.CHEVRON_DOWN
         FocusDeckDock.TOP -> DesktopChromeGlyph.CHEVRON_UP

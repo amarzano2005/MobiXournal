@@ -99,7 +99,7 @@ enum class DesktopSettingSection(
         "Appearance & Layout",
         "Theme, toolbar layout, side panels, refresh rate, and frame time.",
         "workspace appearance theme dark light system classic gtk full screen focus deck dock hud minimal balanced " +
-            "status bar frame time painting refresh display hz toolbar layout 2-row 1-row sidebar inspector panel",
+            "customize bars buttons reorder divider status bar frame time painting refresh display hz toolbar layout 2-row 1-row sidebar inspector panel",
         DesktopSettingsGlyph.APPEARANCE,
     ),
     SHORTCUTS(
@@ -203,7 +203,7 @@ internal fun DesktopSettingPage(
 private fun AppearanceLayoutSettings(policy: DesktopSettingsState) {
     AppearanceThemeGroup(policy)
     AppearanceToolbarGroup(policy)
-    AppearanceFocusGroup(policy)
+    AppearanceBarCustomizerGroup(policy)
     AppearanceDisplayGroup(policy)
 }
 

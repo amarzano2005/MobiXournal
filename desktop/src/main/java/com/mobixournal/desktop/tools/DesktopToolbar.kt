@@ -27,7 +27,10 @@ import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.ink.inkTool
 import com.mobixournal.desktop.io.saveOrPick
+import com.mobixournal.desktop.settings.BarCustomTarget
+import com.mobixournal.desktop.settings.BarToolItem
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.ToolbarActionGroup
 import com.mobixournal.desktop.settings.ToolbarLayout
 import com.mobixournal.desktop.sheet.circuitFamilyOf
 import com.mobixournal.desktop.sheet.guideSlotGlyph
@@ -71,16 +74,29 @@ internal fun DesktopToolbar(
     compactOneRow: Boolean = state.prefs.toolbarLayout == ToolbarLayout.ONE_ROW,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    var contextMenuOpen by remember { mutableStateOf(false) }
+    val contextGuard = remember { DismissGuard() }
+    Box(
         modifier
             .fillMaxWidth()
-            .then(pointerBarrier()),
+            .then(pointerBarrier())
+            .onSecondaryClick { if (contextGuard.mayOpen(Unit)) contextMenuOpen = true },
     ) {
-        if (compactOneRow) {
-            ToolbarCompactRow(state, activeTab, onOpenPicker, onSavePicker, onInsertImagePicker, audio)
-        } else {
-            ToolbarActionRow(state, activeTab, onOpenPicker, onSavePicker, onExportPdfPicker, audio)
-            ToolbarToolsRow(state, activeTab, onInsertImagePicker)
+        Column(Modifier.fillMaxWidth()) {
+            if (compactOneRow) {
+                ToolbarCompactRow(state, activeTab, onOpenPicker, onSavePicker, onInsertImagePicker, audio)
+            } else {
+                ToolbarActionRow(state, activeTab, onOpenPicker, onSavePicker, onExportPdfPicker, audio)
+                ToolbarToolsRow(state, activeTab, onInsertImagePicker)
+            }
+        }
+        if (contextMenuOpen) {
+            ToolbarContextMenu(
+                layout = state.prefs.toolbarLayout,
+                onChooseLayout = { state.prefs.chooseToolbarLayout(it) },
+                onCustomize = { state.prefs.openBarCustomizer(BarCustomTarget.TOOLBAR) },
+                onDismiss = { contextGuard.closed(Unit); contextMenuOpen = false },
+            )
         }
     }
 }
@@ -100,6 +116,16 @@ private fun ToolbarActionRow(
     val canPaste = state.clipboard.elements.isNotEmpty() || !state.pagesSection.pageClipboard.isEmpty
     val pages = state.stripState.pages
     val turn = rememberSavingTurn(state.isSaving)
+    val tb = state.prefs.toolbar
+    val showSidebar = tb.isActionVisible(ToolbarActionGroup.SIDEBAR)
+    val showFile = tb.isActionVisible(ToolbarActionGroup.FILE)
+    val showHistory = tb.isActionVisible(ToolbarActionGroup.HISTORY)
+    val showClipboard = tb.isActionVisible(ToolbarActionGroup.CLIPBOARD)
+    val showPages = tb.isActionVisible(ToolbarActionGroup.PAGES)
+    val showAudio = audio != null && tb.isActionVisible(ToolbarActionGroup.AUDIO)
+    val showFocus = tb.isActionVisible(ToolbarActionGroup.FOCUS)
+    var wroteGroup = false
+    val sepIfNeeded: @Composable () -> Unit = { if (wroteGroup) ToolbarSep() }
 
     Row(
         Modifier
@@ -114,35 +140,65 @@ private fun ToolbarActionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            ToolbarFileAndHistoryGroup(state, activeTab, onOpenPicker, onSavePicker, onExportPdfPicker, turn.value)
-            ToolbarSep()
-            ToolbarEditGroup(state, canCutCopy, canPaste)
-            ToolbarSep()
-            ToolbarPageGroup(pages, pageMenuOpen,
-                onToggleMenu = { if (pageMenuOpen) pageMenuOpen = false else if (pageGuard.mayOpen(Unit)) pageMenuOpen = true },
-                onDismissMenu = { pageGuard.closed(Unit); pageMenuOpen = false },
-            )
-            if (audio != null) {
-                ToolbarSep()
+            if (showSidebar) {
+                ToolbarChromeButton(DesktopChromeGlyph.SIDEBAR, "Toggle sidebar", "F12", picked = state.sidebarVisible) {
+                    state.toggleSidebar()
+                }
+                wroteGroup = true
+            }
+            if (showFile) {
+                sepIfNeeded()
+                ToolbarFileButtons(state, activeTab, onOpenPicker, onSavePicker, onExportPdfPicker, turn.value)
+                wroteGroup = true
+            }
+            if (showHistory) {
+                sepIfNeeded()
+                ToolbarChromeButton(DesktopChromeGlyph.UNDO, "Undo", "Ctrl+Z", enabled = activeTab.canUndo) {
+                    state.apply(ShellCommand.UNDO)
+                }
+                ToolbarChromeButton(DesktopChromeGlyph.REDO, "Redo", "Ctrl+Shift+Z", enabled = activeTab.canRedo) {
+                    state.apply(ShellCommand.REDO)
+                }
+                wroteGroup = true
+            }
+            if (showClipboard) {
+                sepIfNeeded()
+                ToolbarEditGroup(state, canCutCopy, canPaste)
+                wroteGroup = true
+            }
+            if (showPages) {
+                sepIfNeeded()
+                ToolbarPageGroup(
+                    pages, pageMenuOpen,
+                    onToggleMenu = { if (pageMenuOpen) pageMenuOpen = false else if (pageGuard.mayOpen(Unit)) pageMenuOpen = true },
+                    onDismissMenu = { pageGuard.closed(Unit); pageMenuOpen = false },
+                )
+                wroteGroup = true
+            }
+            if (showAudio) {
+                sepIfNeeded()
                 HeaderAudioPill(
-                    audio = audio,
+                    audio = audio!!,
                     tab = { activeTab },
                     onAudioTap = { state.selectTool(DesktopTool.AUDIO) },
                     onRecordingFinalized = { state.noteEdit() },
                 )
+                wroteGroup = true
             }
         }
-        ToolbarChromeButton(
-            glyph = DesktopChromeGlyph.FULLSCREEN,
-            tooltip = if (state.prefs.focusMode) "Exit focus mode" else "Focus mode",
-            shortcut = "Ctrl+Shift+F",
-            picked = state.prefs.focusMode,
-        ) { state.apply(ShellCommand.TOGGLE_FOCUS_MODE) }
+        if (showFocus) {
+            ToolbarChromeButton(
+                glyph = DesktopChromeGlyph.FULLSCREEN,
+                tooltip = if (state.prefs.focusMode) "Exit focus mode" else "Focus mode",
+                shortcut = "Ctrl+Shift+F",
+                picked = state.prefs.focusMode,
+            ) { state.apply(ShellCommand.TOGGLE_FOCUS_MODE) }
+        }
     }
 }
 
 @Composable
-private fun ToolbarFileAndHistoryGroup(
+private fun ToolbarFileButtons(
     state: DesktopShellState,
     activeTab: DesktopTab,
     onOpenPicker: () -> Unit,
@@ -150,10 +206,6 @@ private fun ToolbarFileAndHistoryGroup(
     onExportPdfPicker: () -> Unit,
     saveTurn: Float,
 ) {
-    ToolbarChromeButton(DesktopChromeGlyph.SIDEBAR, "Toggle sidebar", "F12", picked = state.sidebarVisible) {
-        state.toggleSidebar()
-    }
-    ToolbarSep()
     ToolbarChromeButton(DesktopChromeGlyph.NEW, "New notebook", "Ctrl+N") { state.newDocument() }
     ToolbarChromeButton(DesktopChromeGlyph.OPEN, "Open", "Ctrl+O", onClick = onOpenPicker)
     DesktopIconButton(
@@ -180,13 +232,6 @@ private fun ToolbarFileAndHistoryGroup(
             val c = if (!activeTab.document.readOnly) DesktopTheme.documentRed else DesktopTheme.inkMuted
             drawDesktopChromeGlyph(DesktopChromeGlyph.PDF, c)
         }
-    }
-    ToolbarSep()
-    ToolbarChromeButton(DesktopChromeGlyph.UNDO, "Undo", "Ctrl+Z", enabled = activeTab.canUndo) {
-        state.apply(ShellCommand.UNDO)
-    }
-    ToolbarChromeButton(DesktopChromeGlyph.REDO, "Redo", "Ctrl+Shift+Z", enabled = activeTab.canRedo) {
-        state.apply(ShellCommand.REDO)
     }
 }
 
@@ -329,30 +374,35 @@ private fun ToolbarToolButtons(
     val eraserFace = if (tool == DesktopTool.ERASER_WHOLE) DesktopTool.ERASER_WHOLE else DesktopTool.ERASER
     val textFace = if (tool == DesktopTool.MATH) DesktopTool.MATH else DesktopTool.TEXT
 
-    // Group 1 (Writing): Pen, Highlighter, Eraser, Text
-    ToolbarToolButton(DesktopTool.PEN, tool == DesktopTool.PEN, hasMenu = false) { state.selectTool(DesktopTool.PEN) }
-    ToolbarToolButton(DesktopTool.HIGHLIGHTER, tool == DesktopTool.HIGHLIGHTER, hasMenu = false) { state.selectTool(DesktopTool.HIGHLIGHTER) }
-    ToolbarToolGroupButton(eraserFace, tool == DesktopTool.ERASER || tool == DesktopTool.ERASER_WHOLE, listOf(DesktopTool.ERASER, DesktopTool.ERASER_WHOLE), state, openMenu == ToolbarMenu.ERASER, { toggleMenu(ToolbarMenu.ERASER) }, { dismissMenu(ToolbarMenu.ERASER) })
-    ToolbarToolGroupButton(textFace, tool == DesktopTool.TEXT || tool == DesktopTool.MATH, listOf(DesktopTool.TEXT, DesktopTool.MATH), state, openMenu == ToolbarMenu.TEXT, { toggleMenu(ToolbarMenu.TEXT) }, { dismissMenu(ToolbarMenu.TEXT) })
-    ToolbarSep()
-    // Group 2 (Drawing & Insert): Lines/Arrows, Shapes, Image, STEM, Circuits
-    ToolbarGroupSlot(linesFace, tool in TOOLBAR_LINE_TOOLS, openMenu == ToolbarMenu.LINES, { state.selectTool(linesFace) }, { toggleMenu(ToolbarMenu.LINES) }) {
-        LinesToolbarPicker(tool, onSelect = state::selectTool) { dismissMenu(ToolbarMenu.LINES) }
+    state.prefs.toolbar.items.forEach { item ->
+        when (item) {
+            BarToolItem.DIVIDER -> ToolbarSep()
+            BarToolItem.PEN -> ToolbarToolButton(DesktopTool.PEN, tool == DesktopTool.PEN, hasMenu = false) { state.selectTool(DesktopTool.PEN) }
+            BarToolItem.HIGHLIGHTER -> ToolbarToolButton(DesktopTool.HIGHLIGHTER, tool == DesktopTool.HIGHLIGHTER, hasMenu = false) { state.selectTool(DesktopTool.HIGHLIGHTER) }
+            BarToolItem.ERASER_GROUP -> ToolbarToolGroupButton(eraserFace, tool == DesktopTool.ERASER || tool == DesktopTool.ERASER_WHOLE, listOf(DesktopTool.ERASER, DesktopTool.ERASER_WHOLE), state, openMenu == ToolbarMenu.ERASER, { toggleMenu(ToolbarMenu.ERASER) }, { dismissMenu(ToolbarMenu.ERASER) })
+            BarToolItem.TEXT_GROUP -> ToolbarToolGroupButton(textFace, tool == DesktopTool.TEXT || tool == DesktopTool.MATH, listOf(DesktopTool.TEXT, DesktopTool.MATH), state, openMenu == ToolbarMenu.TEXT, { toggleMenu(ToolbarMenu.TEXT) }, { dismissMenu(ToolbarMenu.TEXT) })
+            BarToolItem.TEXT_ONLY -> ToolbarToolButton(DesktopTool.TEXT, tool == DesktopTool.TEXT, hasMenu = false) { state.selectTool(DesktopTool.TEXT) }
+            BarToolItem.FORMULA -> ToolbarToolButton(DesktopTool.MATH, tool == DesktopTool.MATH, hasMenu = false) { state.selectTool(DesktopTool.MATH) }
+            BarToolItem.LINES_GROUP -> ToolbarGroupSlot(linesFace, tool in TOOLBAR_LINE_TOOLS, openMenu == ToolbarMenu.LINES, { state.selectTool(linesFace) }, { toggleMenu(ToolbarMenu.LINES) }) {
+                LinesToolbarPicker(tool, onSelect = state::selectTool) { dismissMenu(ToolbarMenu.LINES) }
+            }
+            BarToolItem.SHAPES_GROUP -> ToolbarGroupSlot(shapesFace, tool in TOOLBAR_SHAPE_TOOLS, openMenu == ToolbarMenu.SHAPES, { state.selectTool(shapesFace) }, { toggleMenu(ToolbarMenu.SHAPES) }, figureSlotGlyph(shapesFace, figures.shape)) {
+                ShapesToolbarPicker(tool, figures, onSelect = state::selectTool) { dismissMenu(ToolbarMenu.SHAPES) }
+            }
+            BarToolItem.IMAGE -> ToolbarChromeButton(DesktopChromeGlyph.PICTURE, "Insert image", onClick = onInsertImagePicker)
+            BarToolItem.STEM_GROUP -> ToolbarGroupSlot(stemFace, tool in TOOLBAR_STEM_TOOLS, openMenu == ToolbarMenu.STEM, { state.selectTool(stemFace) }, { toggleMenu(ToolbarMenu.STEM) }) {
+                StemToolbarPicker(tool, onSelect = state::selectTool) { dismissMenu(ToolbarMenu.STEM) }
+            }
+            BarToolItem.AXES -> ToolbarToolButton(DesktopTool.AXES, tool == DesktopTool.AXES, hasMenu = false) { state.selectTool(DesktopTool.AXES) }
+            BarToolItem.PLOT -> ToolbarToolButton(DesktopTool.PLOT, tool == DesktopTool.PLOT, hasMenu = false) { state.selectTool(DesktopTool.PLOT) }
+            BarToolItem.TABLE -> ToolbarToolButton(DesktopTool.TABLE, tool == DesktopTool.TABLE, hasMenu = false) { state.selectTool(DesktopTool.TABLE) }
+            BarToolItem.CIRCUITS_GROUP -> ToolbarCircuitSlot(state, circuitFamilyOf(tool) != null, activeCircuitFamily, openMenu == ToolbarMenu.CIRCUITS, { state.selectTool(tool.takeIf { circuitFamilyOf(it) != null } ?: DesktopTool.CIRCUIT) }, { toggleMenu(ToolbarMenu.CIRCUITS) }, { dismissMenu(ToolbarMenu.CIRCUITS) })
+            BarToolItem.SELECT_GROUP -> ToolbarToolGroupButton(selectFace, tool == DesktopTool.MARQUEE || tool == DesktopTool.LASSO || tool == DesktopTool.BG_SELECT, listOf(DesktopTool.MARQUEE, DesktopTool.LASSO, DesktopTool.BG_SELECT), state, openMenu == ToolbarMenu.SELECT, { toggleMenu(ToolbarMenu.SELECT) }, { dismissMenu(ToolbarMenu.SELECT) })
+            BarToolItem.HAND -> ToolbarToolButton(DesktopTool.HAND, tool == DesktopTool.HAND, hasMenu = false) { state.selectTool(DesktopTool.HAND) }
+            BarToolItem.VERTICAL_SPACE -> ToolbarToolButton(DesktopTool.VERTICAL_SPACE, tool == DesktopTool.VERTICAL_SPACE, hasMenu = false) { state.selectTool(DesktopTool.VERTICAL_SPACE) }
+            BarToolItem.GUIDES_GROUP -> ToolbarToolGroupButton(guidesFace, tool in GUIDE_TOOLS || guides.placed != null, listOf(DesktopTool.SETSQUARE, DesktopTool.COMPASS), state, openMenu == ToolbarMenu.GUIDES, { toggleMenu(ToolbarMenu.GUIDES) }, { dismissMenu(ToolbarMenu.GUIDES) }, guideSlotGlyph(guidesFace, guides.placed) ?: guidesFace.glyph, guides.onOff)
+        }
     }
-    ToolbarGroupSlot(shapesFace, tool in TOOLBAR_SHAPE_TOOLS, openMenu == ToolbarMenu.SHAPES, { state.selectTool(shapesFace) }, { toggleMenu(ToolbarMenu.SHAPES) }, figureSlotGlyph(shapesFace, figures.shape)) {
-        ShapesToolbarPicker(tool, figures, onSelect = state::selectTool) { dismissMenu(ToolbarMenu.SHAPES) }
-    }
-    ToolbarChromeButton(DesktopChromeGlyph.PICTURE, "Insert image", onClick = onInsertImagePicker)
-    ToolbarGroupSlot(stemFace, tool in TOOLBAR_STEM_TOOLS, openMenu == ToolbarMenu.STEM, { state.selectTool(stemFace) }, { toggleMenu(ToolbarMenu.STEM) }) {
-        StemToolbarPicker(tool, onSelect = state::selectTool) { dismissMenu(ToolbarMenu.STEM) }
-    }
-    ToolbarCircuitSlot(state, circuitFamilyOf(tool) != null, activeCircuitFamily, openMenu == ToolbarMenu.CIRCUITS, { state.selectTool(tool.takeIf { circuitFamilyOf(it) != null } ?: DesktopTool.CIRCUIT) }, { toggleMenu(ToolbarMenu.CIRCUITS) }, { dismissMenu(ToolbarMenu.CIRCUITS) })
-    ToolbarSep()
-    // Group 3 (Select, Pan & Page Tools): Select, Hand, Vertical space, Guides
-    ToolbarToolGroupButton(selectFace, tool == DesktopTool.MARQUEE || tool == DesktopTool.LASSO || tool == DesktopTool.BG_SELECT, listOf(DesktopTool.MARQUEE, DesktopTool.LASSO, DesktopTool.BG_SELECT), state, openMenu == ToolbarMenu.SELECT, { toggleMenu(ToolbarMenu.SELECT) }, { dismissMenu(ToolbarMenu.SELECT) })
-    ToolbarToolButton(DesktopTool.HAND, tool == DesktopTool.HAND, hasMenu = false) { state.selectTool(DesktopTool.HAND) }
-    ToolbarToolButton(DesktopTool.VERTICAL_SPACE, tool == DesktopTool.VERTICAL_SPACE, hasMenu = false) { state.selectTool(DesktopTool.VERTICAL_SPACE) }
-    ToolbarToolGroupButton(guidesFace, tool in GUIDE_TOOLS || guides.placed != null, listOf(DesktopTool.SETSQUARE, DesktopTool.COMPASS), state, openMenu == ToolbarMenu.GUIDES, { toggleMenu(ToolbarMenu.GUIDES) }, { dismissMenu(ToolbarMenu.GUIDES) }, guideSlotGlyph(guidesFace, guides.placed) ?: guidesFace.glyph, guides.onOff)
 }
 
 @Composable
@@ -389,6 +439,7 @@ private fun ToolbarCompactRow(
     audio: DesktopAudioSession?,
 ) {
     val tool = state.tools.current
+    val tb = state.prefs.toolbar
     Row(
         Modifier
             .fillMaxWidth()
@@ -403,33 +454,38 @@ private fun ToolbarCompactRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            ToolbarChromeButton(DesktopChromeGlyph.SIDEBAR, "Toggle sidebar", "F12", picked = state.sidebarVisible) {
-                state.toggleSidebar()
+            if (tb.isActionVisible(ToolbarActionGroup.SIDEBAR)) {
+                ToolbarChromeButton(DesktopChromeGlyph.SIDEBAR, "Toggle sidebar", "F12", picked = state.sidebarVisible) {
+                    state.toggleSidebar()
+                }
             }
-            ToolbarChromeButton(DesktopChromeGlyph.OPEN, "Open", "Ctrl+O", onClick = onOpenPicker)
-            ToolbarChromeButton(DesktopChromeGlyph.SAVE, "Save", "Ctrl+S", enabled = activeTab.canSave) {
-                state.saveOrPick(onSavePicker)
+            if (tb.isActionVisible(ToolbarActionGroup.FILE)) {
+                ToolbarChromeButton(DesktopChromeGlyph.OPEN, "Open", "Ctrl+O", onClick = onOpenPicker)
+                ToolbarChromeButton(DesktopChromeGlyph.SAVE, "Save", "Ctrl+S", enabled = activeTab.canSave) {
+                    state.saveOrPick(onSavePicker)
+                }
             }
-            ToolbarChromeButton(DesktopChromeGlyph.UNDO, "Undo", "Ctrl+Z", enabled = activeTab.canUndo) {
-                state.apply(ShellCommand.UNDO)
-            }
-            ToolbarChromeButton(DesktopChromeGlyph.REDO, "Redo", "Ctrl+Shift+Z", enabled = activeTab.canRedo) {
-                state.apply(ShellCommand.REDO)
+            if (tb.isActionVisible(ToolbarActionGroup.HISTORY)) {
+                ToolbarChromeButton(DesktopChromeGlyph.UNDO, "Undo", "Ctrl+Z", enabled = activeTab.canUndo) {
+                    state.apply(ShellCommand.UNDO)
+                }
+                ToolbarChromeButton(DesktopChromeGlyph.REDO, "Redo", "Ctrl+Shift+Z", enabled = activeTab.canRedo) {
+                    state.apply(ShellCommand.REDO)
+                }
             }
             ToolbarSep()
-            listOf(
-                DesktopTool.PEN,
-                DesktopTool.HIGHLIGHTER,
-                DesktopTool.ERASER,
-                DesktopTool.MARQUEE,
-                DesktopTool.HAND,
-                DesktopTool.TEXT,
-                DesktopTool.RECTANGLE,
-                DesktopTool.PLOT,
-            ).forEach { item ->
-                ToolbarToolButton(item, tool == item, hasMenu = false) { state.selectTool(item) }
+            tb.items.forEach { item ->
+                if (item == BarToolItem.DIVIDER) {
+                    ToolbarSep()
+                } else if (item == BarToolItem.IMAGE) {
+                    ToolbarChromeButton(DesktopChromeGlyph.PICTURE, "Insert image", onClick = onInsertImagePicker)
+                } else {
+                    val mapped = compactToolFor(item)
+                    if (mapped != null) {
+                        ToolbarToolButton(mapped, tool == mapped, hasMenu = false) { state.selectTool(mapped) }
+                    }
+                }
             }
-            ToolbarChromeButton(DesktopChromeGlyph.PICTURE, "Insert image", onClick = onInsertImagePicker)
             ToolbarSep()
             DesktopToolbarInk(
                 tool = tool,
@@ -437,7 +493,7 @@ private fun ToolbarCompactRow(
                 palette = if (tool == DesktopTool.HIGHLIGHTER) state.highlighterPalette else state.penPalette,
                 actions = state.inkActions(onLineStyle = state::pickLineStyle),
             )
-            if (audio != null) {
+            if (audio != null && tb.isActionVisible(ToolbarActionGroup.AUDIO)) {
                 ToolbarSep()
                 HeaderAudioPill(
                     audio = audio,
@@ -447,11 +503,32 @@ private fun ToolbarCompactRow(
                 )
             }
         }
-        ToolbarChromeButton(
-            glyph = DesktopChromeGlyph.FULLSCREEN,
-            tooltip = if (state.prefs.focusMode) "Exit focus mode" else "Focus mode",
-            shortcut = "Ctrl+Shift+F",
-            picked = state.prefs.focusMode,
-        ) { state.apply(ShellCommand.TOGGLE_FOCUS_MODE) }
+        if (tb.isActionVisible(ToolbarActionGroup.FOCUS)) {
+            ToolbarChromeButton(
+                glyph = DesktopChromeGlyph.FULLSCREEN,
+                tooltip = if (state.prefs.focusMode) "Exit focus mode" else "Focus mode",
+                shortcut = "Ctrl+Shift+F",
+                picked = state.prefs.focusMode,
+            ) { state.apply(ShellCommand.TOGGLE_FOCUS_MODE) }
+        }
     }
+}
+
+private fun compactToolFor(item: BarToolItem): DesktopTool? = when (item) {
+    BarToolItem.PEN -> DesktopTool.PEN
+    BarToolItem.HIGHLIGHTER -> DesktopTool.HIGHLIGHTER
+    BarToolItem.ERASER_GROUP -> DesktopTool.ERASER
+    BarToolItem.TEXT_GROUP, BarToolItem.TEXT_ONLY -> DesktopTool.TEXT
+    BarToolItem.FORMULA -> DesktopTool.MATH
+    BarToolItem.LINES_GROUP -> DesktopTool.LINE
+    BarToolItem.SHAPES_GROUP -> DesktopTool.RECTANGLE
+    BarToolItem.STEM_GROUP, BarToolItem.PLOT -> DesktopTool.PLOT
+    BarToolItem.AXES -> DesktopTool.AXES
+    BarToolItem.TABLE -> DesktopTool.TABLE
+    BarToolItem.CIRCUITS_GROUP -> DesktopTool.CIRCUIT
+    BarToolItem.SELECT_GROUP -> DesktopTool.MARQUEE
+    BarToolItem.HAND -> DesktopTool.HAND
+    BarToolItem.VERTICAL_SPACE -> DesktopTool.VERTICAL_SPACE
+    BarToolItem.GUIDES_GROUP -> DesktopTool.SETSQUARE
+    BarToolItem.IMAGE, BarToolItem.DIVIDER -> null
 }
