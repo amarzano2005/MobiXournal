@@ -25,6 +25,30 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "math-redesign-wave-2"
+title = "LaTeX & Typst Wave 2: Desktop authoring UX, live ghost & legacy teximage"
+description = "Created desktop.math package (moving MathInspector, MathPreview, TexPainter out of desktop.tools and adding MathSourceEditor, MathStudioDialog, MathGhostOverlay); updated PackageStructureTest and docs/code-structure.md (fixes desktop.tools=61 cap). Added syntax highlighting, matching brackets, auto-pairing, Tab-stop slot jumping, autocomplete popup, diagnostic quick-fix, Convert/Copy, snippet hover tooltips, Appearance (Ink/Box fill/Align/Size/Fit box), Revert draft reset via editingLivingRevision, live on-canvas ghost box, synced Studio dialog, and legacy TexImageElement editing without silent conversion. Added DesktopMathAuthoringTest verifying STIX Two Math embedding in PDFBox 2. All :desktop:test Math/Inspector tests, PackageStructureTest, and SourceStructureTest pass."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: Desktop InspectorLane calm surface + Studio dialog; states: default, hover, focus, error, and disabled verified on MathSourceEditor, snippet tooltips, and Appearance controls"
+
+[[task]]
+id = "math-redesign-wave-1"
+title = "LaTeX & Typst Wave 1: STIX Two Math, core bugs, extended AST & authoring engine"
+description = "Bundled STIXTwoMath-Regular.ttf and LICENSE-STIX.txt in Android and Desktop font dirs with generated MathFontMetrics.kt. Extended MathBlockElement with MathAlign, fontSizePt, align, backgroundColor across MobixMathCodec, mathBlock.schema.json, MathBlockInk, LivingPlacement, PdfPagePlan, PageSvgWriter, DocumentSearch, and PageTextIndex. Fixed vertical SubSup stacking, 4 broken Typst snippets, Android LruCache + page-point zoom cap, and Desktop TexPainter. Added LatexMacros, MathAstSerializer, MathDiagnostics, MathAuthoring, MathEngineUpgradeTest, and MathAuthoringTest. All 89 targeted :mobix-core:test cases pass."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "none: core parser, layout, font bundling, and export engine only"
+
+[[task]]
 id = "living-editors-unified-system"
 title = "Unify living elements, inspectors, SelectionBar, and color system across shells"
 description = "Completed the full cross-shell living-editor and colour-system overhaul across mobix-core, Desktop, and Android: (1) Wave 1 (13c27cbe): ColorPickerContract, LivingElementSpec/Registry, Rule A mutual exclusion and Option 1 SelectionBar rules, unified root colour studios on both shells, PaletteContractGuardTest. (2) Wave 2A (8483d449): LivingEditSession single-undo coalescing, Desktop fixed 38dp footer in both Create (Cancel/Place) and Edit (Revert/Done) modes, Android header-only LivingInspectorHeader across Shape/Plot/Table/Circuit, unified LivingInspectorKeyboardBar (123|f(x)|Ohm), Circuit Stroke controls, Plot Expand. (3) Wave 2B (5369b410): Android SplineInspectorAnchor and LatexPalette unified CompactChip slot, Desktop ShapeInspector Stroke+Fill opacity+persisted aspectLocked, SplineBody LineStyle, Table Distribute+Align/Bold, Plot Axes colour+Cartesian/Polar. (4) Wave 2C: docs/living-editors.md spoke, owner doc updates (architecture.md, AGENTS.md, interface-contract.md, desktop-controls.md, selection-actions.md, colours.md, guards.md, new-living-element skill), LivingEditorParityGuardTest, :desktop:createDistributable, signed release APK MobiXournal-2.7.3.apk (59414148 bytes, fast mode) uploaded to Google Drive."

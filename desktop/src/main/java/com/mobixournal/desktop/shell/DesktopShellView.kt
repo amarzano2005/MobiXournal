@@ -113,14 +113,14 @@ internal fun DesktopShell(
     val focusVisibility = LocalDesktopFocusVisibility.current
     val focusManager = LocalFocusManager.current
     val chromeTracker = remember { TitleBarChromeTracker() }
-    val mathDialogExpand = remember(state) { com.mobixournal.desktop.tools.MathDialogExpandState() }
+    val mathDialogExpand = remember(state) { com.mobixournal.desktop.math.MathDialogExpandState() }
     val colorPicker = remember(state) {
         com.mobixournal.desktop.ink.DesktopColorPickerState(state.inkState, state.eyedropper)
     }
     androidx.compose.runtime.CompositionLocalProvider(
         com.mobixournal.desktop.ink.LocalDesktopEyedropper provides state.eyedropper,
         com.mobixournal.desktop.ink.LocalDesktopColorPicker provides colorPicker,
-        com.mobixournal.desktop.tools.LocalMathDialogExpand provides mathDialogExpand,
+        com.mobixournal.desktop.math.LocalMathDialogExpand provides mathDialogExpand,
     ) {
     Box(
         modifier
@@ -260,7 +260,7 @@ private fun BoxScope.ShellModalOverlays(
         SettingsSurface(state.prefs, state.paletteEditor, state.highlighterPaletteEditor, tablet = tablet)
     }
     FigureDialogHost(state)
-    com.mobixournal.desktop.tools.MathExpandedDialogHost(state)
+    com.mobixournal.desktop.math.MathExpandedDialogHost(state)
     DragHoverOverlay(state.isDragHovering)
 }
 

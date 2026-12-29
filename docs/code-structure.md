@@ -35,7 +35,8 @@ in this table.
 | `…desktop.io` | **files in and out**: `DocumentLoader`, save and recovery, PDF (import, merge, export, text), file pickers, PNG/SVG export, the clipboard and the drop target |
 | `…desktop.settings` | the **Settings window** and the stores behind it: `DesktopSettings*`, rows/sections/surface/select, shortcuts, the theme, pen presets |
 | `…desktop.glyphs` | the window's dedicated Classic GTK3 symbolic vector sets (`DesktopChromeGlyph`, `DesktopToolGlyph`, `DesktopSettingsGlyph`), SVG path reader, and app icon — decoupled from `mobix-core` catalogues |
-| `…desktop.tools` | the **controls** the hand works with: tool strips and groups, the pickers for figures and circuits, colour flyouts, inspector, panel buttons, the glass material, text and math authoring |
+| `…desktop.tools` | the **controls** the hand works with: tool strips and groups, the pickers for figures and circuits, colour flyouts, inspector, panel buttons, the glass material, and text authoring |
+| `…desktop.math` | **LaTeX & Typst authoring and rendering**: `MathInspector`, `MathSourceEditor`, `MathPreview`, `MathGhostOverlay`, and `TexPainter` |
 | `…desktop.navigation` | page and bookmark list drag gestures, measured drop targeting and edge scrolling |
 | `…desktop.shell` | the **window around the sheet**: shell state/views, tabs and title bar, menu, workspace (including selection-bar wiring and sidebar visibility rules), status, and the page/bookmarks sidebar with its panels |
 | `…desktop.shell.search` | **finding words in the document**: the search commands and their model, the results section, and the highlight the page draws over a match |

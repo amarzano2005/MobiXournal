@@ -15,10 +15,13 @@ import com.mobixournal.format.model.PlotElement
 import com.mobixournal.format.model.PlotKind
 import com.mobixournal.format.model.SplineElement
 import com.mobixournal.format.model.TableElement
+import com.mobixournal.format.model.TexImageElement
 import com.mobixournal.format.model.TextElement
 import com.mobixournal.render.ElementRef
 import com.mobixournal.render.ElementShift
 import com.mobixournal.render.LivingPlacement
+import com.mobixournal.render.MathBlockInk
+import com.mobixournal.render.MathSourceParser
 
 /**
  * The window's **living-element bridge**: which element an editor is open on, what family it is, and the one
@@ -61,6 +64,7 @@ enum class LivingFamily(val title: String) {
             is ParametricShapeElement -> SHAPE
             is CircuitElement -> CIRCUIT
             is MathBlockElement -> MATH
+            is TexImageElement -> MATH
             is TextElement -> TEXT
             is SplineElement -> SPLINE
             else -> null
@@ -186,6 +190,12 @@ fun livingSummary(target: LivingTarget): String = when (val element = target.ele
     is MathBlockElement -> {
         val language = element.flavor.name.lowercase().replaceFirstChar { it.uppercase() }
         val source = element.source.lineSequence().firstOrNull()?.trim().orEmpty()
+        if (source.isEmpty()) language else "$language · $source"
+    }
+    is TexImageElement -> {
+        val flavor = MathSourceParser.flavorOf(element.extraAttrs[MathBlockInk.FLAVOR_ATTR])
+        val language = flavor.name.lowercase().replaceFirstChar { it.uppercase() }
+        val source = element.latex.lineSequence().firstOrNull()?.trim().orEmpty()
         if (source.isEmpty()) language else "$language · $source"
     }
     is TextElement -> textSummary(element)

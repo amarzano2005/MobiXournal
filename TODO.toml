@@ -949,37 +949,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "math-redesign-wave-1"
-title = "LaTeX & Typst Wave 1: STIX Two Math, core bugs, extended AST & authoring engine"
-description = "Bundle STIXTwoMath-Regular.ttf (OFL TrueType) with MathFontMetrics; fix vertical SubSup, 4 broken Typst snippets, Android LruCache + page-point zoom cap, PDF teximage vector export, and search indexing; extend MathBlockElement (fontSizePt, align, backgroundColor) across .mobix/.xopp/SVG/PDF; extend AST/parsers (array rules, align R/L, color, bcancel/xcancel, limits/nolimits, big/middle, substack, phantom, bra/ket, dv/pdv, ce); add MathAstSerializer, MathDiagnostics, MathAuthoring. Verify with :mobix-core:test."
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 2160
-created = 2026-12-29
-tags = []
-targets = ["mobix-core/src/main/java/com/mobixournal/render/LatexLayout.kt", "mobix-core/src/main/java/com/mobixournal/render/LatexParser.kt", "mobix-core/src/main/java/com/mobixournal/render/TypstMathParser.kt", "mobix-core/src/main/java/com/mobixournal/render/MathSnippets.kt", "mobix-core/src/main/java/com/mobixournal/format/model/Living.kt"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "math-redesign-wave-2"
-title = "LaTeX & Typst Wave 2: Desktop authoring UX, live ghost & legacy teximage"
-description = "Create desktop.math package (with PackageStructureTest and docs/code-structure.md); add scrollable syntax-highlighted MathSourceEditor with autocomplete, bracket matching, auto-pair, Tab-stops, quick-fix; fix Revert stale draft; add Convert, Copy, snippet tooltips, Box fill/Align/Size/Fit box; add live on-canvas ghost box; sync Expanded studio; enable editing legacy teximage without conversion. Verify with :desktop:test and structure guards."
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 2170
-created = 2026-12-29
-tags = []
-depends_on = ["math-redesign-wave-1"]
-targets = ["desktop/src/main/java/com/mobixournal/desktop/tools/InspectorPanel.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/PendingPlacement.kt"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
 id = "math-redesign-wave-3"
 title = "LaTeX & Typst Wave 3: Android anchored inspector, Math Deck & Tier 3 Studio"
 description = "Add MathDeckBar with horizontal autocomplete strip, Math Deck/ABC toggle, and Tab-stop jump; migrate MathBlock and legacy teximage to header-only MathInspectorAnchor with rememberLivingEditSession; upgrade LatexPalette Tier 3 Studio with pinned top preview, Convert/Copy/diagnostics/appearance; extend LivingEditorParityGuardTest to 6/6; update docs, verify, refresh desktop distributable, build signed release APK and upload to Drive."

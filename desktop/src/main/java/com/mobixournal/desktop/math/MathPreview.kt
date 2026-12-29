@@ -1,4 +1,4 @@
-package com.mobixournal.desktop.tools
+package com.mobixournal.desktop.math
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -18,21 +18,20 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.tools.PendingPlacement
+import com.mobixournal.format.model.MathAlign
 import com.mobixournal.format.model.MathFlavor
-import com.mobixournal.render.Bounds
-import com.mobixournal.render.LivingPlacement
-import com.mobixournal.render.MathBlockInk
 
-/**
- * Live typeset preview for a pending formula placement, rendered in the formula's real ink colour
- * on paper so every chosen swatch reads faithfully in both dark and light desktop themes.
- */
+/** Live typeset preview for a pending formula placement rendered on paper with STIX Two Math. */
 @Composable
 internal fun MathQuestionPreview(pending: PendingPlacement) {
     MathPreview(
         source = pending.mathSource,
         flavour = pending.mathFlavor,
         inkArgb = pending.mathColor,
+        align = pending.mathAlign,
+        fontSizePt = pending.mathFontSizePt,
+        backgroundColorArgb = pending.mathBackgroundColor,
     )
 }
 
@@ -42,6 +41,9 @@ internal fun MathPreview(
     source: String,
     flavour: MathFlavor,
     inkArgb: Int = DesktopTheme.ink.toArgb(),
+    align: MathAlign = MathAlign.CENTER,
+    fontSizePt: Double? = null,
+    backgroundColorArgb: Int? = null,
     height: Dp = MATH_PREVIEW_HEIGHT,
     modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
@@ -63,13 +65,20 @@ internal fun MathPreview(
             )
         } else {
             Canvas(Modifier.fillMaxSize()) {
-                val block = LivingPlacement.math(
-                    bounds = Bounds(0.0, 0.0, size.width.toDouble(), size.height.toDouble()),
+                drawFormulaBox(
                     source = source,
-                    flavour = flavour,
-                    colour = inkArgb,
+                    flavor = flavour,
+                    leftPt = 0.0,
+                    topPt = 0.0,
+                    widthPt = size.width.toDouble(),
+                    heightPt = size.height.toDouble(),
+                    colorArgb = inkArgb,
+                    align = align,
+                    fontSizePt = fontSizePt,
+                    backgroundColorArgb = backgroundColorArgb,
+                    scale = 1f,
+                    measurer = measurer,
                 )
-                drawTexImage(MathBlockInk.texImage(block), scale = 1f, measurer = measurer)
             }
         }
     }

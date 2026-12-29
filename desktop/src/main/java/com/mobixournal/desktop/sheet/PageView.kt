@@ -5,7 +5,7 @@ import com.mobixournal.desktop.io.DesktopImageCache
 import com.mobixournal.desktop.audio.DesktopKaraoke
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.DesktopRichText
-import com.mobixournal.desktop.tools.drawTexImage
+import com.mobixournal.desktop.math.drawTexImage
 import com.mobixournal.desktop.tools.textFace
 
 import androidx.compose.foundation.Canvas

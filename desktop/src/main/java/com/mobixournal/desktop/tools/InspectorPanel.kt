@@ -39,6 +39,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.ink.DesktopInk
+import com.mobixournal.desktop.math.LocalMathDialogExpand
+import com.mobixournal.desktop.math.MathBody
+import com.mobixournal.desktop.math.MathExpandButton
+import com.mobixournal.desktop.math.MathQuestion
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.sheet.LivingFamily
 import com.mobixournal.desktop.sheet.LivingTarget
@@ -122,7 +126,7 @@ internal fun InspectorLane(
                     ) {
                         when {
                             shownPending != null -> PlacementBody(shownPending, state.shapeInk) { state.confirmPlacement() }
-                            shownLive != null -> EditorBody(shownLive, tab) { element -> state.commitLiving(element) }
+                            shownLive != null -> EditorBody(shownLive, tab, state.editingLivingRevision) { element -> state.commitLiving(element) }
                         }
                     }
                     DesktopVerticalScrollbar(
@@ -207,6 +211,7 @@ private fun TableQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
 private fun EditorBody(
     live: LivingTarget,
     tab: DesktopTab? = null,
+    revertRevision: Int = 0,
     commit: (Element) -> Unit,
 ) {
     when (live.family) {
@@ -214,7 +219,7 @@ private fun EditorBody(
         LivingFamily.TABLE -> Unit
         LivingFamily.SHAPE -> ShapeBody(live.element as ParametricShapeElement, commit)
         LivingFamily.CIRCUIT -> CircuitBody(live.element as CircuitElement, commit)
-        LivingFamily.MATH -> MathBody(live.element as MathBlockElement, commit)
+        LivingFamily.MATH -> MathBody(live.element, revertRevision, commit)
         LivingFamily.TEXT -> Unit
         LivingFamily.SPLINE -> SplineBody(live.element as SplineElement, tab, commit)
     }

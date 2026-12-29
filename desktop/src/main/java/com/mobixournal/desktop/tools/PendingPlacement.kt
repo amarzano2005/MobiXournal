@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.mobixournal.design.PenPalette
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.LineStyle
+import com.mobixournal.format.model.MathAlign
 import com.mobixournal.format.model.MathFlavor
 import com.mobixournal.format.model.PlotElement
 import com.mobixournal.format.model.PlotInfoSide
@@ -143,6 +144,18 @@ class PendingPlacement(
     var mathColor by mutableStateOf(defaultColour)
     private var mathColorCustom = false
 
+    /** Horizontal alignment inside the formula box. */
+    var mathAlign by mutableStateOf(MathAlign.CENTER)
+
+    /** Explicit base font size in points, or null for automatic box fitting. */
+    var mathFontSizePt by mutableStateOf<Double?>(null)
+
+    /** Optional ARGB callout box fill color, or null for transparent. */
+    var mathBackgroundColor by mutableStateOf<Int?>(null)
+
+    /** Live formula placement box (updated by Fit box in Create mode). */
+    var mathBounds by mutableStateOf(bounds)
+
     /** Customise the pending formula ink colour, stopping toolbar sync. */
     fun setMathColour(colour: Int) {
         mathColorCustom = true
@@ -252,7 +265,17 @@ class PendingPlacement(
         LivingSlot.CIRCUIT -> livingElementFor(slot, bounds, ink, circuitKind)
         LivingSlot.MATH -> mathSource.trim()
             .takeIf { it.isNotEmpty() }
-            ?.let { source -> LivingPlacement.math(bounds, source, mathFlavor, mathColor) }
+            ?.let { source ->
+                LivingPlacement.math(
+                    bounds = mathBounds,
+                    source = source,
+                    flavour = mathFlavor,
+                    colour = mathColor,
+                    fontSizePt = mathFontSizePt,
+                    align = mathAlign,
+                    backgroundColor = mathBackgroundColor,
+                )
+            }
     }
 
     /** The line the lane's header prints under its title — the answers so far. */

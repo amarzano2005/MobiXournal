@@ -168,6 +168,9 @@ class DesktopShellState(
     /** True while the active living editor has diverged from its opening baseline. */
     var editingLivingDirty by mutableStateOf(false)
         private set
+    /** Monotonic counter bumped on session open and Revert so editors reset local drafts. */
+    var editingLivingRevision by mutableStateOf(0)
+        private set
 
     /** The Text tool's box: the draft in `DesktopTextBox.kt`, drawn in place by the canvas. */
     val textBox = DesktopTextBox()
@@ -203,6 +206,7 @@ class DesktopShellState(
             } else if (element != null) {
                 livingSession = com.mobixournal.render.LivingEditSession(element)
                 editingLivingDirty = false
+                editingLivingRevision++
                 editingLiving = LivingTargetRef(tab.key, tab.page, ref)
             }
             return
@@ -236,6 +240,7 @@ class DesktopShellState(
         val step = livingSession?.revert() ?: return
         if (step.changed) replaceLiving(tab, target, step.element, recordUndo = false) { edited(tab, it) }
         editingLivingDirty = false
+        editingLivingRevision++
     }
 
     /** The same quiet period every edit starts: the page's picture is stale and the snapshot waits. */

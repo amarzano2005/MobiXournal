@@ -1,4 +1,4 @@
-package com.mobixournal.desktop.tools
+package com.mobixournal.desktop.math
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -14,6 +14,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import com.mobixournal.desktop.tools.DesktopFontFiles
 import com.mobixournal.format.model.MathAlign
 import com.mobixournal.format.model.MathBlockElement
 import com.mobixournal.format.model.MathFlavor

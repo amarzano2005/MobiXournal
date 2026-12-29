@@ -98,7 +98,7 @@ class ElementRenderer(
             imageWorker = null
         }
         workerToStop?.shutdownNow()
-        texCache.clear()
+        texCache.evictAll()
         richLayoutCache.clear()
         budget.unregister(this)
         if (freed > 0) budget.credit(freed)

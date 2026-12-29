@@ -200,6 +200,7 @@ private fun WorkspaceCanvas(
                 onRelease = { state.ring.release() },
             ),
         )
+        com.mobixournal.desktop.math.MathGhostOverlay(state, tab)
         DialHudOverlay(tablet?.dialHud)
     }
 }
