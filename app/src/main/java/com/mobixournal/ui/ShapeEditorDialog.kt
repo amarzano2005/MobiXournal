@@ -21,13 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragIndicator
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Pentagon
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,11 +76,15 @@ fun ShapeEditorHost(
     val shape = rememberClosingArgument(ui.editingShape) ?: return
     val surface = pane.surface
     val session = ui.shapeInspectorSession
+    val editSession = rememberLivingEditSession(session, shape)
     val onDismiss = { ui.editingShape = null }
     LaunchedEffect(pane.selectionLiveTick) {
         val live = surface?.singleSelectedShape() ?: return@LaunchedEffect
         val cur = ui.editingShape ?: return@LaunchedEffect
-        if (live != cur && (live.id == null || live.id == cur.id)) ui.editingShape = live
+        if (live != cur && (live.id == null || live.id == cur.id)) {
+            ui.editingShape = live
+            editSession.syncExternal(live)
+        }
     }
     val keyboard = remember(session) {
         LivingKeyboardController { _, next -> next.filter { it.isDigit() || it == '.' }.take(7) }
@@ -106,10 +105,19 @@ fun ShapeEditorHost(
                 ShapeInspectorPanel(
                     shape = shape,
                     session = session,
+                    canRevert = editSession.dirty,
                     dragModifier = dragModifier,
                     onApply = { updated ->
-                        surface?.replaceShapeElement(shape, updated)
-                        ui.editingShape = updated
+                        editSession.apply(updated) { next, recordUndo ->
+                            surface?.replaceShapeElement(shape, next, recordUndo = recordUndo)
+                            ui.editingShape = next
+                        }
+                    },
+                    onRevert = {
+                        editSession.revert { base ->
+                            surface?.replaceShapeElement(shape, base, recordUndo = false)
+                            ui.editingShape = base
+                        }
                     },
                     onDismiss = onDismiss,
                 )
@@ -128,8 +136,10 @@ fun ShapeEditorHost(
 private fun ShapeInspectorPanel(
     shape: ParametricShapeElement,
     session: Int,
+    canRevert: Boolean,
     dragModifier: Modifier,
     onApply: (ParametricShapeElement) -> Unit,
+    onRevert: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val keyboard = LocalLivingKeyboard.current
@@ -137,15 +147,23 @@ private fun ShapeInspectorPanel(
     var selectedIndex by remember(session) { mutableIntStateOf(0) }
     var editVersion by remember(session) { mutableIntStateOf(0) }
     val safeIndex = selectedIndex.coerceIn(0, (shape.vertices.size - 1).coerceAtLeast(0))
+    val prettyKind = shape.shape.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
 
     Column(
         modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ShapeInspectorHeader(
-            shapeKind = shape.shape,
-            onDismiss = onDismiss,
-            modifier = dragModifier,
+        LivingInspectorHeader(
+            title = prettyKind,
+            icon = Icons.Outlined.Pentagon,
+            dragModifier = dragModifier,
+            canRevert = canRevert,
+            onRevert = {
+                editVersion++
+                keyboard?.close()
+                onRevert()
+            },
+            onDone = onDismiss,
         )
         ShapeTabRow(selected = tab, onSelect = {
             tab = it
@@ -195,47 +213,6 @@ private fun ShapeInspectorPanel(
                     )
                 }
             }
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Button(onClick = onDismiss) { Text("Done") }
-        }
-    }
-}
-
-@Composable
-private fun ShapeInspectorHeader(
-    shapeKind: String,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val prettyKind = shapeKind.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            modifier = modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                Icons.Filled.DragIndicator,
-                contentDescription = "Drag to move",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp),
-            )
-            Icon(
-                Icons.Outlined.Pentagon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(prettyKind, style = MaterialTheme.typography.titleSmall)
-        }
-        IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Outlined.Close, contentDescription = "Close", modifier = Modifier.size(16.dp))
         }
     }
 }

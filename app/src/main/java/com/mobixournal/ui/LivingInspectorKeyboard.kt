@@ -57,9 +57,10 @@ import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 
 /** Which compact in-app keyboard profile an anchored inspector field asks for. */
-enum class LivingKeyboardKind {
-    NUMERIC,
-    FORMULA,
+enum class LivingKeyboardKind(val tabLabel: String) {
+    NUMERIC("123"),
+    FORMULA("f(x)"),
+    UNITS("Ω"),
 }
 
 /**
@@ -115,6 +116,10 @@ internal class LivingKeyboardController(
 
     fun moveCaret(step: Int) {
         field = moveCircuitCaret(field, step)
+    }
+
+    fun switchKind(next: LivingKeyboardKind) {
+        kind = next
     }
 
     fun close() {
@@ -359,8 +364,9 @@ internal fun LivingInspectorKeyboardBar(
 ) {
     DialogPresence(controller.isOpen) {
         val maxWidth = when (controller.kind) {
-            LivingKeyboardKind.NUMERIC -> 300.dp
+            LivingKeyboardKind.NUMERIC -> 320.dp
             LivingKeyboardKind.FORMULA -> 460.dp
+            LivingKeyboardKind.UNITS -> 420.dp
         }
         FloatingSurface(
             modifier = modifier
@@ -378,16 +384,15 @@ internal fun LivingInspectorKeyboardBar(
                 modifier = Modifier.padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                KeyboardModeTabs(active = controller.kind, onSelect = controller::switchKind)
                 KeyboardActiveViewer(
                     label = controller.activeLabel,
                     text = valueWithCaret(controller.field.text, controller.field.selection.min),
                 )
                 when (controller.kind) {
-                    LivingKeyboardKind.NUMERIC -> NumericKeyGrid(
-                        allowNegative = controller.allowNegative,
-                        onKey = controller::applyKey,
-                    )
-                    LivingKeyboardKind.FORMULA -> FormulaKeyGrid(onKey = controller::applyKey)
+                    LivingKeyboardKind.NUMERIC -> NumericKeyGrid(controller.allowNegative, controller::applyKey)
+                    LivingKeyboardKind.FORMULA -> FormulaKeyGrid(controller::applyKey)
+                    LivingKeyboardKind.UNITS -> UnitsKeyGrid(controller::applyKey)
                 }
                 KeyboardActionRow(
                     onLeft = { controller.moveCaret(-1) },
@@ -395,6 +400,41 @@ internal fun LivingInspectorKeyboardBar(
                     onDone = controller::close,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun KeyboardModeTabs(active: LivingKeyboardKind, onSelect: (LivingKeyboardKind) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        for (mode in LivingKeyboardKind.entries) {
+            InspectorChip(
+                label = mode.tabLabel,
+                selected = mode == active,
+                onClick = { onSelect(mode) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun UnitsKeyGrid(onKey: (CircuitKey) -> Unit) {
+    var letters by remember { mutableStateOf(false) }
+    var lowercase by remember { mutableStateOf(false) }
+    val unitRows: List<List<CircuitKey?>> = if (letters) {
+        circuitKeyRows(CircuitKeyboardPage.LETTERS, lowercase)
+    } else {
+        CIRCUIT_SYMBOL_ROWS + listOf(
+            listOf("0", "1", "2", "3", "4", "5").map { CircuitKey.Ch(it) },
+            listOf("6", "7", "8", "9", ".", "-").map { CircuitKey.Ch(it) } + listOf(CircuitKey.Backspace),
+        )
+    }
+    KeyRows(rows = unitRows, onKey = onKey)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        InspectorChip(label = if (letters) "Units & 123" else "ABC", selected = letters, onClick = { letters = !letters }, modifier = Modifier.weight(1f))
+        if (letters) {
+            InspectorChip(label = if (lowercase) "ABC" else "abc", selected = lowercase, onClick = { lowercase = !lowercase }, modifier = Modifier.weight(1f))
         }
     }
 }

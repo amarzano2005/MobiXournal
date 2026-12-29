@@ -229,8 +229,8 @@ internal fun DrawingSurfaceView.pageIndexHolding(element: Element): Int? {
  * Replace [old] plot element with [new] in place: records history for undo,
  * keeps the same layer, z-order, and id, and repaints.
  */
-fun DrawingSurfaceView.replacePlotElement(old: PlotElement, new: PlotElement) {
-    val before = doc
+fun DrawingSurfaceView.replacePlotElement(old: PlotElement, new: PlotElement, recordUndo: Boolean = true) {
+    val before = if (recordUndo) doc else null
     val index = pageIndexHolding(old) ?: selection?.pageIndex ?: return
     val replaced = windowEditPage(index) { page ->
         ElementEdits.replaceElementOn(page, old, new)
@@ -238,8 +238,10 @@ fun DrawingSurfaceView.replacePlotElement(old: PlotElement, new: PlotElement) {
             ?: page
     }
     if (replaced == null) return
-    history.record(before)
-    notifyHistory()
+    if (before != null) {
+        history.record(before)
+        notifyHistory()
+    }
     relayout()
     render()
 }
@@ -310,12 +312,14 @@ fun DrawingSurfaceView.replaceTableElement(
  * z-order and id, and repaints. The formula dialog edits the block's own source, so the drawing
  * follows from the new element without a stale cache.
  */
-fun DrawingSurfaceView.replaceMathBlock(old: MathBlockElement, new: MathBlockElement) {
-    val before = doc
+fun DrawingSurfaceView.replaceMathBlock(old: MathBlockElement, new: MathBlockElement, recordUndo: Boolean = true) {
+    val before = if (recordUndo) doc else null
     val index = pageIndexHolding(old) ?: selection?.pageIndex ?: return
     windowEditPage(index) { page -> ElementEdits.replaceElementOn(page, old, new) ?: page } ?: return
-    history.record(before)
-    notifyHistory()
+    if (before != null) {
+        history.record(before)
+        notifyHistory()
+    }
     relayout()
     render()
 }
@@ -338,12 +342,14 @@ fun DrawingSurfaceView.singleSelectedShape(): ParametricShapeElement? {
  * and id, and repaints. The element is found on the page that actually holds it, so an editor that
  * outlived its selection still edits the right figure.
  */
-fun DrawingSurfaceView.replaceShapeElement(old: ParametricShapeElement, new: ParametricShapeElement) {
-    val before = doc
+fun DrawingSurfaceView.replaceShapeElement(old: ParametricShapeElement, new: ParametricShapeElement, recordUndo: Boolean = true) {
+    val before = if (recordUndo) doc else null
     val index = pageIndexHolding(old) ?: selection?.pageIndex ?: return
     windowEditPage(index) { page -> ElementEdits.replaceElementOn(page, old, new) ?: page } ?: return
-    history.record(before)
-    notifyHistory()
+    if (before != null) {
+        history.record(before)
+        notifyHistory()
+    }
     relayout()
     render()
 }
@@ -363,8 +369,8 @@ fun DrawingSurfaceView.singleSelectedCircuit(): CircuitElement? {
  * Replace [old] circuit element with [new] in place: records history for undo,
  * keeps the same layer, z-order, and id, and repaints.
  */
-fun DrawingSurfaceView.replaceCircuitElement(old: CircuitElement, new: CircuitElement) {
-    val before = doc
+fun DrawingSurfaceView.replaceCircuitElement(old: CircuitElement, new: CircuitElement, recordUndo: Boolean = true) {
+    val before = if (recordUndo) doc else null
     val index = pageIndexHolding(old) ?: selection?.pageIndex ?: return
     val replaced = windowEditPage(index) { page ->
         ElementEdits.replaceElementOn(page, old, new)
@@ -372,8 +378,10 @@ fun DrawingSurfaceView.replaceCircuitElement(old: CircuitElement, new: CircuitEl
             ?: page
     }
     if (replaced == null) return
-    history.record(before)
-    notifyHistory()
+    if (before != null) {
+        history.record(before)
+        notifyHistory()
+    }
     reportSelectionRect()
     relayout()
     render()

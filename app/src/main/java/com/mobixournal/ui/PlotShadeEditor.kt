@@ -62,6 +62,13 @@ internal class PlotShadeState(
     /** False only while the switch is on and the pair cannot be read as an area — the confirm gate. */
     val ok: Boolean get() = !on || value != null
 
+    /** Reset shade toggle and bounds back to a plot's baseline state on Revert. */
+    fun reset(shading: PlotShading?, domainFrom: Double, domainTo: Double) {
+        on = shading != null
+        fromText = formatRangeNumber(shading?.from ?: domainFrom)
+        toText = formatRangeNumber(shading?.to ?: domainTo)
+    }
+
     /**
      * Turn the area on or off. Turning it **on** with an unreadable pair takes the plot's own domain, so
      * the control never comes up empty and an edit always has bounds to write.

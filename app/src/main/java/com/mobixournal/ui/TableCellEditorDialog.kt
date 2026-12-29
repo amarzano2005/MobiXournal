@@ -34,15 +34,11 @@ import com.mobixournal.ui.theme.glassControlBorder
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignRight
-import androidx.compose.material.icons.filled.DragIndicator
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FormatAlignCenter
 import androidx.compose.material.icons.outlined.FormatBold
 import androidx.compose.material.icons.outlined.TableChart
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -109,15 +105,22 @@ fun TableEditorHost(
         TableCellEditorState(editing.table, initialFocus = editing.row to editing.col)
     }
     var liveTable by remember(session) { mutableStateOf(editing.table) }
-    var recordedUndo by remember(session) { mutableStateOf(false) }
+    val editSession = rememberLivingEditSession(session, editing.table)
 
     val commitLive: () -> Unit = {
         val updated = state.toTableElement(liveTable)
-        if (updated != liveTable) {
-            pane.surface?.replaceTableElement(liveTable, updated, recordUndo = !recordedUndo)
-            recordedUndo = true
-            liveTable = updated
-            ui.editingTableCell = EditingTableCell(updated, state.currentRow, state.currentCol)
+        editSession.apply(updated) { next, recordUndo ->
+            pane.surface?.replaceTableElement(liveTable, next, recordUndo = recordUndo)
+            liveTable = next
+            ui.editingTableCell = EditingTableCell(next, state.currentRow, state.currentCol)
+        }
+    }
+    val revertLive: () -> Unit = {
+        editSession.revert { base ->
+            pane.surface?.replaceTableElement(liveTable, base, recordUndo = false)
+            liveTable = base
+            state.resetFrom(base)
+            ui.editingTableCell = EditingTableCell(base, state.currentRow, state.currentCol)
         }
     }
 
@@ -134,6 +137,7 @@ fun TableEditorHost(
         val live = pane.surface?.singleSelectedTable() ?: return@LaunchedEffect
         if (live != liveTable && (live.id == null || live.id == liveTable.id)) {
             liveTable = live
+            editSession.syncExternal(live)
             state.colWidths = live.colWidths
             state.rowHeights = live.rowHeights
             ui.editingTableCell = EditingTableCell(live, state.currentRow, state.currentCol)
@@ -162,8 +166,10 @@ fun TableEditorHost(
                 TableInspectorPanel(
                     state = state,
                     session = session,
+                    canRevert = editSession.dirty,
                     dragModifier = dragModifier,
                     onCommitLive = commitLive,
+                    onRevert = revertLive,
                     onDismiss = { ui.editingTableCell = null },
                 )
             }
@@ -175,8 +181,10 @@ fun TableEditorHost(
 private fun TableInspectorPanel(
     state: TableCellEditorState,
     session: Int,
+    canRevert: Boolean,
     dragModifier: Modifier,
     onCommitLive: () -> Unit,
+    onRevert: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var tab by remember(session) { mutableStateOf(TableInspectorTab.CELLS) }
@@ -184,11 +192,14 @@ private fun TableInspectorPanel(
         modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TableInspectorHeader(
-            rows = state.rowHeights.size,
-            cols = state.colWidths.size,
+        LivingInspectorHeader(
+            title = "Table",
+            meta = "${state.rowHeights.size}×${state.colWidths.size}",
+            icon = Icons.Outlined.TableChart,
             dragModifier = dragModifier,
-            onDismiss = onDismiss,
+            canRevert = canRevert,
+            onRevert = onRevert,
+            onDone = onDismiss,
         )
         InspectorTabBar(
             labels = TableInspectorTab.entries.map { it.label },
@@ -209,52 +220,6 @@ private fun TableInspectorPanel(
                 TableInspectorTab.CELLS -> TableCellsTab(state = state, onCommitLive = onCommitLive)
                 TableInspectorTab.LAYOUT_STYLE -> TableLayoutStyleTab(state = state, onCommitLive = onCommitLive)
             }
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Button(onClick = onDismiss) { Text("Done") }
-        }
-    }
-}
-
-@Composable
-private fun TableInspectorHeader(
-    rows: Int,
-    cols: Int,
-    dragModifier: Modifier,
-    onDismiss: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            modifier = dragModifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                Icons.Filled.DragIndicator,
-                contentDescription = "Drag to move",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp),
-            )
-            Icon(
-                Icons.Outlined.TableChart,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
-            Text("Table", style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = "${rows}×${cols}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Outlined.Close, contentDescription = "Close", modifier = Modifier.size(16.dp))
         }
     }
 }

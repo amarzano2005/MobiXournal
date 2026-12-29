@@ -1367,7 +1367,7 @@ fun EditorPaneView(
                     imeBottomPx = imeBottomPx,
                 )
             }
-            DialogPresence(ui.editingPlot != null && ui.livingEditorPaneIndex == index) {
+            DialogPresence(ui.editingPlot != null && ui.plotPlacement == null && ui.livingEditorPaneIndex == index) {
                 PlotInspectorAnchor(state, ui, canvasSizePx, Modifier.fillMaxSize(), insetPadding)
             }
             DialogPresence(ui.editingTableCell != null && ui.livingEditorPaneIndex == index) {

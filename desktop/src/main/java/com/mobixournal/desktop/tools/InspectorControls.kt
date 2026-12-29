@@ -54,7 +54,7 @@ internal val INSPECTOR_WIDTH = 276.dp
 /** Compact `28 dp` header height aligned pixel-for-pixel with `TabStrip` and Left Sidebar header. */
 internal val LANE_HEADER_HEIGHT = 28.dp
 
-/** Create-mode-only footer height (`38 dp`; absent in live Edit mode). */
+/** Unified bottom footer height (`38 dp`) for both Create and Edit modes. */
 internal val LANE_FOOTER_HEIGHT = 38.dp
 
 /** Quiet borderless tonal input well height (`26 dp`). */
@@ -109,7 +109,7 @@ internal fun LaneHeader(
     }
 }
 
-/** Create-mode-only borderless footer (`Cancel` + `Place`). Omitted in live Edit mode. */
+/** Borderless `38 dp` inspector footer (`Cancel`/`Place` in Create, `Revert`/`Done` in Edit). */
 @Composable
 internal fun LaneFooter(content: @Composable RowScope.() -> Unit) {
     Row(

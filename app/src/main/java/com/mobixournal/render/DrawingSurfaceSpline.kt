@@ -237,15 +237,20 @@ internal fun DrawingSurfaceView.cancelSplineDraft() {
     render()
 }
 
-private fun DrawingSurfaceView.replaceSplineElement(
+internal fun DrawingSurfaceView.replaceSplineElement(
     current: SplineElement,
     updated: SplineElement,
+    recordUndo: Boolean = true,
 ): SplineElement? {
     val prev = doc
     val newDoc = ElementEdits.replaceElement(prev, current, updated) ?: return null
-    session.open(prev)
-    doc = newDoc
-    finishGesture()
+    if (recordUndo) {
+        session.open(prev)
+        doc = newDoc
+        finishGesture()
+    } else {
+        doc = newDoc
+    }
     relayout()
     reportSelectionRect()
     render()

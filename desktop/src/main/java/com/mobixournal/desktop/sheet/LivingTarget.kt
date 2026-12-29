@@ -113,6 +113,7 @@ fun replaceLiving(
     tab: DesktopTab,
     target: LivingTargetRef,
     element: Element,
+    recordUndo: Boolean = true,
     onEdited: (Int) -> Unit = {},
 ): Boolean {
     if (target.documentKey != tab.key) return false
@@ -120,10 +121,10 @@ fun replaceLiving(
     val current = page.layers.getOrNull(target.ref.layerIndex)
         ?.elements?.getOrNull(target.ref.elementIndex) ?: return false
     if (current == element) return false
-    val before = tab.document.snapshot()
+    val before = if (recordUndo) tab.document.snapshot() else null
     val edited = withElement(page, target.ref, element) ?: return false
     if (tab.document.editPage(target.page) { edited } == null) return false
-    tab.record(before)
+    if (before != null) tab.record(before)
     onEdited(target.page)
     return true
 }

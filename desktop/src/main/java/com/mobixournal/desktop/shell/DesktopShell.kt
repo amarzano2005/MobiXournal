@@ -101,82 +101,31 @@ import com.mobixournal.render.LivingSlot
 import com.mobixournal.render.ShapeKind
 import java.io.File
 
-/**
- * The window's content, and everything it needs to be driven — **without a window**.
- *
- * This is the piece that used to live inside `DesktopApp`, tangled with `FrameWindowScope`, a
- * `FileDialog` and a focus requester, which is why the whole shell could only be checked by opening it
- * on a desktop. Here it is an ordinary state class plus a composable, so a headless render can paint the
- * real header, the real sidebar and the real status bar and a test can press the real keys.
- *
- * One state, read by the chrome, is also the rule that keeps a readout from disagreeing with itself:
- * the active document is [DesktopTabs.active], never a second copy of it, so opening, closing and
- * switching cannot drift apart.
- */
+/** The window's state class, decoupled from FrameWindowScope for headless rendering and JVM tests. */
 class DesktopShellState(
-    /** The window's settings file: the tool placement today, the Interface section once it has a window. */
     internal val settings: DesktopSettings = DesktopSettings(),
-    /**
-     * The crash snapshots dirty tabs are written to, or null for a shell that must not touch the disk
-     * (a render or command test). The window passes [DesktopRecovery] and nothing else does.
-     */
     val recovery: DesktopRecovery? = null,
 ) {
-
-    /** The open documents and which one is active. */
     val tabs = DesktopTabs()
-
-    /**
-     * The close the window is asking about, or null while nothing is being asked ([CloseRequest]).
-     *
-     * It lives on the shell, not on the tab, because the answers — Save, Discard, Cancel — are the
-     * window's decisions: a tab cannot close itself without them.
-     */
+    /** Pending close confirmation ([CloseRequest]), or null when idle. */
     var closeRequest: CloseRequest? by mutableStateOf(null)
         internal set
-
-    /** Set once every dirty tab has been answered: the window's X may go on and close it. */
     var exitAllowed: Boolean by mutableStateOf(false)
         internal set
-
-    /**
-     * Bumped by every committed edit, so the shell can write a crash snapshot after a **quiet** burst
-     * rather than per stroke ([flushRecovery]). Not the dirty state itself: that is the tab's save point.
-     */
+    /** Bumped on every committed edit to schedule crash-snapshot writes ([flushRecovery]). */
     var editRevision: Int by mutableStateOf(0)
         internal set
-
-    /**
-     * Bumped **after** a burst of edits goes quiet ([ThumbnailRefresh]), and the only key the sidebar
-     * re-renders a page's thumbnail on — separate from [editRevision] because a thumbnail is expensive in a
-     * way a stroke is not (`DesktopQuiet.kt` owns the reasoning and the two quiet periods).
-     */
+    /** Bumped after edits settle ([ThumbnailRefresh]); drives sidebar thumbnail refreshes. */
     var thumbnailRevision: Int by mutableStateOf(0)
         internal set
-
-    /** The last failed open, or null — cleared on the next successful one or by [dismissFailure]. */
     var failure by mutableStateOf<OpenFailure?>(null)
     var onInsertImagePicker: (() -> Unit)? = null
-
-    /**
-     * Whether the menu's **Export As** card is up — one question with three answers, raised over the sheet
-     * by `ExportAsHost` and put away by its `Cancel` or by the command it runs.
-     */
+    /** Whether the Export As modal card is open. */
     var exportAsOpen by mutableStateOf(false)
         internal set
-
-    /** The portable export's picker, handed in by the shell: the card is hosted below the bands. */
     var onPortableCopyPicker: (() -> Unit)? = null
-
-    /** Raise the card (the menu's **Export As** chip, which is the only door to it). */
-    fun openExportAs() {
-        exportAsOpen = true
-    }
-
-    /** Put it away, whether an answer ran or the reader changed their mind. */
-    fun closeExportAs() {
-        exportAsOpen = false
-    }
+    fun openExportAs() { exportAsOpen = true }
+    fun closeExportAs() { exportAsOpen = false }
     var isDragHovering: Boolean by mutableStateOf(false)
 
     /** The PDF import being asked about, or null — the file, its pages and the answer in play. */
@@ -212,12 +161,12 @@ class DesktopShellState(
      */
     val clipboard = DesktopClipboard()
 
-    /**
-     * The living element whose editor is open, or null — the pencil on the selection bar and a
-     * double-click on the element both set it. The panel reads the element itself through the tab, so
-     * this is a handle to **what** is being edited, not a copy of it.
-     */
+    /** The living element whose editor is open, or null — set by Edit or double-click. */
     var editingLiving by mutableStateOf<LivingTargetRef?>(null)
+        private set
+    private var livingSession: com.mobixournal.render.LivingEditSession<Element>? = null
+    /** True while the active living editor has diverged from its opening baseline. */
+    var editingLivingDirty by mutableStateOf(false)
         private set
 
     /** The Text tool's box: the draft in `DesktopTextBox.kt`, drawn in place by the canvas. */
@@ -251,7 +200,9 @@ class DesktopShellState(
             val element = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
             if (element is com.mobixournal.format.model.TextElement) {
                 textBox.openExisting(tab, element, page.width, page.height)
-            } else {
+            } else if (element != null) {
+                livingSession = com.mobixournal.render.LivingEditSession(element)
+                editingLivingDirty = false
                 editingLiving = LivingTargetRef(tab.key, tab.page, ref)
             }
             return
@@ -265,16 +216,26 @@ class DesktopShellState(
         ) { index -> edited(tab, index) }
     }
 
-    /** Close the living element's editor. */
+    /** Close the living element's editor and release its undo session. */
     fun closeLivingEditor() {
-        editingLiving = null
+        editingLiving = null; livingSession = null; editingLivingDirty = false
     }
-
-    /** Write a field's answer into the element the lane is editing — one edit, one undo step. */
+    /** Write a field's answer into the edited element, coalescing into one undo step per session. */
     fun commitLiving(element: Element) {
-        val target = editingLiving ?: return
-        val tab = tabs.active ?: return
-        replaceLiving(tab, target, element) { index -> edited(tab, index) }
+        val target = editingLiving ?: return; val tab = tabs.active ?: return
+        val session = livingSession
+        val record = session?.let { !it.hasRecordedUndo } ?: true
+        if (replaceLiving(tab, target, element, recordUndo = record) { edited(tab, it) }) {
+            session?.apply(element)
+            editingLivingDirty = session?.dirty == true
+        }
+    }
+    /** Restore the edited living element back to the baseline captured when the session opened. */
+    fun revertLivingEditor() {
+        val target = editingLiving ?: return; val tab = tabs.active ?: return
+        val step = livingSession?.revert() ?: return
+        if (step.changed) replaceLiving(tab, target, step.element, recordUndo = false) { edited(tab, it) }
+        editingLivingDirty = false
     }
 
     /** The same quiet period every edit starts: the page's picture is stale and the snapshot waits. */

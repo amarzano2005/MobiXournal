@@ -456,4 +456,49 @@ class DesktopInspectorLaneTest {
         tab.document.page(tab.page).layers.flatMap { it.elements }
 
     private fun textBox(tab: DesktopTab): TextElement = elements(tab).filterIsInstance<TextElement>().single()
+
+    @Test
+    fun `living edit session coalesces multiple commits into one undo step and reverts cleanly`() {
+        val state = shell()
+        try {
+            val tab = state.tabs.active!!
+            state.selectTool(DesktopTool.PLOT)
+            state.placeOrAsk(tab, LivingSlot.PLOT, Bounds(100.0, 120.0, 340.0, 264.0))
+            state.confirmPlacement()
+            val baseline = elements(tab).filterIsInstance<PlotElement>().single()
+
+            state.runSelection(SelectionAction.EDIT)
+            assertTrue("fresh session starts clean", !state.editingLivingDirty)
+
+            // Drain any placement undo step so we measure exactly what this edit session records.
+            val undoCountBefore = run {
+                var count = 0
+                while (tab.canUndo) { tab.undo(); count++ }
+                repeat(count) { tab.redo() }
+                count
+            }
+            assertTrue("placement recorded an undo step", undoCountBefore >= 1)
+
+            state.commitLiving(baseline.copy(xMin = -5.0))
+            state.commitLiving(baseline.copy(xMin = -3.0))
+            state.commitLiving(baseline.copy(xMin = -2.0))
+            assertTrue("session is dirty after commits", state.editingLivingDirty)
+
+            // Revert restores baseline without adding an extra undo snapshot.
+            state.revertLivingEditor()
+            assertEquals("revert restores baseline element", baseline, elements(tab).filterIsInstance<PlotElement>().single())
+            assertTrue("session is clean after revert", !state.editingLivingDirty)
+
+            // Re-edit stays coalesced into the single session undo step.
+            state.commitLiving(baseline.copy(xMin = -8.0))
+            assertTrue("session is dirty after re-edit", state.editingLivingDirty)
+            assertEquals(-8.0, elements(tab).filterIsInstance<PlotElement>().single().xMin, 0.001)
+
+            // One single undo returns directly to the baseline element.
+            tab.undo()
+            assertEquals("single undo reverts entire edit session", baseline, elements(tab).filterIsInstance<PlotElement>().single())
+        } finally {
+            state.tabs.closeAll()
+        }
+    }
 }

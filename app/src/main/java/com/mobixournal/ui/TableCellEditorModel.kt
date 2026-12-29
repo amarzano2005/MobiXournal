@@ -251,6 +251,18 @@ internal class TableCellEditorState(initial: TableElement, initialFocus: Pair<In
             borderColor = borderColor,
         )
 
+    fun resetFrom(table: TableElement) {
+        cells = editorCellsOf(table)
+        rowHeights = table.rowHeights
+        colWidths = table.colWidths
+        headerRow = table.headerRow
+        _borderWidth = table.borderWidth
+        _borderColor = table.borderColor
+        currentRow = currentRow.coerceIn(0, (table.rowHeights.size - 1).coerceAtLeast(0))
+        currentCol = currentCol.coerceIn(0, (table.colWidths.size - 1).coerceAtLeast(0))
+        focusedCell = currentRow to currentCol
+    }
+
     fun addRow(afterRow: Int? = null) {
         val (newCells, newHeights) = rowAdded(cells, rowHeights, afterRow)
         cells = newCells

@@ -68,7 +68,7 @@ import com.mobixournal.render.TableElementFactory
  * Calm gridless right-hand inspector lane for living elements and pending placements.
  *
  * Opens only while placing or editing an element (`TextElement` edits inline via toolbar).
- * Live Edit mode has **no footer** — changes apply immediately and `×`/`Esc` closes the lane.
+ * Both Create (`Cancel`/`Place`) and Edit (`Revert`/`Done`) modes carry a fixed `38 dp` footer.
  */
 @Composable
 internal fun InspectorLane(
@@ -138,6 +138,19 @@ internal fun InspectorLane(
                     variant = DesktopButtonVariant.Primary,
                     enabled = shownPending.ready,
                     onClick = { state.confirmPlacement() },
+                )
+            }
+        } else {
+            LaneFooter {
+                InspectorTonalButton(
+                    "Revert",
+                    enabled = state.editingLivingDirty,
+                    onClick = { state.revertLivingEditor() },
+                )
+                DesktopButton(
+                    "Done",
+                    variant = DesktopButtonVariant.Primary,
+                    onClick = { state.closeLivingEditor() },
                 )
             }
         }

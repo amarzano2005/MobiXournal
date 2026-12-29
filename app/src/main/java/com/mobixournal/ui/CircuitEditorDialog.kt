@@ -14,58 +14,45 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.RotateRight
-import androidx.compose.material.icons.filled.DragIndicator
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Straighten
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.mobixournal.design.ColorSlotSpec
 import com.mobixournal.ui.theme.GlassFilterChip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.DesignTokens
 import com.mobixournal.format.model.CircuitElement
 import com.mobixournal.format.model.CircuitLabelSide
 import com.mobixournal.render.replaceCircuitElement
 import com.mobixournal.render.singleSelectedCircuit
-import com.mobixournal.ui.theme.DialogPresence
-import com.mobixournal.ui.theme.FloatingSurface
-import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
-import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberClosingArgument
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -92,131 +79,145 @@ fun CircuitInspectorAnchor(
     val circuit = rememberClosingArgument(ui.editingCircuit) ?: return
     val surface = pane.surface
     val session = ui.circuitInspectorSession
+    val editSession = rememberLivingEditSession(session, circuit)
 
-    var field by remember(session) {
-        mutableStateOf(TextFieldValue(circuit.value ?: "", TextRange((circuit.value ?: "").length)))
-    }
+    var valueText by remember(session) { mutableStateOf(circuit.value.orEmpty()) }
     var rotation by remember(session) { mutableDoubleStateOf(circuit.rotation) }
     var labelSide by remember(session) { mutableStateOf(circuit.labelSide) }
-    var keyboardOpen by remember(session) { mutableStateOf(false) }
-    var keyboardHeight by remember { mutableStateOf(0) }
+    var strokeColor by remember(session) { mutableIntStateOf(circuit.strokeColor) }
+    var strokeWidth by remember(session) { mutableDoubleStateOf(circuit.strokeWidth) }
+    val keyboard = remember(session) { LivingKeyboardController() }
+    var keyboardHeight by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(pane.selectionLiveTick) {
         val live = surface?.singleSelectedCircuit() ?: return@LaunchedEffect
         val cur = ui.editingCircuit ?: return@LaunchedEffect
-        if (live != cur && (live.id == null || live.id == cur.id)) { ui.editingCircuit = live; rotation = live.rotation }
+        if (live != cur && (live.id == null || live.id == cur.id)) {
+            ui.editingCircuit = live
+            rotation = live.rotation
+            editSession.syncExternal(live)
+        }
     }
 
-    /** The element as the inspector currently reads it — what every control below applies. */
-    fun edited() = circuit.copy(
-        value = field.text.ifBlank { null },
-        labelSide = labelSide,
-        rotation = rotation,
-    )
+    fun edited(
+        value: String = valueText,
+        side: CircuitLabelSide = labelSide,
+        rot: Double = rotation,
+        color: Int = strokeColor,
+        width: Double = strokeWidth,
+    ) = circuit.copy(value = value.ifBlank { null }, labelSide = side, rotation = rot, strokeColor = color, strokeWidth = width)
 
-    /** Push the inspector's state to the page. A label's side is a placement, so it applies live. */
-    fun apply(updated: CircuitElement = edited()) {
-        surface?.replaceCircuitElement(circuit, updated)
-        ui.editingCircuit = updated
+    fun apply(updated: CircuitElement) = editSession.apply(updated) { next, recordUndo ->
+        surface?.replaceCircuitElement(circuit, next, recordUndo = recordUndo); ui.editingCircuit = next
+    }
+
+    fun revert() = editSession.revert { base ->
+        surface?.replaceCircuitElement(circuit, base, recordUndo = false); ui.editingCircuit = base
+        valueText = base.value.orEmpty(); rotation = base.rotation; labelSide = base.labelSide
+        strokeColor = base.strokeColor; strokeWidth = base.strokeWidth; keyboard.close()
+    }
+
+    fun openValueKeyboard() = keyboard.open("circuit_value", LivingKeyboardKind.UNITS, valueText, label = "Value / Label") { next ->
+        valueText = next; apply(edited(value = next))
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        LivingInspectorAnchor(
-            sessionKey = session,
-            anchorRect = pane.selectionRect,
-            canvasSizePx = canvasSizePx,
-            safeInsets = safeInsets,
-            minWidth = 240.dp,
-            maxWidth = 290.dp,
-            keyboardHeightPx = if (keyboardOpen) keyboardHeight else 0,
-        ) { dragModifier ->
-            CircuitInspectorContent(
-                circuit = circuit,
-                field = field,
-                keyboardOpen = keyboardOpen,
-                onOpenKeyboard = { keyboardOpen = true },
-                labelSide = labelSide,
-                onLabelSideChange = { side ->
-                    labelSide = side
-                    apply()
-                },
-                rotation = rotation,
-                onRotate = { rotation = (rotation + 90.0) % 360.0; apply() },
-                onStraighten = {
-                    val straight = (round(rotation / 90.0) * 90.0) % 360.0
-                    rotation = if (straight < 0.0) straight + 360.0 else straight
-                    apply()
-                },
-                onDismiss = onDismiss,
-                onSave = { apply(); onDismiss() },
-                dragModifier = dragModifier,
-            )
+        CompositionLocalProvider(LocalLivingKeyboard provides keyboard) {
+            LivingInspectorAnchor(
+                sessionKey = session, anchorRect = pane.selectionRect, canvasSizePx = canvasSizePx,
+                safeInsets = safeInsets, minWidth = 256.dp, maxWidth = 300.dp,
+                keyboardHeightPx = if (keyboard.isOpen) keyboardHeight else 0,
+            ) { dragModifier ->
+                CircuitInspectorContent(
+                    symbol = circuit.symbol, valueText = valueText,
+                    caretAt = if (keyboard.activeFieldId == "circuit_value") keyboard.field.selection.min else null,
+                    canRevert = editSession.dirty, onOpenKeyboard = ::openValueKeyboard,
+                    labelSide = labelSide, onLabelSideChange = { side -> labelSide = side; apply(edited(side = side)) },
+                    rotation = rotation,
+                    onRotate = { val r = (rotation + 90.0) % 360.0; rotation = r; apply(edited(rot = r)) },
+                    onStraighten = {
+                        val s = (round(rotation / 90.0) * 90.0) % 360.0
+                        val r = if (s < 0.0) s + 360.0 else s
+                        rotation = r; apply(edited(rot = r))
+                    },
+                    strokeColor = strokeColor, onStrokeColor = { c -> strokeColor = c; apply(edited(color = c)) },
+                    strokeWidth = strokeWidth, onStrokeWidth = { w -> strokeWidth = w; apply(edited(width = w)) },
+                    onRevert = ::revert, onDismiss = onDismiss, dragModifier = dragModifier,
+                )
+            }
         }
-        DialogPresence(keyboardOpen) {
-            CircuitValueKeyboard(
-                field = field,
-                onFieldChange = { field = it },
-                onDone = { keyboardOpen = false },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .onSizeChanged { keyboardHeight = it.height }
-                    .widthIn(max = KEYBOARD_MAX_WIDTH)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(8.dp)
-                    .liquidGlassSpringAnimation(
-                        expanded = !LocalFloatingSurfaceClosing.current,
-                        origin = TransformOrigin(0.5f, 1f),
-                        role = DesignTokens.GlassMotion.SurfaceRole.SHEET,
-                    ),
-            )
-        }
+        LivingInspectorKeyboardBar(controller = keyboard, modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { keyboardHeight = it.height })
     }
 }
 
 @Composable
 private fun CircuitInspectorContent(
-    circuit: CircuitElement,
-    field: TextFieldValue,
-    keyboardOpen: Boolean,
+    symbol: String,
+    valueText: String,
+    caretAt: Int?,
+    canRevert: Boolean,
     onOpenKeyboard: () -> Unit,
     labelSide: CircuitLabelSide,
     onLabelSideChange: (CircuitLabelSide) -> Unit,
     rotation: Double,
     onRotate: () -> Unit,
     onStraighten: () -> Unit,
+    strokeColor: Int,
+    onStrokeColor: (Int) -> Unit,
+    strokeWidth: Double,
+    onStrokeWidth: (Double) -> Unit,
+    onRevert: () -> Unit,
     onDismiss: () -> Unit,
-    onSave: () -> Unit,
     dragModifier: Modifier,
 ) {
+    val prettySymbol = symbol.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
     Column(
         modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        CircuitInspectorHeader(
-            symbol = circuit.symbol,
-            onDismiss = onDismiss,
+        LivingInspectorHeader(
+            title = prettySymbol,
             dragModifier = dragModifier,
+            canRevert = canRevert,
+            onRevert = onRevert,
+            onDone = onDismiss,
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        CircuitValueDisplay(
-            value = field.text,
-            caretAt = if (keyboardOpen) field.selection.min else null,
-            onClick = onOpenKeyboard,
+        CircuitValueDisplay(value = valueText, caretAt = caretAt, onClick = onOpenKeyboard)
+        CircuitLabelPlacementControl(labelSide = labelSide, onSelect = onLabelSideChange)
+        CircuitRotationControl(rotation = rotation, onRotate = onRotate, onStraighten = onStraighten)
+        CircuitStrokeControl(strokeColor, onStrokeColor, strokeWidth, onStrokeWidth)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CircuitStrokeControl(
+    strokeColor: Int,
+    onStrokeColor: (Int) -> Unit,
+    strokeWidth: Double,
+    onStrokeWidth: (Double) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        InspectorColorSlot(
+            label = "Stroke",
+            current = strokeColor,
+            spec = ColorSlotSpec.PEN_INK,
+            onPick = onStrokeColor,
         )
-        CircuitLabelPlacementControl(
-            labelSide = labelSide,
-            onSelect = onLabelSideChange,
-        )
-        CircuitRotationControl(
-            rotation = rotation,
-            onRotate = onRotate,
-            onStraighten = onStraighten,
-        )
-        CircuitInspectorActions(
-            onDismiss = onDismiss,
-            onSave = onSave,
-        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            for (pt in listOf(0.5, 1.0, 1.5, 2.0, 3.0)) {
+                GlassFilterChip(
+                    selected = kotlin.math.abs(strokeWidth - pt) < 0.05,
+                    onClick = { onStrokeWidth(pt) },
+                    label = { Text("${if (pt % 1.0 == 0.0) pt.toInt() else pt} pt", style = MaterialTheme.typography.labelSmall) },
+                )
+            }
+        }
     }
 }
 
@@ -281,12 +282,6 @@ private fun CircuitValueDisplay(
 /** The placeholder the value line shows while it is empty. */
 private const val PLACEHOLDER = "e.g. 10 kΩ, Vcc, R1"
 
-/**
- * How wide the circuit keyboard may get, whatever the screen: past this the keys stop being keys and
- * become a grid of tiles — a 7-column letter row on a 1280 dp canvas would give each key 170 dp.
- */
-private val KEYBOARD_MAX_WIDTH = 480.dp
-
 /** The caret a value is edited with — a thin bar between the characters it sits between. */
 internal const val VALUE_CARET = "|"
 
@@ -298,46 +293,6 @@ internal fun valueWithCaret(value: String, caretAt: Int?): String {
     if (caretAt == null) return value
     val at = caretAt.coerceIn(0, value.length)
     return value.substring(0, at) + VALUE_CARET + value.substring(at)
-}
-
-@Composable
-private fun CircuitInspectorHeader(
-    symbol: String,
-    onDismiss: () -> Unit,
-    dragModifier: Modifier,
-) {
-    val prettySymbol = symbol.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .weight(1f)
-                .then(dragModifier),
-        ) {
-            Icon(
-                imageVector = Icons.Default.DragIndicator,
-                contentDescription = "Drag",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = prettySymbol,
-                style = MaterialTheme.typography.titleSmall,
-            )
-        }
-        IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-            Icon(
-                Icons.Outlined.Close,
-                contentDescription = "Close",
-                modifier = Modifier.size(16.dp),
-            )
-        }
-    }
 }
 
 /**
@@ -415,26 +370,6 @@ private fun CircuitRotationControl(
                     modifier = Modifier.size(18.dp),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun CircuitInspectorActions(
-    onDismiss: () -> Unit,
-    onSave: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextButton(onClick = onDismiss) {
-            Text("Cancel")
-        }
-        Spacer(Modifier.width(6.dp))
-        Button(onClick = onSave) {
-            Text("Save")
         }
     }
 }

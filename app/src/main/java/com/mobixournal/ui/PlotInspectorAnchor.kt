@@ -18,15 +18,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
-import androidx.compose.material.icons.filled.DragIndicator
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -117,6 +110,25 @@ internal class PlotInspectorState(
 
     val canApply: Boolean
         get() = rangeOk && shade.ok && activeCurves.any { it.isDrawable() }
+
+    fun resetFrom(plot: PlotElement) {
+        val isParametric = plot.curves.any { it.kind == PlotKind.PARAMETRIC }
+        val initialParam = plot.curves.firstOrNull { it.kind == PlotKind.PARAMETRIC }
+        modeTab = if (isParametric) 1 else 0
+        curves.clear()
+        curves.addAll(createInitialCurveList(isParametric, plot.curves.map { c ->
+            PlotCurve(c.source, c.color, c.lineStyle, "f", c.kind, c.sourceY)
+        }))
+        paramX = initialParam?.source ?: "cos(x)"
+        paramY = initialParam?.sourceY ?: "sin(x)"
+        xMinText = formatRangeNumber(plot.xMin)
+        xMaxText = formatRangeNumber(plot.xMax)
+        showCriticalPoints = plot.showCriticalPoints
+        includeDerivative = plot.includeDerivative
+        includeSummary = plot.summaryText != null
+        infoSide = plot.infoSide
+        shade.reset(plot.shadeIntegral, plot.xMin, plot.xMax)
+    }
 }
 
 @Composable
@@ -165,7 +177,7 @@ fun PlotInspectorAnchor(
 ) {
     val plot = rememberClosingArgument(ui.editingPlot) ?: return
     val surface = pane.surface
-    val initialPlot = remember(ui.plotInspectorSession) { plot }
+    val editSession = rememberLivingEditSession(ui.plotInspectorSession, plot)
     val state = rememberPlotInspectorState(plot, ui.plotInspectorSession)
     val keyboard = remember(ui.plotInspectorSession) { LivingKeyboardController() }
     var keyboardHeight by remember { mutableIntStateOf(0) }
@@ -186,10 +198,31 @@ fun PlotInspectorAnchor(
             infoSide = state.infoSide,
             shadeIntegral = state.shade.value,
         )
-        if (updated != current) {
-            surface?.replacePlotElement(current, updated)
-            ui.editingPlot = updated
+        editSession.apply(updated) { next, recordUndo ->
+            surface?.replacePlotElement(current, next, recordUndo = recordUndo)
+            ui.editingPlot = next
         }
+    }
+
+    fun revertPlot() {
+        val current = ui.editingPlot ?: plot
+        editSession.revert { base ->
+            surface?.replacePlotElement(current, base, recordUndo = false)
+            ui.editingPlot = base
+            state.resetFrom(base)
+            keyboard.close()
+        }
+    }
+
+    fun expandPlot() {
+        val current = ui.editingPlot ?: plot
+        keyboard.close()
+        ui.plotPlacement = com.mobixournal.render.Placement(
+            pageIndex = surface?.currentPageIndex() ?: 0,
+            xPt = current.left,
+            yPt = current.top,
+            bounds = com.mobixournal.render.Bounds(current.left, current.top, current.right, current.bottom),
+        )
     }
 
     // Live-update the plot on the sheet whenever any curve, range, shade or option changes.
@@ -198,71 +231,40 @@ fun PlotInspectorAnchor(
             Triple(
                 state.activeCurves,
                 state.xMinText to state.xMaxText,
-                listOf(
-                    state.modeTab,
-                    state.showCriticalPoints,
-                    state.includeDerivative,
-                    state.includeSummary,
-                    state.infoSide,
-                    state.shade.on,
-                    state.shade.fromText,
-                    state.shade.toText,
-                ),
+                listOf(state.modeTab, state.showCriticalPoints, state.includeDerivative, state.includeSummary, state.infoSide, state.shade.on, state.shade.fromText, state.shade.toText),
             )
-        }.collect {
-            applyCurrent()
-        }
+        }.collect { applyCurrent() }
     }
 
-    // The inspector keeps its own offset inside a full-size layer so the docked in-app keyboard
-    // can sit at the canvas' bottom edge while the inspector stays anchored above it.
     Box(modifier = modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalLivingKeyboard provides keyboard) {
             LivingInspectorAnchor(
-                sessionKey = ui.plotInspectorSession,
-                anchorRect = pane.selectionRect,
-                canvasSizePx = canvasSizePx,
-                safeInsets = safeInsets,
-                minWidth = 272.dp,
-                maxWidth = 288.dp,
+                sessionKey = ui.plotInspectorSession, anchorRect = pane.selectionRect, canvasSizePx = canvasSizePx,
+                safeInsets = safeInsets, minWidth = 272.dp, maxWidth = 288.dp,
                 keyboardHeightPx = if (keyboard.isOpen) keyboardHeight else 0,
             ) { dragModifier ->
                 PlotInspectorPanel(
-                    state = state,
-                    session = ui.plotInspectorSession,
-                    dragModifier = dragModifier,
-                    onCancel = {
-                        if (plot != initialPlot) {
-                            surface?.replacePlotElement(plot, initialPlot)
-                        }
-                        onDismiss()
-                    },
-                    onDone = {
-                        applyCurrent()
-                        onDismiss()
-                    },
+                    state = state, session = ui.plotInspectorSession, canRevert = editSession.dirty,
+                    dragModifier = dragModifier, onRevert = ::revertPlot, onExpand = ::expandPlot,
+                    onDone = { applyCurrent(); onDismiss() },
                 )
             }
         }
-
-        LivingInspectorKeyboardBar(
-            controller = keyboard,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .onSizeChanged { keyboardHeight = it.height },
-        )
+        LivingInspectorKeyboardBar(controller = keyboard, modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { keyboardHeight = it.height })
     }
 }
 
 /**
- * The panel's own content: its draggable header, Curves/Options tabs, and footer actions.
+ * The panel's own content: header-only chrome (`Revert`, `Expand`, `Done`) and Curves/Options tabs.
  */
 @Composable
 private fun PlotInspectorPanel(
     state: PlotInspectorState,
     session: Int,
+    canRevert: Boolean,
     dragModifier: Modifier,
-    onCancel: () -> Unit,
+    onRevert: () -> Unit,
+    onExpand: () -> Unit,
     onDone: () -> Unit,
 ) {
     val keyboard = LocalLivingKeyboard.current
@@ -272,9 +274,15 @@ private fun PlotInspectorPanel(
         modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PlotInspectorHeader(
-            onDismiss = onCancel,
-            modifier = dragModifier,
+        LivingInspectorHeader(
+            title = "Plot",
+            icon = Icons.AutoMirrored.Outlined.ShowChart,
+            dragModifier = dragModifier,
+            canRevert = canRevert,
+            onRevert = onRevert,
+            onExpand = onExpand,
+            canConfirm = state.canApply,
+            onDone = onDone,
         )
 
         InspectorTabBar(
@@ -292,43 +300,6 @@ private fun PlotInspectorPanel(
             tab = tab,
             modifier = Modifier.weight(1f, fill = false),
         )
-
-        PlotInspectorActions(canApply = state.canApply, onDismiss = onCancel, onApply = onDone)
-    }
-}
-
-@Composable
-private fun PlotInspectorHeader(
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            modifier = modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                Icons.Filled.DragIndicator,
-                contentDescription = "Drag to move",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp),
-            )
-            Icon(
-                Icons.AutoMirrored.Outlined.ShowChart,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            Text("Plot", style = MaterialTheme.typography.titleSmall)
-        }
-        IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Outlined.Close, contentDescription = "Close", modifier = Modifier.size(18.dp))
-        }
     }
 }
 
@@ -382,29 +353,6 @@ private fun PlotInspectorBody(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun PlotInspectorActions(
-    canApply: Boolean,
-    onDismiss: () -> Unit,
-    onApply: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextButton(onClick = onDismiss) {
-            Text("Cancel")
-        }
-        Button(
-            enabled = canApply,
-            onClick = onApply,
-        ) {
-            Text("Done")
         }
     }
 }

@@ -25,6 +25,42 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-inspector-header-and-deck"
+title = "Migrate Android inspectors to header-only chrome and deck keyboard"
+description = "Added recordUndo flag to Android replacePlotElement, replaceMathBlock, replaceShapeElement, replaceCircuitElement (DrawingSurfaceSelection.kt) and internal replaceSplineElement (DrawingSurfaceSpline.kt). Created LivingInspectorChrome.kt (LivingInspectorHeader for header-only Edit/Create modes + ComposeLivingEditSession/rememberLivingEditSession). Added UNITS mode with 123|f(x)|Ohm switcher in LivingInspectorKeyboard.kt (643 lines). Migrated ShapeEditorDialog.kt, PlotInspectorAnchor.kt (added PlotShadeState.reset in PlotShadeEditor.kt + Expand to AdvancedFunctionGraphDialog gated by ui.plotPlacement == null in EditorRegions.kt), TableCellEditorDialog.kt (added TableCellEditorState.resetFrom in TableCellEditorModel.kt), and CircuitEditorDialog.kt (unified LivingInspectorKeyboardBar + Stroke colour/width controls) to header-only chrome with zero bottom footers and Revert. Trimmed CircuitInspectorAnchor and PlotInspectorAnchor below 100 lines. :app:testGithubDebugUnitTest: 1997/1998 passed (only pre-existing PackageStructureTest desktop.tools=61 failed)."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: FloatingSurface header-only chrome and glassControlBorder confirm chip; tokens: MaterialTheme primaryContainer and onSurfaceVariant; glyph: DragIndicator, Undo, OpenInFull, Check, Close; states: Revert disabled when clean, active caret and UNITS/ABC toggles, external canvas drag sync; copy: Drag to move, Revert changes, Expand studio, Done, Place, Stroke; keyboard: unified LivingInspectorKeyboardBar with 123, f(x), and Ohm modes; parity: matches Desktop Revert/Done session semantics and Circuit Stroke controls"
+
+[[task]]
+id = "desktop-inspector-footer-session"
+title = "Add Desktop 38dp inspector footer in Edit and Create modes"
+description = "Added recordUndo flag to replaceLiving in LivingTarget.kt, wired LivingEditSession + editingLivingDirty + revertLivingEditor in DesktopShell.kt (trimmed KDoc from 740 to 701 lines, under 742 cap), updated InspectorControls.kt KDoc and InspectorPanel.kt to show the fixed 38dp LaneFooter in both Create (Cancel/Place) and Edit (Revert/Done) modes. Added coalescing+revert JVM test in DesktopInspectorLaneTest.kt. DesktopInspectorLaneTest, DesktopSelectionBarTest, DesktopThemeTest passed and :desktop:createDistributable refreshed."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: calm borderless 38dp LaneFooter matching Create mode; tokens: DesktopTheme control and button variants; states: Revert disabled while clean and enabled when dirty, single-undo coalescing across commits; copy: Cancel, Place, Revert, Done; tests: DesktopInspectorLaneTest coalescing and revert coverage"
+
+[[task]]
+id = "living-edit-session-undo"
+title = "Add LivingEditSession undo coalescing in mobix-core"
+description = "Added mobix-core/src/main/java/com/mobixournal/render/LivingEditSession.kt (baseline, current, hasRecordedUndo, dirty, apply, syncExternal, revert) and LivingUndoSessionTest.kt (6 tests covering clean start, no-op apply, 5-edit single undo coalescing, revert + second revert no-op, post-revert edit coalescing, and syncExternal). :mobix-core:test passed."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "none: pure mobix-core editing session undo state machine with JVM unit tests"
+
+[[task]]
 id = "unified-color-system-android"
 title = "Unify Android color picker host, MobixColorSlot, hardcoded palettes, SelectionBar Option 1, and guard"
 description = "Added ColorPickerHost.kt (LocalColorPickerHost, LocalPageColors, ProvideColorPickerHost, AndroidColorPickerHost), MobixColorSlot.kt (MobixColorPopoverContent, PopoverSwatchGrid helper, InspectorColorSlot with Well/CompactChip/EquationDot), and PaletteContractGuardTest.kt. Extended ColorPicker.kt with On this page row, AlphaBarRow, alpha-aware preview, and Save to palette CTAs. Added singleSelectedMathBlock() and elementsOnPage() in DrawingSurfaceSelection.kt, wrapped EditorScreen.kt (700 lines) in ProvideColorPickerHost. Applied Option 1 and highlighter-aware RecolorMenu (isHighlighterOnly) in SelectionActionAnchor.kt and EditorActionBars.kt (removed RECOLOUR_MENU_WIDTH). Rewired ShapeEditorDialog.kt (Stroke + Fill+Opacity, removed dead PenPalette/FILL_ALPHA), TableStyleTab.kt, AdvancedFunctionGraphDialog.kt (deleted PRESET_COLORS/ColorCircle), TextFloatingBar.kt, and EditorOverlays.kt onto the unified popover/studio. Deferred LatexPalette.kt inline row to Wave 2. :app:testGithubDebugUnitTest: 1997/1998 passed (PaletteContractGuardTest, SourceStructureTest, ColorContractGuardTest, GlassControlBorderGuardTest, TypeContractGuardTest, DocsGuardTest all green); only pre-existing PackageStructureTest (desktop.tools=61) failed."
