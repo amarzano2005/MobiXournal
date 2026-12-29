@@ -23,6 +23,7 @@ import com.mobixournal.format.model.ParametricShapeElement
 import com.mobixournal.format.model.PlotElement
 import com.mobixournal.format.model.SplineElement
 import com.mobixournal.format.model.TableElement
+import com.mobixournal.format.model.TexImageElement
 import com.mobixournal.format.model.isLivingEntity
 
 /** The editor a living element opens, with the element it came from. */
@@ -65,9 +66,15 @@ sealed interface LivingEditTarget {
         override val family: LivingEditFamily get() = LivingEditFamily.SHAPE
     }
 
-    /** A living formula's source, reopened in the formula dialog. */
+    /** A living formula's source, reopened in the anchored formula inspector. */
     data class MathBlock(val block: MathBlockElement) : LivingEditTarget {
         override val element: Element get() = block
+        override val family: LivingEditFamily get() = LivingEditFamily.MATH
+    }
+
+    /** A legacy `.xopp` `<teximage>` formula edited in place without silent format conversion. */
+    data class TexImage(val tex: TexImageElement) : LivingEditTarget {
+        override val element: Element get() = tex
         override val family: LivingEditFamily get() = LivingEditFamily.MATH
     }
 
@@ -131,6 +138,9 @@ fun livingEditHit(page: Page, xPt: Double, yPt: Double): LivingEditHit? {
  * handles resize.
  */
 fun livingEditTarget(element: Element, xPt: Double, yPt: Double): LivingEditTarget? {
+    if (element is TexImageElement && ElementBounds.isHitTestable(element)) {
+        return LivingEditTarget.TexImage(element).takeIf { ElementBounds.of(element).contains(xPt, yPt) }
+    }
     if (!element.isLivingEntity || !ElementBounds.isHitTestable(element)) return null
     return when (element) {
         is TableElement ->

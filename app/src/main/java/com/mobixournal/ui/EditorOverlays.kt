@@ -43,7 +43,9 @@ import com.mobixournal.render.duplicateSelection
 import com.mobixournal.render.insertPlot
 import com.mobixournal.render.insertPlotElement
 import com.mobixournal.render.insertTable
+import com.mobixournal.render.replaceMathBlock
 import com.mobixournal.render.replacePlotElement
+import com.mobixournal.render.replaceTexImage
 import com.mobixournal.render.restyleSelection
 import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.FloatingSurface
@@ -114,11 +116,6 @@ fun BoxScope.EditorOverlays(
         LatexDialog(
             initial = "",
             initialColor = ui.color,
-            palette = settings.penColors,
-            onAddPaletteColor = { picked ->
-                val opaque = com.mobixournal.design.PenPalette.opaque(picked)
-                onSettingsChange(settings.copy(penColors = com.mobixournal.design.PenPalette.add(settings.penColors, opaque)))
-            },
             onConfirm = { latex -> surface?.insertTex(placement, latex, ui.color); ui.texPlacement = null },
             onConfirmWithFlavor = { source, flavor ->
                 surface?.insertTex(placement, source, ui.color, flavor)
@@ -128,7 +125,42 @@ fun BoxScope.EditorOverlays(
                 surface?.insertTex(placement, source, color, flavor)
                 ui.texPlacement = null
             },
+            onConfirmStudio = { source, flavor, color, align, fontSizePt, bgColor ->
+                surface?.insertTex(placement, source, color, flavor, fontSizePt, align, bgColor)
+                ui.texPlacement = null
+            },
             onDismiss = { ui.texPlacement = null },
+        )
+    }
+    DialogPresence(ui.expandedMathStudio && (ui.editingMathBlock != null || ui.editingTexImage != null)) {
+        val target = rememberClosingArgument(ui.editingMathBlock ?: ui.editingTexImage) ?: return@DialogPresence
+        val data = target.toAndroidMathData() ?: return@DialogPresence
+        LatexDialog(
+            initial = data.source,
+            initialFlavor = data.flavor,
+            initialColor = data.color,
+            initialAlign = data.align,
+            initialFontSizePt = data.fontSizePt,
+            initialBackgroundColor = data.backgroundColor,
+            title = if (data.isLegacyTex) "Formula Studio (.xopp)" else "Formula Studio",
+            confirmLabel = "Save",
+            onConfirm = {},
+            onConfirmStudio = { source, flavor, color, align, fontSizePt, bgColor ->
+                val updated = applyAndroidMathData(
+                    target,
+                    data.copy(source = source, flavor = flavor, color = color, align = align, fontSizePt = fontSizePt, backgroundColor = bgColor),
+                )
+                val targetSurface = ui.pane(ui.livingEditorPaneIndex).surface
+                if (target is com.mobixournal.format.model.MathBlockElement && updated is com.mobixournal.format.model.MathBlockElement) {
+                    targetSurface?.replaceMathBlock(target, updated)
+                    ui.editingMathBlock = updated
+                } else if (target is com.mobixournal.format.model.TexImageElement && updated is com.mobixournal.format.model.TexImageElement) {
+                    targetSurface?.replaceTexImage(target, updated)
+                    ui.editingTexImage = updated
+                }
+                ui.expandedMathStudio = false
+            },
+            onDismiss = { ui.expandedMathStudio = false },
         )
     }
     DialogPresence(ui.showSaveAs) {

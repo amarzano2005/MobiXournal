@@ -59,9 +59,12 @@ internal fun DrawingSurfaceView.insertTexAndSelect(
     latex: String,
     colorArgb: Int,
     flavor: com.mobixournal.format.model.MathFlavor = com.mobixournal.format.model.MathFlavor.LATEX,
+    fontSizePt: Double? = null,
+    align: com.mobixournal.format.model.MathAlign = com.mobixournal.format.model.MathAlign.CENTER,
+    backgroundColor: Int? = null,
 ) {
     if (latex.isBlank()) return
-    textEdits.insertTex(p, latex, colorArgb, flavor)
+    textEdits.insertTex(p, latex, colorArgb, flavor, fontSizePt, align, backgroundColor)
     textEdits.onImageInserted?.invoke(p.pageIndex)
     selectInsertedElement(p.pageIndex)
     revealSelectionOnPage(p.pageIndex)

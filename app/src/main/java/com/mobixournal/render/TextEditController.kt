@@ -124,15 +124,29 @@ internal class TextEditController(
         latex: String,
         colorArgb: Int,
         flavor: com.mobixournal.format.model.MathFlavor = com.mobixournal.format.model.MathFlavor.LATEX,
+        fontSizePt: Double? = null,
+        align: com.mobixournal.format.model.MathAlign = com.mobixournal.format.model.MathAlign.CENTER,
+        backgroundColor: Int? = null,
     ) {
         if (latex.isBlank()) return
+        val baseBounds = p.bounds ?: fitMathBox(
+            Bounds(p.xPt, p.yPt, p.xPt + ElementEdits.TEX_W_PT, p.yPt + ElementEdits.TEX_H_PT),
+            latex,
+            flavor,
+        )
         add(
             p.pageIndex,
             MathBlockElement(
-                p.xPt, p.yPt,
-                p.xPt + ElementEdits.TEX_W_PT, p.yPt + ElementEdits.TEX_H_PT,
-                latex, colorArgb,
+                left = baseBounds.left,
+                top = baseBounds.top,
+                right = baseBounds.right,
+                bottom = baseBounds.bottom,
+                source = latex,
+                color = colorArgb,
                 flavor = flavor,
+                fontSizePt = fontSizePt,
+                align = align,
+                backgroundColor = backgroundColor,
             ),
         )
     }

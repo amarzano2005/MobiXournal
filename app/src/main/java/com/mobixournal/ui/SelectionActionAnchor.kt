@@ -33,6 +33,7 @@ import com.mobixournal.render.selectionStyleSummary
 import com.mobixournal.render.setSelectionAspectLocked
 import com.mobixournal.render.singleSelectedCircuit
 import com.mobixournal.render.singleSelectedMathBlock
+import com.mobixournal.render.singleSelectedTexImage
 import com.mobixournal.render.singleSelectedPlot
 import com.mobixournal.render.singleSelectedShape
 import com.mobixournal.render.addSplineMidpointNode
@@ -72,7 +73,7 @@ private fun currentSelectionCapabilities(
         canEditPlot = surface?.singleSelectedPlot() != null,
         canEditTable = surface?.singleSelectedTable() != null,
         canEditCircuit = surface?.singleSelectedCircuit() != null,
-        canEditMathBlock = surface?.singleSelectedMathBlock() != null,
+        canEditMathBlock = surface?.singleSelectedMathBlock() != null || surface?.singleSelectedTexImage() != null,
         canEditSpline = spline != null,
         canEditText = surface?.singleSelectedText() != null,
         splineCanRemoveNode = (spline?.nodes?.size ?: 0) > 2,
@@ -207,7 +208,10 @@ fun SelectionActionAnchor(
         canEditCircuit = caps.canEditCircuit,
         onEditCircuit = { surface?.singleSelectedCircuit()?.let { ui.openCircuitInspector(it, paneIndex) } },
         canEditMathBlock = caps.canEditMathBlock,
-        onEditMathBlock = { surface?.singleSelectedMathBlock()?.let { ui.openMathBlockEditor(it, paneIndex) } },
+        onEditMathBlock = {
+            surface?.singleSelectedMathBlock()?.let { ui.openMathBlockEditor(it, paneIndex) }
+                ?: surface?.singleSelectedTexImage()?.let { ui.openTexImageEditor(it, paneIndex) }
+        },
         canEditText = caps.canEditText,
         onEditText = {
             if (selectedText != null && selectedTextPage != null) {

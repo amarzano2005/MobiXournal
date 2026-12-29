@@ -23,6 +23,7 @@ fun EditorUiState.openLivingEditor(target: LivingEditTarget, paneIndex: Int = 0)
         is LivingEditTarget.Circuit -> openCircuitInspector(target.circuit, paneIndex)
         is LivingEditTarget.Shape -> openShapeInspector(target.shape, paneIndex)
         is LivingEditTarget.MathBlock -> openMathBlockEditor(target.block, paneIndex)
+        is LivingEditTarget.TexImage -> openTexImageEditor(target.tex, paneIndex)
         is LivingEditTarget.Spline -> openSplineInspector(target.spline, paneIndex)
     }
 }

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "math-redesign-wave-3"
+title = "LaTeX & Typst Wave 3: Android anchored inspector, Math Deck & Tier 3 Studio"
+description = "Added MathDeckBar (horizontal autocomplete strip, Math Deck/ABC toggle, flavor-aware keys, Tab-stop Next jump) and MathInspectorAnchor (header-only LivingInspectorHeader, rememberLivingEditSession, 120ms live preview, 1 undo step, Revert, Convert/Copy, diagnostics quick-fix, Ink/Box fill/Align/Size/Fit box). Enabled legacy TexImageElement editing without silent conversion via LivingEditTarget.TexImage and replaceTexImage. Upgraded LatexPalette Tier 3 Studio with pinned top preview outside scroll, STIX Two Math rendering, appearance controls, and removed dead palette params. Replaced inline LatexDialog in EditorRegions with MathInspectorAnchor; updated LivingEditorParityGuardTest to 6/6. Updated docs (living-editors, guide-limitations, mobix-living-entities, repo-layout). Verified :app:testGithubDebugUnitTest guards (81/81 + SourceStructureTest), :desktop:createDistributable, and signed release APK MobiXournal-2.7.3.apk."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: Android frosted-glass LivingInspectorAnchor + docked MathDeckBar + pinned Tier 3 FloatingDialog; states: default, focused, active, error/warning quick-fix, and disabled verified across MathInspectorAnchor, MathDeckBar, and LatexPalette"
+
+[[task]]
 id = "math-redesign-wave-2"
 title = "LaTeX & Typst Wave 2: Desktop authoring UX, live ghost & legacy teximage"
 description = "Created desktop.math package (moving MathInspector, MathPreview, TexPainter out of desktop.tools and adding MathSourceEditor, MathStudioDialog, MathGhostOverlay); updated PackageStructureTest and docs/code-structure.md (fixes desktop.tools=61 cap). Added syntax highlighting, matching brackets, auto-pairing, Tab-stop slot jumping, autocomplete popup, diagnostic quick-fix, Convert/Copy, snippet hover tooltips, Appearance (Ink/Box fill/Align/Size/Fit box), Revert draft reset via editingLivingRevision, live on-canvas ghost box, synced Studio dialog, and legacy TexImageElement editing without silent conversion. Added DesktopMathAuthoringTest verifying STIX Two Math embedding in PDFBox 2. All :desktop:test Math/Inspector tests, PackageStructureTest, and SourceStructureTest pass."

@@ -947,19 +947,3 @@ depends_on = ["stem-netlist-spice-review", "scope-stem-linear-algebra", "scope-s
 reviewed = 2026-12-28
 rebuild = false
 emulator_debug = false
-
-[[task]]
-id = "math-redesign-wave-3"
-title = "LaTeX & Typst Wave 3: Android anchored inspector, Math Deck & Tier 3 Studio"
-description = "Add MathDeckBar with horizontal autocomplete strip, Math Deck/ABC toggle, and Tab-stop jump; migrate MathBlock and legacy teximage to header-only MathInspectorAnchor with rememberLivingEditSession; upgrade LatexPalette Tier 3 Studio with pinned top preview, Convert/Copy/diagnostics/appearance; extend LivingEditorParityGuardTest to 6/6; update docs, verify, refresh desktop distributable, build signed release APK and upload to Drive."
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 2180
-created = 2026-12-29
-tags = []
-depends_on = ["math-redesign-wave-2"]
-targets = ["app/src/main/java/com/mobixournal/ui/LatexPalette.kt", "app/src/main/java/com/mobixournal/ui/EditorRegions.kt", "app/src/test/java/com/mobixournal/guards/LivingEditorParityGuardTest.kt"]
-rebuild = true
-emulator_debug = false

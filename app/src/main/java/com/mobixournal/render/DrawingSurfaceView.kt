@@ -1132,8 +1132,9 @@ class DrawingSurfaceView @JvmOverloads constructor(
     fun insertText(p: Placement, content: String, font: String, sizePt: Double, colorArgb: Int) =
         textEdits.insertText(p, content, font, sizePt, colorArgb)
 
-    /** Place a LaTeX image at the placement, switch to Select, and leave it selected. */
-    fun insertTex(p: Placement, latex: String, colorArgb: Int, flavor: com.mobixournal.format.model.MathFlavor = com.mobixournal.format.model.MathFlavor.LATEX) = insertTexAndSelect(p, latex, colorArgb, flavor)
+    /** Place a formula block at the placement, switch to Select, and leave it selected. */
+    fun insertTex(p: Placement, latex: String, colorArgb: Int, flavor: com.mobixournal.format.model.MathFlavor = com.mobixournal.format.model.MathFlavor.LATEX, fontSizePt: Double? = null, align: com.mobixournal.format.model.MathAlign = com.mobixournal.format.model.MathAlign.CENTER, backgroundColor: Int? = null) =
+        insertTexAndSelect(p, latex, colorArgb, flavor, fontSizePt, align, backgroundColor)
 
     /** Place an encoded image (PNG/JPEG/WebP bytes) centred at [p], clamped to the page, and select it. */
     fun insertImage(p: Placement, data: ByteArray) = insertImageAt(p, data)

@@ -1373,39 +1373,8 @@ fun EditorPaneView(
             DialogPresence(ui.editingTableCell != null && ui.livingEditorPaneIndex == index) {
                 TableEditorHost(ui = ui, pane = state, canvasSizePx = canvasSizePx, modifier = Modifier.fillMaxSize(), safeInsets = insetPadding)
             }
-            DialogPresence(ui.editingMathBlock != null && ui.livingEditorPaneIndex == index) {
-                val block = rememberClosingArgument(ui.editingMathBlock) ?: return@DialogPresence
-                LatexDialog(
-                    initial = block.source,
-                    initialFlavor = block.flavor,
-                    initialColor = block.color,
-                    palette = settings.penColors,
-                    onAddPaletteColor = { picked ->
-                        val opaque = com.mobixournal.design.PenPalette.opaque(picked)
-                        onSettingsChange(settings.copy(penColors = com.mobixournal.design.PenPalette.add(settings.penColors, opaque)))
-                    },
-                    title = "Edit formula",
-                    confirmLabel = "Save",
-                    onConfirm = { source ->
-                        ui.editingMathBlock = null
-                        if (source.isNotBlank()) {
-                            state.surface?.replaceMathBlock(block, block.copy(source = source))
-                        }
-                    },
-                    onConfirmWithFlavor = { source, flavor ->
-                        ui.editingMathBlock = null
-                        if (source.isNotBlank()) {
-                            state.surface?.replaceMathBlock(block, block.copy(source = source, flavor = flavor))
-                        }
-                    },
-                    onConfirmFull = { source, flavor, color ->
-                        ui.editingMathBlock = null
-                        if (source.isNotBlank()) {
-                            state.surface?.replaceMathBlock(block, block.copy(source = source, flavor = flavor, color = color))
-                        }
-                    },
-                    onDismiss = { ui.editingMathBlock = null },
-                )
+            DialogPresence((ui.editingMathBlock != null || ui.editingTexImage != null) && !ui.expandedMathStudio && ui.livingEditorPaneIndex == index) {
+                MathInspectorAnchor(state, ui, canvasSizePx, Modifier.fillMaxSize(), insetPadding)
             }
             DialogPresence(ui.editingShape != null && ui.livingEditorPaneIndex == index) {
                 ShapeEditorHost(ui, state, canvasSizePx, Modifier.fillMaxSize(), insetPadding)

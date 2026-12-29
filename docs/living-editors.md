@@ -42,9 +42,10 @@ The two shells deliberately match each platform's ergonomics while sharing the s
   with a borderless `28 dp` `LaneHeader` and a fixed `38 dp` `LaneFooter` in **both** modes:
   - Edit: `Revert` (enabled only while dirty) and primary `Done`.
   - Create: `Cancel` and primary `Place`.
-- **Unified Android input deck (`LivingInspectorKeyboard.kt`):** `LivingInspectorKeyboardBar` provides
-  `123` (`NUMERIC`), `f(x)` (`FORMULA`), and `Ω` (`UNITS`) modes with caret controls and active viewer,
-  shared by Shape, Plot, and Circuit inspectors.
+- **Unified Android input deck (`LivingInspectorKeyboard.kt`, `MathDeckBar.kt`):** `LivingInspectorKeyboardBar` provides
+  `123` (`NUMERIC`), `f(x)` (`FORMULA`), and `Ω` (`UNITS`) modes for Shape, Plot, and Circuit inspectors, while
+  `MathDeckBar` adds a docked formula deck with a horizontal autocomplete strip, `[Math Deck | ABC]` toggle,
+  flavor-aware keys, and `⇥ Next` Tab-stop jumping.
 
 ## SelectionBar mutual exclusion and Option 1
 
@@ -84,7 +85,7 @@ All six `Element.isLivingEntity` subtypes are registered in `LivingElementRegist
 | `PLOT` | `PlotElement` | `PlotInspectorAnchor.kt` + `AdvancedFunctionGraphDialog.kt` | `PlotInspector.kt` (`Cartesian`/`Polar`, `Axes` colour, `Samples`) |
 | `SHAPE` | `ParametricShapeElement` | `ShapeEditorDialog.kt` (`ShapeEditorHost`) | `ShapeInspector.kt` (Stroke, Fill+Opacity, persisted `aspectLocked`) |
 | `CIRCUIT` | `CircuitElement` | `CircuitEditorDialog.kt` (`UNITS` deck, Stroke controls) | `InspectorPanel.kt` (`CircuitBody`) |
-| `MATH` | `MathBlockElement` | `LatexPalette.kt` (`LatexDialog`, `CompactChip` colour slot) | `MathInspector.kt` |
+| `MATH` | `MathBlockElement` / `<teximage>` | `MathInspectorAnchor.kt` + `MathDeckBar.kt` + pinned Tier 3 `LatexPalette.kt` (`LatexDialog`) | `desktop.math` (`MathInspector.kt`, `MathSourceEditor.kt`, `MathStudioDialog.kt`, `MathGhostOverlay.kt`) |
 | `SPLINE` | `SplineElement` | `SplineInspectorAnchor.kt` (Stroke+`LineStyle`, knots, closed) | `InspectorPanel.kt` (`SplineBody`, Stroke+`LineStyle`, knots, closed) |
 
 ## Guards protecting living editors
@@ -92,7 +93,7 @@ All six `Element.isLivingEntity` subtypes are registered in `LivingElementRegist
 - `PaletteContractGuardTest` — forbids ad-hoc palette arrays and unapproved `PenPalette.COLORS` reads
   outside the allowlist (note `LatexPalette.kt` is guarded directly).
 - `LivingEditorParityGuardTest` — verifies `LivingElementRegistry` covers every `LivingElementFamily`
-  and `isLivingEntity`, all five anchored Android inspectors use `LivingInspectorHeader` and
+  and `isLivingEntity`, all six anchored Android inspectors use `LivingInspectorHeader` and
   `rememberLivingEditSession`, and both shells wire all six families.
 - `LivingUndoSessionTest` — pins `LivingEditSession` coalescing, `Revert`, and `syncExternal`.
 - `ColorPickerContractTest` — pins `ColorPickerRules` helpers and slot specs.

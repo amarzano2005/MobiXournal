@@ -324,6 +324,33 @@ fun DrawingSurfaceView.replaceMathBlock(old: MathBlockElement, new: MathBlockEle
     render()
 }
 
+/** Returns the single selected legacy `.xopp` `<teximage>`, or null otherwise. */
+fun DrawingSurfaceView.singleSelectedTexImage(): com.mobixournal.format.model.TexImageElement? {
+    val sel = selection ?: return null
+    if (sel.refs.size != 1) return null
+    val ref = sel.refs.first()
+    val page = pageAt(sel.pageIndex) ?: return null
+    return page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
+        as? com.mobixournal.format.model.TexImageElement
+}
+
+/** Replace a legacy `<teximage>` in place without silent conversion to `.mobix`. */
+fun DrawingSurfaceView.replaceTexImage(
+    old: com.mobixournal.format.model.TexImageElement,
+    new: com.mobixournal.format.model.TexImageElement,
+    recordUndo: Boolean = true,
+) {
+    val before = if (recordUndo) doc else null
+    val index = pageIndexHolding(old) ?: selection?.pageIndex ?: return
+    windowEditPage(index) { page -> ElementEdits.replaceElementOn(page, old, new) ?: page } ?: return
+    if (before != null) {
+        history.record(before)
+        notifyHistory()
+    }
+    relayout()
+    render()
+}
+
 /**
  * Returns the currently selected [ParametricShapeElement] if the active selection consists of
  * exactly one shape — the condition for offering its corner handles and its **Edit shape** action.

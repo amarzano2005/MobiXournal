@@ -137,8 +137,15 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
      */
     var shapeInspectorSession by mutableStateOf(0)
         private set
-    /** The existing [MathBlockElement] whose formula dialog is open, or null when none is. */
+    /** The existing [MathBlockElement] whose anchored formula inspector is open, or null when none is. */
     var editingMathBlock by mutableStateOf<com.mobixournal.format.model.MathBlockElement?>(null)
+    /** Legacy `.xopp` `<teximage>` being edited in place without silent conversion. */
+    var editingTexImage by mutableStateOf<com.mobixournal.format.model.TexImageElement?>(null)
+    /** Session counter bumped on every open of the anchored math inspector. */
+    var mathInspectorSession by mutableStateOf(0)
+        private set
+    /** True when the Tier 3 Expanded Formula Studio is open for the live formula. */
+    var expandedMathStudio by mutableStateOf(false)
     /** Which pane owns the currently open living-element editor (plot/table/circuit/shape/math). */
     var livingEditorPaneIndex by mutableStateOf(0)
     /**
@@ -352,10 +359,22 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
         tableInspectorSession++
     }
 
-    /** Open the formula dialog for [block] anchored to [paneIndex]. */
+    /** Open the anchored formula inspector for [block] as a fresh session. */
     fun openMathBlockEditor(block: com.mobixournal.format.model.MathBlockElement, paneIndex: Int = 0) {
         livingEditorPaneIndex = paneIndex
+        editingTexImage = null
+        expandedMathStudio = false
         editingMathBlock = block
+        mathInspectorSession++
+    }
+
+    /** Open the anchored formula inspector for a legacy `.xopp` `<teximage>` as a fresh session. */
+    fun openTexImageEditor(tex: com.mobixournal.format.model.TexImageElement, paneIndex: Int = 0) {
+        livingEditorPaneIndex = paneIndex
+        editingMathBlock = null
+        expandedMathStudio = false
+        editingTexImage = tex
+        mathInspectorSession++
     }
 
     /** Open the anchored spline inspector on [spline] as a fresh session. */
@@ -373,13 +392,16 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
         editingCircuit = null
         editingShape = null
         editingMathBlock = null
+        editingTexImage = null
+        expandedMathStudio = false
         editingSpline = null
     }
 
     /** True while [paneIndex] hosts any open living-element editor or inline text session. */
     fun isEditingLivingInPane(paneIndex: Int): Boolean =
         ((editingTableCell != null || editingPlot != null || editingCircuit != null ||
-            editingShape != null || editingMathBlock != null || editingSpline != null) && livingEditorPaneIndex == paneIndex) ||
+            editingShape != null || editingMathBlock != null || editingTexImage != null ||
+            editingSpline != null) && livingEditorPaneIndex == paneIndex) ||
             inlineTextSession?.paneIndex == paneIndex
 
     /** The pane the toolbar and overlays drive. */

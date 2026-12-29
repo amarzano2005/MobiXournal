@@ -56,6 +56,7 @@ class LivingEditorParityGuardTest {
             "app/src/main/java/com/mobixournal/ui/PlotInspectorAnchor.kt",
             "app/src/main/java/com/mobixournal/ui/TableCellEditorDialog.kt",
             "app/src/main/java/com/mobixournal/ui/CircuitEditorDialog.kt",
+            "app/src/main/java/com/mobixournal/ui/MathInspectorAnchor.kt",
             "app/src/main/java/com/mobixournal/ui/SplineInspectorAnchor.kt",
         )
         for (rel in inspectors) {
@@ -74,7 +75,7 @@ class LivingEditorParityGuardTest {
         }
 
         val androidHosts = File(root, "app/src/main/java/com/mobixournal/ui/EditorRegions.kt").readText()
-        for (host in listOf("PlotInspectorAnchor", "TableEditorHost", "LatexDialog", "ShapeEditorHost", "CircuitInspectorAnchor", "SplineInspectorAnchor")) {
+        for (host in listOf("PlotInspectorAnchor", "TableEditorHost", "MathInspectorAnchor", "ShapeEditorHost", "CircuitInspectorAnchor", "SplineInspectorAnchor")) {
             assertTrue("EditorRegions.kt missing $host", androidHosts.contains(host))
         }
 
