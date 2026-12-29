@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobile-math-source-field-contrast"
+title = "Improve mobile math source text field contrast and focus ring"
+description = "Updated MathHighlightedSourceField in app/src/main/java/com/mobixournal/ui/MathInspectorAnchor.kt to use surfaceVariant.copy(alpha = 0.55f) in dark mode (surfaceContainerLowest in light mode), ModernTheme.hairlineBorder(dark) at rest, 1.5 dp scheme.primary border when focused via onFocusChanged, and 0.68f placeholder alpha. Verified Android guard tests, :desktop:createDistributable, and signed release APK (scripts/release-apk.sh --fast)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: hairline border matching glass controls; states: added focused 1.5 dp primary ring and clearer empty placeholder"
+
+[[task]]
 id = "fix-inverted-widthin-modifier-order"
 title = "Fix inverted fillMaxWidth().widthIn() modifier order across dialogs"
 description = "Flipped .fillMaxWidth(...).widthIn(...) to .widthIn(...).fillMaxWidth(...) in LatexPalette.kt (with 16.dp horizontal padding before widthIn), FloatingGlass.kt, FocusBarCustomizeDialog.kt, PageSetupDialog.kt, PdfImportDialog.kt, PlotGraphDialogChrome.kt, and desktop SettingsSurface.kt; added a repo-wide regex guard in LivingEditorParityGuardTest.kt banning .fillMaxWidth(...).widthIn(...) across app/src/main/java and desktop/src/main/java; clarified modifier order in docs/living-editors.md. Verified guard tests, :desktop:createDistributable, and signed release APK (scripts/release-apk.sh --fast)."

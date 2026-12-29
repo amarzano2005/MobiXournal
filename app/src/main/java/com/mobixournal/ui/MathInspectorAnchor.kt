@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onSizeChanged
@@ -83,6 +84,8 @@ import com.mobixournal.render.fitMathBox
 import com.mobixournal.render.replaceMathBlock
 import com.mobixournal.render.replaceTexImage
 import com.mobixournal.ui.theme.DialogPresence
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.rememberClosingArgument
 import com.mobixournal.ui.theme.rememberGlassControlBorder
 import kotlin.math.roundToInt
@@ -434,7 +437,16 @@ internal fun MathHighlightedSourceField(
     onTapField: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val dark = chromeIsDark()
+    var focused by remember { mutableStateOf(false) }
     val hasError = diagnostics.any { it.severity == MathDiagnosticSeverity.ERROR }
+    val fieldShape = RoundedCornerShape(8.dp)
+    val fill = if (dark) scheme.surfaceVariant.copy(alpha = 0.55f) else scheme.surfaceContainerLowest
+    val borderColor = when {
+        hasError -> scheme.error
+        focused -> scheme.primary
+        else -> ModernTheme.hairlineBorder(dark)
+    }
     val visual = remember(flavor, value.selection.end, diagnostics, scheme.primary, scheme.error) {
         AndroidMathHighlightVisual(flavor, value.selection.end, diagnostics, scheme.primary, scheme.onSurfaceVariant, scheme.error)
     }
@@ -442,9 +454,9 @@ internal fun MathHighlightedSourceField(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp, max = 96.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(scheme.surfaceVariant.copy(alpha = 0.28f))
-            .border(1.dp, if (hasError) scheme.error else scheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+            .clip(fieldShape)
+            .background(fill)
+            .border(if (hasError || focused) 1.5.dp else 1.dp, borderColor, fieldShape)
             .clickable(enabled = !useSystemIme, onClick = onTapField)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
@@ -454,13 +466,13 @@ internal fun MathHighlightedSourceField(
                 value = value, onValueChange = onValueChange, visualTransformation = visual,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
                 decorationBox = { innerTextField ->
                     if (value.text.isEmpty()) {
                         Text(
                             text = placeholder,
                             style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                            color = scheme.onSurfaceVariant.copy(alpha = 0.55f),
+                            color = scheme.onSurfaceVariant.copy(alpha = 0.68f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -473,7 +485,7 @@ internal fun MathHighlightedSourceField(
             Text(
                 text = shown,
                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                color = if (value.text.isEmpty()) scheme.onSurfaceVariant.copy(alpha = 0.55f) else scheme.onSurface,
+                color = if (value.text.isEmpty()) scheme.onSurfaceVariant.copy(alpha = 0.68f) else scheme.onSurface,
                 maxLines = 4, overflow = TextOverflow.Ellipsis,
             )
         }
