@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-focus-deck-dock-and-drag-fix"
+title = "Fix desktop Focus deck dock alignment and live grip drag"
+description = "Fixed DesktopFocusModePill.kt so DesktopFocusDeck applies the incoming BoxScope.align modifier directly to its outer Box (previously wrapped in Box(modifier = Modifier) which pinned the deck to TopStart regardless of dock setting); added live drag offset, accent border while dragging, FocusDockPreviewBar edge-snap indicator, hand cursor, hover fill, tooltip ('Drag to move · Click to cycle edge'), and rememberUpdatedState callbacks in FocusDeckGripHandle; wrapped onDragStep with rememberUpdatedState in DesktopBarCustomizer.kt DraggableBarChip to prevent stale index during multi-step drags; added ImageComposeScene 4-edge centroid render test in DesktopFocusModeTest.kt pumping 15 frames past desktopSurfaceFade; refreshed :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: Classic GTK3 popupSurface Focus deck with accent snap-edge preview bar at 4dp corners; tokens: DesktopTheme tokens only; glyph: DRAG_HANDLE with hover ink shift; states: default, hover, dragging (accent border + hand cursor), tooltip; copy: English tooltip explaining drag and click-to-cycle; keyboard: unchanged; parity: desktop-only bugfix; docs: no doc contract changes needed; tests: DesktopFocusModeTest (including 4-edge render centroid check), DesktopBarConfigTest, DesktopMotionContractGuardTest, SourceStructureTest, DocsGuardTest passed"
+
+[[task]]
 id = "desktop-bar-customizer"
 title = "Add unified customizer for desktop Main toolbar and Focus deck"
 description = "Added DesktopBarConfig.kt (BarCustomTarget, BarToolCategory, BarToolItem with group menus and direct 1-click tools, ToolbarActionGroup, pure BarListOps, DesktopToolbarStore/State); extended DesktopFocusSettings.kt with FocusDeckStyle.HIDDEN, items, showMoreMenu, showUndoRedo, showSave; wired toolbar store and openBarCustomizer into DesktopSettings.kt and DesktopSettingsState.kt; created unified DesktopBarCustomizer.kt (SettingsStudioWell with Main toolbar / Focus deck switcher, drag-and-drop and arrow reorder, + Divider, 4-col tool catalog, Row-1 group toggles, Focus behavior toggles) replacing standalone AppearanceFocusGroup in SettingsSections.kt; added DesktopBarRender.kt (shared drawBarToolItemGlyph, onSecondaryClick, A1 ToolbarContextMenu and FocusDeckContextMenu); wired dynamic items and context menus into DesktopToolbar.kt, DesktopFocusModePill.kt, and DesktopFocusDeckContent.kt (extracted FocusDeckToolEntry and FocusDeckBody under 100 lines); added DesktopBarConfigTest.kt; updated docs/desktop-settings.md and docs/desktop-ui-layout.md; refreshed :desktop:createDistributable."

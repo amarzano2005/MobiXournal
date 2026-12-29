@@ -5,13 +5,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,17 +24,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
@@ -42,6 +52,7 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.FocusDeckDock
 import com.mobixournal.desktop.settings.FocusDeckStyle
 import com.mobixournal.desktop.tools.DesktopIconButton
+import com.mobixournal.desktop.tools.DesktopTooltip
 import com.mobixournal.desktop.tools.DismissGuard
 import com.mobixournal.desktop.tools.FocusDeckContextMenu
 import com.mobixournal.desktop.tools.GlassPresence
@@ -49,6 +60,7 @@ import com.mobixournal.desktop.tools.desktopSurfaceFade
 import com.mobixournal.desktop.tools.onSecondaryClick
 import com.mobixournal.desktop.tools.pointerBarrier
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Pure edge resolver for dragging the floating Focus deck: picks the nearest canvas edge using
@@ -90,20 +102,27 @@ internal fun DesktopFocusOverlay(
     modifier: Modifier = Modifier,
 ) {
     val dock = state.prefs.focus.dock
+    var dockPreview by remember { mutableStateOf<FocusDeckDock?>(null) }
     GlassPresence(visible = state.prefs.focusMode) {
         BoxWithConstraints(modifier.fillMaxSize()) {
             val containerWidthPx = constraints.maxWidth.toFloat()
             val containerHeightPx = constraints.maxHeight.toFloat()
             val hudClearBottom = if (dock == FocusDeckDock.BOTTOM && maxWidth < 860.dp) 54.dp else 12.dp
+            dockPreview?.let { preview ->
+                FocusDockPreviewBar(
+                    edge = preview,
+                    modifier = Modifier.align(preview.toAlignment()).padding(6.dp),
+                )
+            }
             DesktopFocusDeck(
                 state = state,
                 tab = tab,
                 containerSize = containerWidthPx to containerHeightPx,
+                onDockPreview = { dockPreview = it },
                 onSavePicker = onSavePicker,
                 onInsertImagePicker = onInsertImagePicker,
                 modifier = Modifier
                     .align(dock.toAlignment())
-                    .padding(12.dp)
                     .desktopSurfaceFade(),
             )
             if (state.prefs.focus.showHud) {
@@ -121,10 +140,26 @@ internal fun DesktopFocusOverlay(
 }
 
 @Composable
+private fun FocusDockPreviewBar(edge: FocusDeckDock, modifier: Modifier = Modifier) {
+    val sizeMod = if (edge.isVertical) {
+        Modifier.width(3.dp).fillMaxHeight(0.32f)
+    } else {
+        Modifier.fillMaxWidth(0.32f).height(3.dp)
+    }
+    Box(
+        modifier
+            .then(sizeMod)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.accent, DesktopTheme.controlShape),
+    )
+}
+
+@Composable
 private fun DesktopFocusDeck(
     state: DesktopShellState,
     tab: DesktopTab,
     containerSize: Pair<Float, Float>,
+    onDockPreview: (FocusDeckDock?) -> Unit,
     onSavePicker: () -> Unit,
     onInsertImagePicker: () -> Unit,
     modifier: Modifier = Modifier,
@@ -134,50 +169,64 @@ private fun DesktopFocusDeck(
     val vertical = dock.isVertical
     var deckOrigin by remember { mutableStateOf(Offset.Zero) }
     var deckSize by remember { mutableStateOf(IntSize.Zero) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var dragging by remember { mutableStateOf(false) }
     var contextOpen by remember { mutableStateOf(false) }
     val contextGuard = remember { DismissGuard() }
-    val surfaceMod = modifier
-        .onGloballyPositioned { coords ->
-            deckOrigin = coords.positionInParent()
-            deckSize = coords.size
-        }
+    val chromeMod = Modifier
         .then(pointerBarrier())
         .onSecondaryClick { if (contextGuard.mayOpen(Unit)) contextOpen = true }
         .clip(DesktopTheme.surfaceShape)
         .background(DesktopTheme.popupSurface, DesktopTheme.surfaceShape)
-        .border(1.dp, DesktopTheme.border, DesktopTheme.surfaceShape)
+        .border(1.dp, if (dragging) DesktopTheme.accent else DesktopTheme.border, DesktopTheme.surfaceShape)
         .padding(
             horizontal = if (vertical) 3.dp else 4.dp,
             vertical = if (vertical) 4.dp else 3.dp,
         )
+    val resolveEdge: (Offset) -> FocusDeckDock = { delta ->
+        val cx = deckOrigin.x + deckSize.width / 2f + delta.x
+        val cy = deckOrigin.y + deckSize.height / 2f + delta.y
+        resolveFocusDockEdge(cx, cy, containerSize.first, containerSize.second)
+    }
     val grip: @Composable () -> Unit = {
         FocusDeckGripHandle(
             vertical = vertical,
+            dragging = dragging,
             onCycle = { focus.chooseDock(dock.next()) },
-            onDragEnd = { delta ->
-                val cx = deckOrigin.x + deckSize.width / 2f + delta.x
-                val cy = deckOrigin.y + deckSize.height / 2f + delta.y
-                focus.chooseDock(resolveFocusDockEdge(cx, cy, containerSize.first, containerSize.second))
+            onDragStart = { dragging = true; dragOffset = Offset.Zero; onDockPreview(dock) },
+            onDragDelta = { delta ->
+                dragOffset += delta
+                onDockPreview(resolveEdge(dragOffset))
             },
+            onDragEnd = {
+                val target = if (dragOffset.getDistance() > 20f) resolveEdge(dragOffset) else null
+                dragOffset = Offset.Zero
+                dragging = false
+                onDockPreview(null)
+                if (target != null) focus.chooseDock(target)
+            },
+            onDragCancel = { dragOffset = Offset.Zero; dragging = false; onDockPreview(null) },
         )
     }
 
-    Box(modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .offset { IntOffset(dragOffset.x.roundToInt(), dragOffset.y.roundToInt()) }
+            .padding(12.dp)
+            .onGloballyPositioned { coords ->
+                if (!dragging) {
+                    deckOrigin = coords.positionInParent()
+                    deckSize = coords.size
+                }
+            },
+    ) {
         if (vertical) {
-            Column(
-                modifier = surfaceMod,
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
+            Column(chromeMod, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 grip()
                 FocusDeckBody(state, tab, dock, onSavePicker, onInsertImagePicker)
             }
         } else {
-            Row(
-                modifier = surfaceMod,
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
+            Row(chromeMod, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 grip()
                 FocusDeckBody(state, tab, dock, onSavePicker, onInsertImagePicker)
             }
@@ -246,7 +295,7 @@ private fun FocusCollapsedControls(state: DesktopShellState, dock: FocusDeckDock
                 .padding(3.dp)
                 .size(6.dp)
                 .clip(DesktopTheme.controlShape)
-                .background(androidx.compose.ui.graphics.Color(activeColour), DesktopTheme.controlShape)
+                .background(Color(activeColour), DesktopTheme.controlShape)
                 .border(1.dp, DesktopTheme.popupSurface, DesktopTheme.controlShape),
         )
     }
@@ -261,35 +310,49 @@ private fun FocusCollapsedControls(state: DesktopShellState, dock: FocusDeckDock
 @Composable
 private fun FocusDeckGripHandle(
     vertical: Boolean,
+    dragging: Boolean,
     onCycle: () -> Unit,
-    onDragEnd: (Offset) -> Unit,
+    onDragStart: () -> Unit,
+    onDragDelta: (Offset) -> Unit,
+    onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
 ) {
-    var dragAccum by remember { mutableStateOf(Offset.Zero) }
-    Box(
-        Modifier
-            .size(width = if (vertical) 24.dp else 16.dp, height = if (vertical) 16.dp else 24.dp)
-            .clip(DesktopTheme.controlShape)
-            .clickable(role = Role.Button, onClick = onCycle)
-            .pointerInput(onDragEnd) {
-                detectDragGestures(
-                    onDragStart = { dragAccum = Offset.Zero },
-                    onDragCancel = { dragAccum = Offset.Zero },
-                    onDragEnd = {
-                        if (dragAccum.getDistance() > 24f) onDragEnd(dragAccum)
-                        dragAccum = Offset.Zero
-                    },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        dragAccum += amount
-                    },
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val startState by rememberUpdatedState(onDragStart)
+    val deltaState by rememberUpdatedState(onDragDelta)
+    val endState by rememberUpdatedState(onDragEnd)
+    val cancelState by rememberUpdatedState(onDragCancel)
+    Box {
+        Box(
+            Modifier
+                .size(width = if (vertical) 24.dp else 16.dp, height = if (vertical) 16.dp else 24.dp)
+                .clip(DesktopTheme.controlShape)
+                .background(if (hovered || dragging) DesktopTheme.hoverSlot else Color.Transparent, DesktopTheme.controlShape)
+                .pointerHoverIcon(PointerIcon.Hand)
+                .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onCycle)
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { startState() },
+                        onDragCancel = { cancelState() },
+                        onDragEnd = { endState() },
+                        onDrag = { change, amount ->
+                            change.consume()
+                            deltaState(amount)
+                        },
+                    )
+                }
+                .semantics { contentDescription = "Move focus deck" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(12.dp)) {
+                drawDesktopChromeGlyph(
+                    DesktopChromeGlyph.DRAG_HANDLE,
+                    if (hovered || dragging) DesktopTheme.ink else DesktopTheme.inkMuted,
                 )
             }
-            .semantics { contentDescription = "Move focus deck" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(12.dp)) {
-            drawDesktopChromeGlyph(DesktopChromeGlyph.DRAG_HANDLE, DesktopTheme.inkMuted)
         }
+        DesktopTooltip(label = "Drag to move \u00B7 Click to cycle edge", visible = hovered && !dragging)
     }
 }
 

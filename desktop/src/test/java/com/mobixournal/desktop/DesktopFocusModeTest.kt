@@ -1,15 +1,20 @@
 package com.mobixournal.desktop
 
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.unit.Density
 import com.mobixournal.desktop.settings.DesktopSettings
 import com.mobixournal.desktop.settings.DesktopSettingsBackup
 import com.mobixournal.desktop.settings.DesktopSettingsState
 import com.mobixournal.desktop.settings.FocusDeckDock
 import com.mobixournal.desktop.settings.FocusDeckStyle
+import com.mobixournal.desktop.shell.DesktopFocusOverlay
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.ShellCommand
 import com.mobixournal.desktop.shell.focusHudShowsPages
 import com.mobixournal.desktop.shell.resolveFocusDockEdge
 import java.io.File
+import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -134,5 +139,64 @@ class DesktopFocusModeTest {
         assertFalse(focusHudShowsPages(1))
         assertTrue(focusHudShowsPages(2))
         assertTrue(focusHudShowsPages(12))
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun `focus deck renders at the configured dock edge and not stuck at top-left`() {
+        val state = DesktopShellState(store("dock-render.properties"))
+        state.newDocument()
+        val tab = requireNotNull(state.active)
+        state.prefs.focus.chooseShowHud(false)
+        state.prefs.chooseFocusMode(true)
+
+        fun renderDeckCentroid(dock: FocusDeckDock): Pair<Double, Double> {
+            state.prefs.focus.chooseDock(dock)
+            val scene = ImageComposeScene(width = 1000, height = 600, density = Density(1f)) {
+                DesktopFocusOverlay(state = state, tab = tab, onSavePicker = {}, onInsertImagePicker = {})
+            }
+            val bytes = try {
+                // Pump frames at 16 ms steps so desktopSurfaceFade() reaches alpha 1f (matches DesktopDialogContractTest).
+                var nanos = 0L
+                repeat(15) {
+                    nanos += 16_000_000L
+                    scene.render(nanos)
+                }
+                scene.render(nanos).encodeToData()?.bytes
+            } finally {
+                scene.close()
+            }
+            val image = ImageIO.read(requireNotNull(bytes).inputStream())
+            var sumX = 0.0
+            var sumY = 0.0
+            var count = 0
+            for (y in 0 until image.height) {
+                for (x in 0 until image.width) {
+                    if ((image.getRGB(x, y) ushr 24) > 0) {
+                        sumX += x
+                        sumY += y
+                        count++
+                    }
+                }
+            }
+            assertTrue("expected non-empty rendered Focus deck pixels for $dock", count > 200)
+            return (sumX / count) to (sumY / count)
+        }
+
+        val (bx, by) = renderDeckCentroid(FocusDeckDock.BOTTOM)
+        assertTrue("BOTTOM deck must sit horizontally centered (x=$bx)", bx in 350.0..650.0)
+        assertTrue("BOTTOM deck must sit near bottom edge (y=$by)", by > 500.0)
+
+        val (tx, ty) = renderDeckCentroid(FocusDeckDock.TOP)
+        assertTrue("TOP deck must sit horizontally centered (x=$tx)", tx in 350.0..650.0)
+        assertTrue("TOP deck must sit near top edge (y=$ty)", ty < 100.0)
+
+        val (lx, ly) = renderDeckCentroid(FocusDeckDock.LEFT)
+        assertTrue("LEFT deck must sit near left edge (x=$lx)", lx < 100.0)
+        assertTrue("LEFT deck must sit vertically centered (y=$ly)", ly in 200.0..400.0)
+
+        val (rx, ry) = renderDeckCentroid(FocusDeckDock.RIGHT)
+        assertTrue("RIGHT deck must sit near right edge (x=$rx)", rx > 900.0)
+        assertTrue("RIGHT deck must sit vertically centered (y=$ry)", ry in 200.0..400.0)
     }
 }

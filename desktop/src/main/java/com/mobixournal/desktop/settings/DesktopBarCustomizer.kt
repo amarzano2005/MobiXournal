@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -249,6 +250,7 @@ private fun DraggableBarChip(
     onDragStep: (Int) -> Unit,
 ) {
     var dragAccum by remember { mutableStateOf(0f) }
+    val currentDragStep by rememberUpdatedState(onDragStep)
     val isSep = item == BarToolItem.DIVIDER
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -277,10 +279,10 @@ private fun DraggableBarChip(
                         dragAccum += amount.x
                         if (dragAccum > 32f) {
                             dragAccum = 0f
-                            onDragStep(1)
+                            currentDragStep(1)
                         } else if (dragAccum < -32f) {
                             dragAccum = 0f
-                            onDragStep(-1)
+                            currentDragStep(-1)
                         }
                     },
                 )
