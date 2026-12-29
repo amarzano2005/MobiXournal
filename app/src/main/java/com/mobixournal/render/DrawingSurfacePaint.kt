@@ -347,6 +347,11 @@ internal fun DrawingSurfaceView.drawPageElements(canvas: Canvas, box: PageBox) {
         drawKaraokePage(canvas, box, karaoke, hidden)
         return
     }
+    val heldConsumed = heldConsumedStrokes(box)
+    if (heldConsumed.isNotEmpty()) {
+        drawPageElementsWithDimmedHold(canvas, box, hidden, heldConsumed)
+        return
+    }
     val scrolling = scroll.active || momentum.isFlinging || viewport.chromeAnimating
     if (elementRenderer.hiddenTextElement == null && inkCacheUsable &&
         inkCache.draw(canvas, box, scrollX, scrollY, hidden, preferStandIn = scrolling, skipRasterize = deferRaster())

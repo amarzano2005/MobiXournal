@@ -43,6 +43,7 @@ import com.mobixournal.design.DesignTokens
 import com.mobixournal.format.SaveFormat
 import com.mobixournal.format.model.Tool
 import com.mobixournal.render.DrawingSurfaceView
+import com.mobixournal.render.applyShapeRecognitionSettings
 import com.mobixournal.render.clearSelection
 import com.mobixournal.render.EraserMode
 import com.mobixournal.render.GuideKind
@@ -215,11 +216,7 @@ fun DrawingSurfaceView.applySettings(s: AppSettings) {
     penPressure.multiplier = s.pressureMultiplier
     penPressure.minimum = s.minimumPressure
     strokePrecision = s.strokePrecision
-    recognizeShapes = s.recognizeShapes
-    shapeRecognitionSensitivity = s.shapeRecognitionSensitivity
-    // The hold's own switch lives with the hold (`HoldSnap`), not on the view: one trigger or the other.
-    holdSnap.enabled = s.recognizeOnHold
-    holdSnap.sensitivity = s.shapeRecognitionSensitivity
+    applyShapeRecognitionSettings(s.recognizeShapes, s.recognizeOnHold, s.shapeRecognitionSensitivity, s.shapeCalibration)
     gestures.defaultAspectLocked = s.defaultFigureAspectLock
     // The pen-tip ring's slots: the factory ring both shells carry — the palette's first five colours (the
     // editable custom colour last), the three widths, then the six tools, ending on the pen. Rebuilt with
@@ -463,7 +460,7 @@ fun EditorScreen(
                 ui.width = settings.shapeWidth
                 ui.panes.forEach { it.surface?.baseWidthPt = settings.shapeWidth }
             }
-            ui.panes.forEach { it.surface?.applySettings(settings) }
+            ui.panes.forEach { it.surface?.applySettings(settings); it.surface?.bindShapeCalibration(settings, onSettingsChange) }
         }
 
         // Settings is overlaid on top of the still-composed editor rather than replacing it, so the

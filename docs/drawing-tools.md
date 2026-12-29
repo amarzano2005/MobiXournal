@@ -250,6 +250,9 @@ The list scrolls near its ends while dragging. On Android, the rail's **Tool** m
 eraser mode, and line style sits in the **Colour & size** pop-up. Fill has no control at all any
 more: nothing sets it, so a stroke drawn in this app is never flooded — while the *format* keeps
 `<stroke fill>`, so a document that already carries it still reads, renders and re-saves untouched
-(`XoppReader`/`XoppWriter`, `PageRenderer.drawElements` → `StrokePainter.draw(fill = …)`).
+(`XoppReader`/`XoppWriter`, `PageRenderer.drawElements` → `StrokePainter.draw(fill = …)`). On both shells,
+shape recognition defaults to **On hold**; selecting freehand strokes with the lasso also exposes
+**Beautify shapes** (`ChromeGlyph.BEAUTIFY`) on the floating selection bar to convert and align diagram
+shapes in one undoable edit while leaving handwriting clusters untouched.
 
 Authoring and placing non-stroke elements — text, LaTeX, images, plots, tables and circuits — and thevertical-space tool are [element-authoring.md](element-authoring.md)'s.

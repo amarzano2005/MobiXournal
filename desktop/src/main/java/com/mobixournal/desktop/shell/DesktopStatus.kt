@@ -208,6 +208,14 @@ private fun RowScope.StatusCenterReadings(
         BandGap()
     }
     DesktopPdfTextNotice.text?.let { message -> PdfTextBandNotice(message) }
+    com.mobixournal.desktop.sheet.DesktopBeautifyNotice.text?.let { message ->
+        androidx.compose.runtime.LaunchedEffect(message) {
+            kotlinx.coroutines.delay(3_500L)
+            com.mobixournal.desktop.sheet.DesktopBeautifyNotice.clear()
+        }
+        Text(message, color = DesktopTheme.inkSecondary, style = DesktopTheme.label, maxLines = 1)
+        Spacer(Modifier.width(12.dp))
+    }
     DesktopExportNotice.text?.let { message ->
         Text(message, color = DesktopTheme.inkSecondary, style = DesktopTheme.label, maxLines = 1)
         Spacer(Modifier.width(12.dp))

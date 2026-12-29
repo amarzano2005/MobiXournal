@@ -30,19 +30,21 @@ internal fun FiguresSettings(policy: DesktopSettingsState) {
 @Composable
 private fun FigureRecognitionGroup(policy: DesktopSettingsState) {
     val defaultRecog = when {
-        !SharedSettings.bool("figure.recognizeShapes") -> ShapeRecognition.OFF
+        SharedSettings.bool("figure.recognizeShapes") -> ShapeRecognition.ON_LIFT
         SharedSettings.bool("figure.recognizeOnHold") -> ShapeRecognition.ON_HOLD
-        else -> ShapeRecognition.ON_LIFT
+        else -> ShapeRecognition.OFF
     }
     SettingsGroup(
         title = "Shape recognition",
         onReset = {
             policy.figures.chooseRecognition(defaultRecog)
             policy.figures.chooseRecognitionSensitivity(ShapeRecognizer.DEFAULT_SENSITIVITY)
+            policy.figures.resetCalibration()
             policy.noteChange("Shape recognition reset")
         },
         resetEnabled = policy.figures.recognition != defaultRecog ||
-            policy.figures.recognitionSensitivity != ShapeRecognizer.DEFAULT_SENSITIVITY,
+            policy.figures.recognitionSensitivity != ShapeRecognizer.DEFAULT_SENSITIVITY ||
+            !policy.figures.shapeCalibration.isDefault(),
     ) {
         SettingsSegmentedRow(
             label = "Snap when",
@@ -64,6 +66,26 @@ private fun FigureRecognitionGroup(policy: DesktopSettingsState) {
                 step = 0.1f,
                 format = { v -> "${String.format(Locale.ROOT, "%.1f", v)}×" },
                 onValue = policy.figures::chooseRecognitionSensitivity,
+            )
+        }
+        SettingsRow(
+            label = "Local calibration",
+            note = if (policy.figures.shapeCalibration.isDefault()) {
+                "All shape classes use balanced defaults."
+            } else {
+                "Adapted locally from your kept ink and undo choices."
+            },
+        ) {
+            DesktopButton(
+                label = "Reset calibration",
+                variant = DesktopButtonVariant.Secondary,
+                enabled = !policy.figures.shapeCalibration.isDefault(),
+                minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                style = DesktopTheme.label,
+                onClick = {
+                    policy.figures.resetCalibration()
+                    policy.noteChange("Shape calibration reset")
+                },
             )
         }
     }

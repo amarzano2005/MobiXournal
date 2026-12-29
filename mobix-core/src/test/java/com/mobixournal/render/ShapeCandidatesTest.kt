@@ -129,8 +129,15 @@ class ShapeCandidatesTest {
         val squareCands = ShapeRecognizer.classifyAll(square, width)
         assertTrue("ambiguous square/rectangle must show pill", ShapeCandidates.shouldShowPill(squareCands, isHolding = false))
 
-        val circle = arcPoints(200.0, 200.0, 80.0, 0.0, 360.0, 48)
-        val circleCands = ShapeRecognizer.classifyAll(circle, width)
-        assertTrue("ambiguous circle/ellipse must show pill", ShapeCandidates.shouldShowPill(circleCands, isHolding = false))
+        val oval = (0..48).map { i ->
+            val a = 2.0 * Math.PI * i / 48.0
+            StrokePoint(200.0 + 92.0 * kotlin.math.cos(a), 200.0 + 76.0 * kotlin.math.sin(a), width)
+        }
+        val ovalCands = ShapeRecognizer.classifyAll(oval, width)
+        assertTrue("ambiguous circle/ellipse must show pill", ShapeCandidates.shouldShowPill(ovalCands, isHolding = false))
+
+        val perfectCircle = arcPoints(200.0, 200.0, 80.0, 0.0, 360.0, 48)
+        val perfectCands = ShapeRecognizer.classifyAll(perfectCircle, width)
+        assertTrue("unambiguous perfect circle should not fabricate a rectangle pill", !ShapeCandidates.shouldShowPill(perfectCands, isHolding = false))
     }
 }

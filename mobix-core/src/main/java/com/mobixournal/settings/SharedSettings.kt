@@ -102,7 +102,7 @@ object SharedSettings {
             scope = SettingScope.BOTH,
             androidKey = "recognize_shapes",
             desktopKey = "figure.recognizeShapes",
-            defaultText = "true",
+            defaultText = "false",
         ),
         SettingDeclaration(
             id = "figure.recognizeOnHold",
@@ -110,7 +110,7 @@ object SharedSettings {
             scope = SettingScope.BOTH,
             androidKey = "recognize_on_hold",
             desktopKey = "figure.recognizeOnHold",
-            defaultText = "false",
+            defaultText = "true",
         ),
         SettingDeclaration(
             id = "figure.defaultAspectLock",

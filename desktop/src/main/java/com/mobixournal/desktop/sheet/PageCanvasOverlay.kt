@@ -82,7 +82,18 @@ internal fun DrawScope.paintLiveOverlay(
     pxPerPt: Float,
     measurer: TextMeasurer,
     selectedSplineNodeIndex: Int = 0,
+    heldConsumedRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
 ) {
+    // Dim preceding strokes replaced by an active multi-stroke hold preview so there is no double ink.
+    if (heldConsumedRefs.isNotEmpty()) {
+        val dimmed = heldConsumedRefs.mapNotNull { ref ->
+            val el = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
+            if (el is com.mobixournal.format.model.Stroke) {
+                el.copy(color = (el.color and 0x00FFFFFF) or (0x2E shl 24))
+            } else null
+        }
+        if (dimmed.isNotEmpty()) drawElements(dimmed, pxPerPt, measurer)
+    }
     // The instrument first, under the stroke being drawn: the amber wash is 13 % of the sheet, so ink laid
     // along it reads as ink on paper ruled by a tool rather than as ink hidden under chrome.
     paintPlacedGuide(guide, pxPerPt, guideAim)

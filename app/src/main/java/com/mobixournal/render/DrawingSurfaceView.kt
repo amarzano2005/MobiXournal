@@ -933,6 +933,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** Revert the most recent edit (stroke or erase gesture). No-op when there's nothing to undo. */
     fun undo() {
         if (isReadOnly) return
+        shapeCandidates.onUndo(edits)
         shapeCandidates.clear()
         doc = history.undo(doc) ?: return
         afterHistoryMove()

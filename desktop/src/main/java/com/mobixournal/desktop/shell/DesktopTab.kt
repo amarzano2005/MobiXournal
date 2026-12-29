@@ -104,6 +104,29 @@ class DesktopTab(
     var canvasDensity: Float by mutableStateOf(1f)
     /** Live multi-hypothesis shape candidate pill state (shared with Surface Dial cycling). */
     internal val shapeCandidates = com.mobixournal.desktop.sheet.DesktopShapeCandidateState()
+    /** Preceding layer strokes dimmed while a multi-stroke hold preview replaces them. */
+    var heldConsumedRefs: Set<com.mobixournal.render.ElementRef> by mutableStateOf(emptySet())
+    internal var shapeCalibration: com.mobixournal.render.ShapeCalibration = com.mobixournal.render.ShapeCalibration.EMPTY
+    internal var onCalibrationFeedback: ((com.mobixournal.render.FigureKind, Boolean) -> Unit)? = null
+    private var lastSnappedKind: com.mobixournal.render.FigureKind? = null
+    private var lastSnappedStateId: Long = -1L
+
+    internal fun flushPendingCalibration() {
+        val kind = lastSnappedKind ?: return
+        if (history.stateId != lastSnappedStateId) {
+            lastSnappedKind = null; lastSnappedStateId = -1L
+            onCalibrationFeedback?.invoke(kind, true)
+        }
+    }
+
+    internal fun recordShapeSnap(kind: com.mobixournal.render.FigureKind) {
+        lastSnappedKind = kind; lastSnappedStateId = history.stateId
+    }
+
+    internal fun recordShapeRejection(kind: com.mobixournal.render.FigureKind) {
+        lastSnappedKind = null; lastSnappedStateId = -1L
+        onCalibrationFeedback?.invoke(kind, false)
+    }
 
     var selectedSplineNodeIndex: Int by mutableStateOf(0)
 
@@ -409,8 +432,13 @@ class DesktopTab(
 
     /** Undo the last command of **this tab**, restoring the page window with it. False when empty. */
     fun undo(): Boolean {
+        val snapped = lastSnappedKind
         val previous = history.undo(document.snapshot()) ?: return false
+        if (snapped != null && kotlin.math.abs(history.stateId - lastSnappedStateId) <= 2L) {
+            recordShapeRejection(snapped)
+        }
         shapeCandidates.dismiss()
+        heldConsumedRefs = emptySet()
         document.restore(previous)
         syncHistory()
         return true

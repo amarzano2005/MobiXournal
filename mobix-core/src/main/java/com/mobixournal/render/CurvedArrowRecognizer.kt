@@ -35,6 +35,7 @@ internal object CurvedArrowRecognizer {
     private const val MIN_BARB_BACK_FRACTION = 0.06
     private const val MAX_CHEVRON_INTERIOR_DEG = 145.0
     const val RETURN_TO_TIP = 0.14
+    private const val CURVED_RETURN_TO_TIP = 0.24
     private const val TIP_REVISIT_TOL = 0.06
     val BARB_ANGLE_RAD = 28.0 * PI / 180.0
     private const val MAX_SHAFT_BOW = 0.10
@@ -92,15 +93,18 @@ internal object CurvedArrowRecognizer {
         val tipARef = points[rawA]
         val tipBRef = points[rawB]
         val revisitTol = TIP_REVISIT_TOL * rawDist * scale
-        // Walk inward only to the last visit within a tight tip-revisit radius so barbs (~0.10-0.55)
-        // are never absorbed into the shaft.
+        // Take the last departure from tip A before tip B and the first arrival at tip B after it,
+        // so return barbs never leak into the shaft regardless of barb vs shaft sampling density.
         var startIdx = rawA
-        var endIdx = rawB
         for (i in rawA + 1 until rawB) {
-            if (dist(points[i], tipARef) <= revisitTol && i - rawA <= (rawB - rawA) / 2) startIdx = i
+            if (dist(points[i], tipARef) <= revisitTol) startIdx = i
         }
-        for (i in rawB - 1 downTo rawA + 1) {
-            if (dist(points[i], tipBRef) <= revisitTol && rawB - i <= (rawB - rawA) / 2) endIdx = i
+        var endIdx = rawB
+        for (i in startIdx + 1..rawB) {
+            if (dist(points[i], tipBRef) <= revisitTol) {
+                endIdx = i
+                break
+            }
         }
         if (startIdx >= endIdx || startIdx < MIN_HEAD_SAMPLES || points.lastIndex - endIdx < MIN_HEAD_SAMPLES) {
             return null
@@ -150,7 +154,9 @@ internal object CurvedArrowRecognizer {
             val (tx, ty) = fit.endTangent
             val refLen = fit.chord
             val head = points.subList(tipIdx, points.size)
-            val chev = validChevronAroundTip(head, tip, tx, ty, refLen, scale, requireReturn = true) ?: continue
+            val chev = validChevronAroundTip(
+                head, tip, tx, ty, refLen, scale, requireReturn = true, returnTolFraction = CURVED_RETURN_TO_TIP,
+            ) ?: continue
             val pts = buildCurvedArrowPoints(fit, widthPt, startBarbLen = null, endBarbLen = chev.barbLength)
             return RecognisedFigure(FigureKind.CURVED_ARROW, pts)
         }
@@ -177,10 +183,12 @@ internal object CurvedArrowRecognizer {
                 val (stx, sty) = fit.startTangent
                 val (etx, ety) = fit.endTangent
                 val chevStart = validChevronAroundTip(
-                    headStart, points[startIdx], -stx, -sty, refLen, scale, requireReturn = true,
+                    headStart, points[startIdx], -stx, -sty, refLen, scale,
+                    requireReturn = true, returnTolFraction = CURVED_RETURN_TO_TIP,
                 ) ?: continue
                 val chevEnd = validChevronAroundTip(
-                    points.subList(endIdx, points.size), points[endIdx], etx, ety, refLen, scale, requireReturn = true,
+                    points.subList(endIdx, points.size), points[endIdx], etx, ety, refLen, scale,
+                    requireReturn = true, returnTolFraction = CURVED_RETURN_TO_TIP,
                 ) ?: continue
                 val avgBarb = 0.5 * (chevStart.barbLength + chevEnd.barbLength)
                 val pts = buildCurvedArrowPoints(fit, widthPt, startBarbLen = avgBarb, endBarbLen = avgBarb)
@@ -245,6 +253,7 @@ internal object CurvedArrowRecognizer {
         refLen: Double,
         scale: Double,
         requireReturn: Boolean,
+        returnTolFraction: Double = RETURN_TO_TIP,
     ): ChevronStats? {
         if (head.size < 3 || refLen < EPS) return null
         var plus: StrokePoint? = null
@@ -279,7 +288,7 @@ internal object CurvedArrowRecognizer {
         if (requireReturn) {
             val lo = min(plusIdx, minusIdx)
             val hi = max(plusIdx, minusIdx)
-            val tol = RETURN_TO_TIP * refLen * scale
+            val tol = returnTolFraction * refLen * scale
             val returned = (lo..hi).any { dist(head[it], tip) <= tol }
             if (!returned) return null
         }
@@ -398,7 +407,7 @@ internal object CurvedArrowRecognizer {
             val l2 = hypot(d2x, d2y)
             if (l1 < EPS || l2 < EPS) continue
             val dot = (d1x * d2x + d1y * d2y) / (l1 * l2)
-            if (dot < 0.05) scored += i to dot
+            if (dot < 0.15) scored += i to dot
         }
         return scored.sortedBy { it.second }.map { it.first }
     }

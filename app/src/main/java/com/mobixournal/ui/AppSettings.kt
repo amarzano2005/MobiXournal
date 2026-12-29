@@ -148,6 +148,7 @@ data class AppSettings(
     val recognizeShapes: Boolean = SharedSettings.bool("figure.recognizeShapes"),
     val recognizeOnHold: Boolean = SharedSettings.bool("figure.recognizeOnHold"),
     val shapeRecognitionSensitivity: Float = 1f,
+    val shapeCalibration: String = "",
     /** Whether newly inserted figures start with proportion lock enabled (closed padlock). */
     val defaultFigureAspectLock: Boolean = SharedSettings.bool("figure.defaultAspectLock"),
     /** Pull shape-tool endpoints onto the page background's ruling (grid/lined sheets only). */
@@ -580,6 +581,7 @@ class SettingsStore(context: Context) {
         const val KEY_RECOGNIZE_SHAPES = "recognize_shapes"
         const val KEY_DEFAULT_FIGURE_ASPECT_LOCK = "default_figure_aspect_lock"
         const val KEY_RECOGNIZE_ON_HOLD = "recognize_on_hold"
+        const val KEY_SHAPE_CALIBRATION = "shape_calibration"
         const val KEY_SNAP_GRID = "snap_to_grid"
         const val KEY_SNAP_ROTATION = "snap_rotation"
         const val KEY_GUIDE_KIND = "guide_kind"

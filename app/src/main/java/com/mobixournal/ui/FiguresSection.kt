@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mobixournal.render.ShapeCalibration
 import com.mobixournal.render.ShapeRecognition
 import com.mobixournal.render.ShapeRecognizer
 import com.mobixournal.render.TrapezoidKind
@@ -146,6 +147,52 @@ internal fun ShapeRecognitionControls(settings: AppSettings, onChange: (AppSetti
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+    }
+    ShapeCalibrationRow(settings, onChange)
+}
+
+internal fun com.mobixournal.render.DrawingSurfaceView.bindShapeCalibration(
+    settings: AppSettings,
+    onChange: (AppSettings) -> Unit,
+) {
+    shapeCandidates.onCalibrationFeedback = { kind, accepted ->
+        val next = ShapeCalibration.decode(settings.shapeCalibration).record(kind, accepted).encode()
+        if (next != settings.shapeCalibration) {
+            onChange(settings.copy(shapeCalibration = next))
+        }
+    }
+}
+
+@Composable
+private fun ShapeCalibrationRow(settings: AppSettings, onChange: (AppSettings) -> Unit) {
+    val calibration = ShapeCalibration.decode(settings.shapeCalibration)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Local calibration",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = if (calibration.isDefault()) {
+                    "All shape classes use balanced defaults."
+                } else {
+                    "Adapted locally from your kept ink and undo choices."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        TextButton(
+            onClick = { onChange(settings.copy(shapeCalibration = "")) },
+            enabled = !calibration.isDefault(),
+        ) {
+            Text("Reset calibration")
         }
     }
 }

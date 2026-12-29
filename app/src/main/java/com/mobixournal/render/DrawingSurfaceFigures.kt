@@ -38,10 +38,20 @@ fun DrawingSurfaceView.selectionIsHighlighterOnly(): Boolean {
 internal fun DrawingSurfaceView.recogniseStroke(raw: List<StrokePoint>): RecognisedFigure? {
     val recognisable = tool == Tool.PEN || tool == Tool.HIGHLIGHTER
     if (!recognizeShapes || !recognisable || raw.isEmpty()) return null
+    val activeElements = pageAt(ink.currentPage)?.let { p ->
+        p.layers.getOrNull(resolvedActiveLayer(p))?.elements
+    }.orEmpty()
+    if (HandwritingGuard.isLikelyHandwritingStroke(raw, activeElements, zoom)) return null
     // Keep the thickness the stroke was actually drawn at, not the un-scaled base width, so
     // snapping to a primitive doesn't fatten the line under the user's hand.
-    val fig = ShapeRecognizer.classify(raw, raw.map { it.width }.average(), shapeRecognitionSensitivity, zoom)
-        ?: return null
+    val fig = ShapeRecognizer.classify(
+        points = raw,
+        widthPt = raw.map { it.width }.average(),
+        sensitivity = shapeRecognitionSensitivity,
+        zoom = zoom,
+        minLinePt = ShapeRecognizer.AUTO_MIN_LINE_SIZE_PT,
+        calibration = shapeCandidates.calibration,
+    ) ?: return null
     return pageContextSnap(ink.currentPage, isHold = false)?.let { ContextShapeSnap.snap(fig, it).figure } ?: fig
 }
 

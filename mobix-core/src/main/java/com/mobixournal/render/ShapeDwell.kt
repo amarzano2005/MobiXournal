@@ -100,7 +100,10 @@ object ShapeDwell {
         widthPt: Double,
         sensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
         zoom: Float = 1.0f,
-    ): RecognisedFigure? = ShapeRecognizer.classify(samples, widthPt, sensitivity, zoom)
+        calibration: ShapeCalibration = ShapeCalibration.EMPTY,
+    ): RecognisedFigure? = ShapeRecognizer.classify(
+        samples, widthPt, sensitivity, zoom, calibration = calibration,
+    )
 
     /**
      * Multi-stroke-aware hold-to-snap evaluation: composes closing polygons, two-semicircle circles,
@@ -115,10 +118,13 @@ object ShapeDwell {
         lineStyle: LineStyle = LineStyle.PLAIN,
         sensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
         zoom: Float = 1.0f,
+        calibration: ShapeCalibration = ShapeCalibration.EMPTY,
     ): DwellMatch? {
         if (samples.size < 3) return null
-        val context = RecognitionContext(sensitivity, zoom)
-        val singles = ShapeRecognizer.classifyAll(samples, widthPt, sensitivity, zoom)
+        val context = RecognitionContext(sensitivity, zoom, calibration)
+        val singles = ShapeRecognizer.classifyAll(
+            samples, widthPt, sensitivity, zoom, calibration = calibration,
+        )
         val topSingle = singles.firstOrNull()?.figure
         val singleGeometric = singles.filter { !it.isKeepInk }
 

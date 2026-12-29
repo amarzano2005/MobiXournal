@@ -1,4 +1,6 @@
 package com.mobixournal.desktop.sheet
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopImagePlacement
@@ -91,6 +93,9 @@ enum class SelectionAction {
 
     /** Open the selected living entity's editor — never an edit by itself, so the shell answers it. */
     EDIT, TOGGLE_PROPORTIONS,
+
+    /** Retroactively recognise & align shapes inside the selection in one undoable edit. */
+    BEAUTIFY,
 
     /** Direct spline knot & loop operations on the floating selection bar. */
     SPLINE_ADD_NODE,
@@ -441,6 +446,50 @@ internal fun performSelection(
     SelectionAction.SPLINE_TOGGLE_CLOSED -> splineToggleClosed(tab, onEdited)
     SelectionAction.EDIT -> false
     SelectionAction.TOGGLE_PROPORTIONS -> toggleSelectionProportions(tab, onEdited)
+    SelectionAction.BEAUTIFY -> beautifySelection(tab, onEdited)
+}
+
+internal object DesktopBeautifyNotice {
+    var text by androidx.compose.runtime.mutableStateOf<String?>(null)
+        private set
+
+    fun show(message: String) { text = message }
+    fun clear() { text = null }
+}
+
+internal fun selectionHasBeautifiableStrokes(tab: DesktopTab): Boolean {
+    val sel = tab.selection ?: return false
+    val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
+    return com.mobixournal.render.SelectionBeautifier.hasBeautifiableStrokes(page, sel.refs)
+}
+
+internal fun beautifySelection(tab: DesktopTab, onEdited: (Int) -> Unit = {}): Boolean {
+    val sel = tab.selection ?: return false
+    val index = tab.page
+    val page = runCatching { tab.document.page(index) }.getOrNull() ?: return false
+    val result = com.mobixournal.render.SelectionBeautifier.beautify(
+        page = page,
+        selectedRefs = sel.refs,
+        snapToGrid = false,
+        sensitivity = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
+        zoom = tab.viewport.zoom,
+        calibration = tab.shapeCalibration,
+    )
+    if (result.convertedCount == 0) {
+        DesktopBeautifyNotice.show("No shapes recognised in selection")
+        return false
+    }
+    DesktopBeautifyNotice.clear()
+    val before = tab.document.snapshot()
+    if (tab.document.editPage(index) { result.page } == null) return false
+    tab.record(before)
+    if (result.replacedRefs.isNotEmpty()) {
+        val b = SelectionOps.boundsOf(SelectionOps.elementsAt(result.page, result.replacedRefs))
+        val region = if (b != null) rectRegion(b.left, b.top, b.right, b.bottom) else sel.region
+        tab.selection = PageSelection(region, result.replacedRefs)
+    }
+    onEdited(index)
+    return true
 }
 
 private fun editSelectedSpline(

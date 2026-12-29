@@ -27,6 +27,38 @@ internal class PostSnapCandidateState {
     var lineStyle: LineStyle = LineStyle.PLAIN
     var tool: Tool = Tool.PEN
     var onChanged: (() -> Unit)? = null
+    var calibration: ShapeCalibration = ShapeCalibration.EMPTY
+    var lastSnappedKind: FigureKind? = null
+    var lastSnappedEdits: Int = -1
+    var onCalibrationFeedback: ((FigureKind, Boolean) -> Unit)? = null
+
+    fun flushPendingAcceptance(currentEdits: Int) {
+        val kind = lastSnappedKind ?: return
+        if (currentEdits > lastSnappedEdits) {
+            lastSnappedKind = null
+            lastSnappedEdits = -1
+            onCalibrationFeedback?.invoke(kind, true)
+        }
+    }
+
+    fun recordSnap(kind: FigureKind, editsCount: Int) {
+        flushPendingAcceptance(editsCount)
+        lastSnappedKind = kind
+        lastSnappedEdits = editsCount
+    }
+
+    fun recordRejection(kind: FigureKind) {
+        lastSnappedKind = null
+        lastSnappedEdits = -1
+        onCalibrationFeedback?.invoke(kind, false)
+    }
+
+    fun onUndo(editsBeforeUndo: Int) {
+        val kind = lastSnappedKind ?: return
+        if (editsBeforeUndo - lastSnappedEdits in 0..2) {
+            recordRejection(kind)
+        }
+    }
 
     val hasPostSnap: Boolean
         get() = ShapeCandidates.shouldShowPill(candidates, isHolding = false) && beforeDoc != null
@@ -67,6 +99,10 @@ internal fun DrawingSurfaceView.pickShapeCandidate(index: Int) {
     if ((holdSnap.snapped || holdSnap.keepInkChosen) &&
         ShapeCandidates.shouldShowPill(holdSnap.candidates, isHolding = true)
     ) {
+        val picked = holdSnap.candidates.getOrNull(index)
+        if (picked != null && picked.isKeepInk) {
+            holdSnap.figure?.kind?.let { shapeCandidates.recordRejection(it) }
+        }
         holdSnap.selectCandidate(index)
         return
     }
@@ -76,6 +112,9 @@ internal fun DrawingSurfaceView.pickShapeCandidate(index: Int) {
     val basePage = before.pages.getOrNull(state.pageIndex) ?: return
     val layer = basePage.layers.getOrNull(state.layerIndex) ?: return
     val chosen = state.candidates[index]
+    if (chosen.isKeepInk) {
+        state.candidates.firstOrNull { !it.isKeepInk }?.figure?.kind?.let { state.recordRejection(it) }
+    }
     val newElement: Element = if (chosen.isKeepInk) {
         val simplified = StrokeSimplifier.simplify(
             state.rawPoints,
@@ -255,4 +294,56 @@ internal fun DrawingSurfaceView.recordPostSnapCandidates(
     shapeCandidates.lineStyle = currentLineStyle
     shapeCandidates.tool = tool
     shapeCandidates.onChanged?.invoke()
+}
+
+internal fun DrawingSurfaceView.applyShapeRecognitionSettings(
+    recognizeOnLift: Boolean,
+    recognizeOnHold: Boolean,
+    sensitivity: Float,
+    calibrationEncoded: String,
+) {
+    recognizeShapes = recognizeOnLift
+    shapeRecognitionSensitivity = sensitivity
+    holdSnap.enabled = recognizeOnHold
+    holdSnap.sensitivity = sensitivity
+    val decoded = ShapeCalibration.decode(calibrationEncoded)
+    shapeCandidates.calibration = decoded
+    holdSnap.calibration = decoded
+}
+
+internal fun DrawingSurfaceView.heldConsumedStrokes(box: PageBox): Set<Stroke> {
+    if (box.index != ink.currentPage) return emptySet()
+    val current = ink.current ?: return emptySet()
+    val count = holdSnap.hiddenPreviousCount(current.size)
+    if (count <= 0) return emptySet()
+    val layer = box.page.layers.getOrNull(resolvedActiveLayer(box.page)) ?: return emptySet()
+    val set = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Stroke, Boolean>())
+    for (el in layer.elements.takeLast(count)) {
+        if (el is Stroke) set.add(el)
+    }
+    return set
+}
+
+internal fun DrawingSurfaceView.drawPageElementsWithDimmedHold(
+    canvas: android.graphics.Canvas,
+    box: PageBox,
+    hidden: Set<Int>,
+    heldConsumed: Set<Stroke>,
+) {
+    val offsetX = box.leftPx - scrollX
+    val offsetY = box.topPx - scrollY
+    PageRenderer.drawElements(
+        canvas, box.page, box.scale, offsetX, offsetY,
+        strokePainter, elementRenderer, hidden, visibleBounds(box),
+        strokeOverride = { s ->
+            if (s in heldConsumed) {
+                val dimmed = (s.color and 0x00FFFFFF) or (0x2E shl 24)
+                strokePainter.draw(
+                    canvas, s.points, s.tool, dimmed, box.scale, offsetX, offsetY,
+                    s.lineStyle, s.fill, capStyle = s.capStyle,
+                )
+                true
+            } else false
+        },
+    )
 }

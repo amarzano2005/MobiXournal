@@ -182,10 +182,140 @@ object ContextShapeSnap {
             FigureKind.LINE -> snapLinear(figure, context, basePinR, invZoom)
             FigureKind.ARROW -> snapLinear(figure, context, basePinR, invZoom)
             FigureKind.DOUBLE_ARROW -> if (figure.points.size == 8) snapLinear(figure, context, basePinR, invZoom) else AdjustResult(figure, null)
+            FigureKind.CURVED_ARROW -> snapCurvedArrow(figure, context, basePinR, invZoom)
+            FigureKind.POLYLINE -> snapPolyline(figure, context, basePinR, invZoom)
             FigureKind.CIRCLE -> snapCircle(figure, context, basePinR, concentricR, tangentR, invZoom)
             FigureKind.RECTANGLE -> snapRectangle(figure, context, basePinR, alignR, invZoom)
             else -> AdjustResult(figure, null)
         }
+    }
+
+    private fun snapPolyline(
+        figure: RecognisedFigure,
+        ctx: PageContextSnap,
+        basePinR: Double,
+        invZoom: Double,
+    ): AdjustResult {
+        if (figure.points.size != 3) return AdjustResult(figure, null)
+        val p0 = figure.points[0]
+        val c0 = figure.points[1]
+        val p2 = figure.points[2]
+        val widthPt = p0.width
+        val leg1 = hypot(c0.x - p0.x, c0.y - p0.y)
+        val leg2 = hypot(p2.x - c0.x, p2.y - c0.y)
+        val totalLen = leg1 + leg2
+        val minLen = (if (ctx.isHold) MIN_HOLD_LINEAR_PT else MIN_AUTO_FIGURE_PT) * invZoom
+        if (leg1 < EPS || totalLen < minLen) return AdjustResult(figure, null)
+
+        val pinR = min(basePinR, totalLen * MAX_PIN_PULL_FRACTION)
+        val minSpan = max(MIN_SURVIVING_LENGTH_PT * invZoom, hypot(p2.x - p0.x, p2.y - p0.y) * MIN_SURVIVING_LENGTH_FRACTION)
+        var sx = p0.x
+        var sy = p0.y
+        var ex = p2.x
+        var ey = p2.y
+        var startPinned = false
+        var guide: ShapeSnapGuide? = null
+
+        nearestPin(sx, sy, ctx.pins, pinR)?.let {
+            sx = it.x; sy = it.y; startPinned = true
+            guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, "Pin:${it.x.toInt()},${it.y.toInt()}")
+        }
+        nearestPin(
+            ex, ey, ctx.pins, pinR,
+            excludeX = if (startPinned) sx else null,
+            excludeY = if (startPinned) sy else null,
+            excludeRadius = minSpan,
+        )?.let {
+            ex = it.x; ey = it.y
+            guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, "Pin:${it.x.toInt()},${it.y.toInt()}")
+        }
+        if (guide == null && ctx.snapToGrid && ctx.gridLattice.active) {
+            val (gx0, gy0) = ctx.gridLattice.snap(sx, sy)
+            val (gx1, gy1) = ctx.gridLattice.snap(ex, ey)
+            if (hypot(gx0 - sx, gy0 - sy) <= pinR) {
+                sx = gx0; sy = gy0
+                guide = ShapeSnapGuide(sx, sy, ex, ey, "Grid", -1, "Grid")
+            }
+            if (hypot(gx1 - ex, gy1 - ey) <= pinR && hypot(gx1 - sx, gy1 - sy) >= minSpan) {
+                ex = gx1; ey = gy1
+                guide = ShapeSnapGuide(sx, sy, ex, ey, "Grid", -1, "Grid")
+            }
+        }
+        if (guide == null || hypot(ex - sx, ey - sy) < minSpan) return AdjustResult(figure, null)
+        val ux = (c0.x - p0.x) / leg1
+        val uy = (c0.y - p0.y) / leg1
+        val proj = (ex - sx) * ux + (ey - sy) * uy
+        val corner = StrokePoint(sx + ux * proj, sy + uy * proj, widthPt)
+        if (hypot(corner.x - sx, corner.y - sy) < MIN_SURVIVING_LENGTH_PT * invZoom ||
+            hypot(ex - corner.x, ey - corner.y) < MIN_SURVIVING_LENGTH_PT * invZoom
+        ) {
+            return AdjustResult(figure, null)
+        }
+        val rebuilt = listOf(StrokePoint(sx, sy, widthPt), corner, StrokePoint(ex, ey, widthPt))
+        return AdjustResult(figure.copy(points = rebuilt), guide)
+    }
+
+    private fun snapCurvedArrow(
+        figure: RecognisedFigure,
+        ctx: PageContextSnap,
+        basePinR: Double,
+        invZoom: Double,
+    ): AdjustResult {
+        val pts = figure.points
+        if (pts.size < 6) return AdjustResult(figure, null)
+        val start = pts.first()
+        val tip = pts[pts.size - 2]
+        val origChord = hypot(tip.x - start.x, tip.y - start.y)
+        val minLen = (if (ctx.isHold) MIN_HOLD_LINEAR_PT else MIN_AUTO_FIGURE_PT) * invZoom
+        if (origChord < minLen) return AdjustResult(figure, null)
+
+        val pinR = min(basePinR, origChord * MAX_PIN_PULL_FRACTION)
+        val minSpan = max(MIN_SURVIVING_LENGTH_PT * invZoom, origChord * 0.7)
+        var sx = start.x
+        var sy = start.y
+        var ex = tip.x
+        var ey = tip.y
+        var startPinned = false
+        var guide: ShapeSnapGuide? = null
+
+        nearestPin(sx, sy, ctx.pins, pinR)?.let {
+            sx = it.x; sy = it.y; startPinned = true
+            guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, "Pin:${it.x.toInt()},${it.y.toInt()}")
+        }
+        nearestPin(
+            ex, ey, ctx.pins, pinR,
+            excludeX = if (startPinned) sx else null,
+            excludeY = if (startPinned) sy else null,
+            excludeRadius = minSpan,
+        )?.let {
+            ex = it.x; ey = it.y
+            guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, "Pin:${it.x.toInt()},${it.y.toInt()}")
+        }
+        if (guide == null && ctx.snapToGrid && ctx.gridLattice.active) {
+            val (gx0, gy0) = ctx.gridLattice.snap(sx, sy)
+            val (gx1, gy1) = ctx.gridLattice.snap(ex, ey)
+            if (hypot(gx0 - sx, gy0 - sy) <= pinR) {
+                sx = gx0; sy = gy0
+                guide = ShapeSnapGuide(sx, sy, ex, ey, "Grid", -1, "Grid")
+            }
+            if (hypot(gx1 - ex, gy1 - ey) <= pinR) {
+                ex = gx1; ey = gy1
+                guide = ShapeSnapGuide(sx, sy, ex, ey, "Grid", -1, "Grid")
+            }
+        }
+        if (guide == null) return AdjustResult(figure, null)
+        val newChord = hypot(ex - sx, ey - sy)
+        val ratio = newChord / origChord
+        if (newChord < minSpan || ratio < 0.7 || ratio > 1.4) return AdjustResult(figure, null)
+        val dTheta = atan2(ey - sy, ex - sx) - atan2(tip.y - start.y, tip.x - start.x)
+        val cosA = cos(dTheta)
+        val sinA = sin(dTheta)
+        val transformed = pts.map { p ->
+            val dx = (p.x - start.x) * ratio
+            val dy = (p.y - start.y) * ratio
+            StrokePoint(sx + dx * cosA - dy * sinA, sy + dx * sinA + dy * cosA, p.width)
+        }
+        return AdjustResult(figure.copy(points = transformed), guide)
     }
 
     private fun snapLinear(figure: RecognisedFigure, ctx: PageContextSnap, basePinR: Double, invZoom: Double): AdjustResult {

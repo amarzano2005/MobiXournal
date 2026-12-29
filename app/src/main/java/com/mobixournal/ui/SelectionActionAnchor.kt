@@ -19,7 +19,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.mobixournal.render.beautifySelection
 import com.mobixournal.render.canToggleSelectionAspectLock
+import com.mobixournal.render.selectionHasBeautifiableStrokes
 import com.mobixournal.render.clearSelection
 import com.mobixournal.render.copySelection
 import com.mobixournal.render.cutSelection
@@ -61,6 +63,7 @@ private data class SelectionBarCapabilities(
     val splineCanToggleClosed: Boolean = false,
     val splineClosed: Boolean = false,
     val canToggleAspectLock: Boolean = false,
+    val canBeautify: Boolean = false,
 )
 
 private fun currentSelectionCapabilities(
@@ -80,6 +83,7 @@ private fun currentSelectionCapabilities(
         splineCanToggleClosed = spline?.let { it.nodes.size >= 3 || it.closed } == true,
         splineClosed = spline?.closed == true,
         canToggleAspectLock = surface?.canToggleSelectionAspectLock() == true,
+        canBeautify = surface?.selectionHasBeautifiableStrokes() == true,
     )
 } else null
 
@@ -150,6 +154,7 @@ fun SelectionActionAnchor(
     modifier: Modifier = Modifier,
 ) {
     val surface = pane.surface
+    val context = androidx.compose.ui.platform.LocalContext.current
     val paneIndex = ui.panes.indexOf(pane).coerceAtLeast(0)
     val isLiveSelection = pane.selectionRect != null && !ui.isEditingLivingInPane(paneIndex)
     val rect = com.mobixournal.ui.theme.rememberClosingArgument(pane.selectionRect) ?: return
@@ -230,6 +235,14 @@ fun SelectionActionAnchor(
         canToggleAspectLock = caps.canToggleAspectLock,
         aspectLocked = aspectLocked,
         onToggleAspectLock = { aspectLocked = !aspectLocked; surface?.setSelectionAspectLocked(aspectLocked) },
+        canBeautify = caps.canBeautify,
+        onBeautify = {
+            if ((surface?.beautifySelection() ?: 0) == 0) {
+                android.widget.Toast.makeText(
+                    context, "No shapes recognised in selection", android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+        },
         modifier = modifier
             .offset { offset }
             .then(if (canvasSizePx.width > 0) Modifier.widthIn(max = frame.maxWidthDp) else Modifier)

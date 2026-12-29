@@ -208,6 +208,9 @@ class DesktopSettings(val file: File = defaultFile()) {
             properties.getProperty(KEY_RECOGNIZE_SENSITIVITY)?.toFloatOrNull() ?: com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
         )
         set(value) { properties.setProperty(KEY_RECOGNIZE_SENSITIVITY, com.mobixournal.render.ShapeRecognizer.clampSensitivity(value).toString()); save() }
+    var shapeCalibration: String
+        get() = properties.getProperty(KEY_SHAPE_CALIBRATION) ?: ""
+        set(value) { properties.setProperty(KEY_SHAPE_CALIBRATION, value); save() }
     var defaultFigureAspectLock: Boolean
         get() = properties.getProperty(KEY_DEFAULT_FIGURE_ASPECT_LOCK)?.toBooleanStrictOrNull()
             ?: SharedSettings.bool("figure.defaultAspectLock")
@@ -596,6 +599,7 @@ class DesktopSettings(val file: File = defaultFile()) {
         const val KEY_RECOGNIZE_SHAPES = "figure.recognizeShapes"
         const val KEY_RECOGNIZE_ON_HOLD = "figure.recognizeOnHold"
         const val KEY_RECOGNIZE_SENSITIVITY = "figure.recognizeSensitivity"
+        const val KEY_SHAPE_CALIBRATION = "figure.shapeCalibration"
         const val KEY_DEFAULT_FIGURE_ASPECT_LOCK = "figure.defaultAspectLock"
         const val KEY_FOCUS_MODE = "window.focusMode"
 

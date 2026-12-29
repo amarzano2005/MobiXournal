@@ -532,7 +532,7 @@ internal fun DrawScope.paintSheet(
     /** The element the in-place field is retyping, left out of the recorded sheet. */
     skip: Element? = null,
     /** The karaoke driver: when it holds a clip, the sheet is painted directly rather than replayed. */
-    karaoke: DesktopKaraoke? = null, selectedSplineNodeIndex: Int = 0,
+    karaoke: DesktopKaraoke? = null, selectedSplineNodeIndex: Int = 0, heldConsumedRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
 ) {
     val startedAt = System.nanoTime()
     val pxPerPt = zoom * density
@@ -548,7 +548,7 @@ internal fun DrawScope.paintSheet(
         skip = skip,
         karaoke = karaoke,
         liveShift = liveShift,
-        skipRefs = liveSelection?.refs.orEmpty(),
+        skipRefs = liveSelection?.refs.orEmpty() + heldConsumedRefs,
     )
     withTransform({ translate(viewport.offsetX * density, viewport.offsetY * density) }) {
         paintLiveOverlay(
@@ -572,7 +572,7 @@ internal fun DrawScope.paintSheet(
             guide = guide,
             guideAim = guideAim,
             pxPerPt = pxPerPt,
-            measurer = measurer, selectedSplineNodeIndex = selectedSplineNodeIndex,
+            measurer = measurer, selectedSplineNodeIndex = selectedSplineNodeIndex, heldConsumedRefs = heldConsumedRefs,
         )
     }
     // The probe times the paint itself, after the ink was laid down: that is the frame the eye saw.

@@ -390,6 +390,7 @@ internal fun DrawingSurfaceView.commitCurrent() {
     val heldFigure = heldMatch?.figure
     val beforeDoc = session.baseline
     var figure: RecognisedFigure? = null
+    if (!wasShaping) shapeCandidates.flushPendingAcceptance(edits)
 
     val pxPerPt = gestureBox()?.scale ?: zoom
     var snapped = false
@@ -408,6 +409,7 @@ internal fun DrawingSurfaceView.commitCurrent() {
     if (!wasShaping && heldMatch != null && heldMatch.consumedPreviousCount > 0 &&
         commitHeldMultiStroke(ink.currentPage, heldMatch.figure, heldMatch.consumedPreviousCount, raw, pxPerPt)
     ) {
+        shapeCandidates.recordSnap(heldMatch.figure.kind, edits)
         recordPostSnapCandidates(ink.currentPage, beforeDoc, raw, pxPerPt, heldMatch.candidates)
         render()
         return
@@ -415,6 +417,7 @@ internal fun DrawingSurfaceView.commitCurrent() {
     val kept = if (wasShaping) commitShapeToolFigure(shapeKind, raw) else figure != null && commitRecognisedFigure(figure, raw)
     if (kept) {
         if (!wasShaping && figure != null) {
+            shapeCandidates.recordSnap(figure.kind, edits)
             recordPostSnapForStroke(ink.currentPage, beforeDoc, raw, pxPerPt, heldMatch?.candidates)
         }
         render(); return
@@ -437,6 +440,7 @@ internal fun DrawingSurfaceView.commitCurrent() {
         )
         if (wasShaping) appendFigures(ink.currentPage, listOf(stroke)) else appendStroke(ink.currentPage, stroke)
         if (!wasShaping && snapped && figure != null) {
+            shapeCandidates.recordSnap(figure.kind, edits)
             recordPostSnapForStroke(ink.currentPage, beforeDoc, raw, pxPerPt, heldMatch?.candidates)
         }
     }
@@ -451,7 +455,12 @@ private fun DrawingSurfaceView.recordPostSnapForStroke(
     heldCandidates: List<ShapeCandidate>?,
 ) {
     val cands = heldCandidates ?: ShapeRecognizer.classifyAll(
-        raw, raw.map { it.width }.average(), shapeRecognitionSensitivity, zoom,
+        points = raw,
+        widthPt = raw.map { it.width }.average(),
+        sensitivity = shapeRecognitionSensitivity,
+        zoom = zoom,
+        minLinePt = if (holdSnap.enabled) ShapeRecognizer.MIN_LINE_SIZE_PT else ShapeRecognizer.AUTO_MIN_LINE_SIZE_PT,
+        calibration = shapeCandidates.calibration,
     )
     recordPostSnapCandidates(pageIndex, beforeDoc, raw, pxPerPt, cands)
 }

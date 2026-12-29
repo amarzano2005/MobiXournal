@@ -2,7 +2,6 @@ package com.mobixournal.render
 
 import com.mobixournal.design.ToolGlyph
 import com.mobixournal.format.model.StrokePoint
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -40,14 +39,20 @@ data class ActiveShapeCandidates(
 }
 
 /**
- * Multi-hypothesis shape candidate ranker backing the live candidate pill and Surface Dial cycling.
- * Guarantees that when at least one geometric match exists, index `0` agrees with
- * [ShapeRecognizer.classify] and `"Keep ink"` is always appended as the last option.
+ * Unified error-scored multi-hypothesis shape classifier backing both [ShapeRecognizer.classify]
+ * and the live candidate pill / Surface Dial cycling.
+ *
+ * Guarantees by construction that index `0` equals [ShapeRecognizer.classify] and `"Keep ink"` is
+ * always appended as the last option.
  */
 object ShapeCandidates {
 
     private const val MAX_GEOMETRIC = 4
     private const val EPS = 1e-6
+    private const val MARGIN_ABS = 0.045
+    private const val MARGIN_REL = 2.2
+    private const val MARGIN_REL_FLOOR = 0.015
+    private const val ELLIPSE_TO_CIRCLE_MAX_RATIO = 1.35
 
     /**
      * Show the candidate pill only when genuine ambiguity exists (at least 2 geometric hypotheses)
@@ -61,24 +66,43 @@ object ShapeCandidates {
         widthPt: Double,
         sensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
         zoom: Float = 1.0f,
+        minLinePt: Double = ShapeRecognizer.MIN_LINE_SIZE_PT,
+        calibration: ShapeCalibration = ShapeCalibration.EMPTY,
     ): List<ShapeCandidate> {
         if (points.size < 3) return emptyList()
-        val top = ShapeRecognizer.classify(points, widthPt, sensitivity, zoom) ?: return emptyList()
-        val context = RecognitionContext(sensitivity, zoom)
-        val scale = context.scale
+        val context = RecognitionContext(sensitivity, zoom, calibration)
+        val span = ShapeRecognizer.diagonal(points)
+        if (span < context.minSize(minLinePt)) return emptyList()
+
         val filtered = StrokeSmoothing.smooth(points)
+        val breaks = IntArray(ShapeRecognizer.MAX_POLYGON_SIDES + 1)
+        val fits = MutableList(ShapeRecognizer.MAX_POLYGON_SIDES) { Inertia() }
+        val lineScale = context.scaleFor(FigureKind.LINE)
+        val count = ShapePolygonFit.findPolygonal(
+            filtered, 0, filtered.size - 1, ShapeRecognizer.MAX_POLYGON_SIDES, breaks, fits, 0, context.scale,
+        )
+        if (count == 1 && fits[0].det < ShapeRecognizer.LINE_MAX_DET * lineScale) {
+            val seg = ShapeRecognizer.segmentsOfInternal(filtered, breaks, count).single()
+            val line = ShapeRegularity.refine(
+                RecognisedFigure(FigureKind.LINE, ShapePolygonFit.line(seg, filtered, widthPt)),
+            )
+            return listOf(candidateFor(line, filtered, errorFor(line, filtered)), keepInkCandidate())
+        }
+        if (span < context.minSize(ShapeRecognizer.MIN_OTHER_FIGURE_SIZE_PT)) return emptyList()
 
-        val primary = candidateFor(top, filtered, errorFor(top, filtered))
-        val pool = ArrayList<ShapeCandidate>()
+        val closedPool = ArrayList<ShapeCandidate>()
+        val openPool = ArrayList<ShapeCandidate>()
+        collectClosedCandidates(filtered, widthPt, count, breaks, fits, context, closedPool)
+        collectOpenCandidates(points, filtered, widthPt, context, openPool)
 
-        addConicAlternatives(top, filtered, widthPt, scale, pool)
-        addPolygonAlternatives(top, filtered, widthPt, context, pool)
-        addOtherAlternatives(top, points, filtered, widthPt, context, pool)
+        val ordered = rankAndMergePools(closedPool, openPool, filtered, widthPt)
+        if (ordered.isEmpty()) return emptyList()
 
+        val primary = ordered.first()
+        val limit = max(primary.error + MARGIN_ABS, primary.error * MARGIN_REL + MARGIN_REL_FLOOR)
         val seen = HashSet<String>().apply { add(primary.label) }
-        val secondary = pool
-            .filter { seen.add(it.label) }
-            .sortedBy { it.error }
+        val secondary = ordered.drop(1)
+            .filter { it.error <= limit && seen.add(it.label) }
             .take(MAX_GEOMETRIC - 1)
 
         return buildList {
@@ -86,6 +110,177 @@ object ShapeCandidates {
             addAll(secondary)
             add(keepInkCandidate())
         }
+    }
+
+    private fun collectClosedCandidates(
+        filtered: List<StrokePoint>,
+        widthPt: Double,
+        fitCount: Int,
+        breaks: IntArray,
+        fits: MutableList<Inertia>,
+        context: RecognitionContext,
+        out: MutableList<ShapeCandidate>,
+    ) {
+        val triScale = context.scaleFor(FigureKind.TRIANGLE)
+        val rectScale = context.scaleFor(FigureKind.RECTANGLE)
+        val polyScale = context.scaleFor(FigureKind.POLYGON)
+        val circleScale = context.scaleFor(FigureKind.CIRCLE)
+        val ellipseScale = context.scaleFor(FigureKind.ELLIPSE)
+
+        var strictFound = false
+        if (fitCount > 0) {
+            ShapePolygonFit.optimizePolygonal(filtered, fitCount, breaks, fits)
+            val segments = ShapeRecognizer.segmentsOfInternal(filtered, breaks, fitCount)
+            for (fig in ShapeRecognizer.strictPolygonCandidates(filtered, widthPt, segments, triScale, rectScale)) {
+                val refined = ShapeRegularity.refine(fig)
+                out += scored(refined, filtered)
+                strictFound = true
+            }
+        }
+        val cornerRings = PolygonCorners.rings(filtered, minEpsilonPt = context.minSize(1.5), scale = context.scale)
+        for (ring in cornerRings) {
+            val segments = ShapeRecognizer.segmentsOfInternal(ring.points, ring.breaks, ring.sides)
+            for (fig in ShapeRecognizer.strictPolygonCandidates(ring.points, widthPt, segments, triScale, rectScale)) {
+                val refined = ShapeRegularity.refine(fig)
+                out += scored(refined, ring.points)
+                strictFound = true
+            }
+        }
+        // Only admit general N-gon if no strict polygon was found (or as a competitive sibling).
+        var bestPoly: ShapeCandidate? = null
+        for (ring in cornerRings) {
+            val segments = ShapeRecognizer.segmentsOfInternal(ring.points, ring.breaks, ring.sides)
+            val generalRing = ShapePolygonFit.generalPolygon(segments, widthPt, polyScale) ?: continue
+            if (ShapeRecognizer.agreement(ring.points, generalRing, polyScale) == null) continue
+            val cand = scored(RecognisedFigure(FigureKind.POLYGON, generalRing), ring.points)
+            if (bestPoly == null || cand.error < bestPoly.error) bestPoly = cand
+        }
+        if (bestPoly != null) out += bestPoly
+
+        // When a strict polygon already matched cleanly, still evaluate conics so a rounded
+        // rectangle or circle won't lose if the conic fits substantially better.
+        CircleRecognizer.recognize(filtered, widthPt, circleScale)?.let { pts ->
+            out += scored(RecognisedFigure(FigureKind.CIRCLE, pts), filtered)
+        }
+        EllipseRecognizer.recognize(filtered, widthPt, ellipseScale)?.let { fig ->
+            out += scored(fig, filtered)
+        }
+        if (strictFound) {
+            // Keep closed candidates strictly scoped; any polygon/conic already present competes cleanly.
+            return
+        }
+    }
+
+    private fun collectOpenCandidates(
+        raw: List<StrokePoint>,
+        filtered: List<StrokePoint>,
+        widthPt: Double,
+        context: RecognitionContext,
+        out: MutableList<ShapeCandidate>,
+    ) {
+        ArrowRecognizer.recognize(raw, widthPt, context.scaleFor(FigureKind.ARROW), minShaftPt = context.minSize(60.0))
+            ?.let { out += scored(RecognisedFigure(FigureKind.ARROW, it), raw) }
+        CurvedArrowRecognizer.recognizeDoubleStraight(
+            raw, widthPt, context.scaleFor(FigureKind.DOUBLE_ARROW), minShaftPt = context.minSize(60.0),
+        )?.let { out += scored(it, raw) }
+        CurvedArrowRecognizer.recognizeCurvedDouble(
+            raw, widthPt, context.scaleFor(FigureKind.DOUBLE_ARROW), minChordPt = context.minSize(60.0),
+        )?.let { out += scored(it, raw) }
+        CurvedArrowRecognizer.recognizeCurved(
+            raw, widthPt, context.scaleFor(FigureKind.CURVED_ARROW), minChordPt = context.minSize(60.0),
+        )?.let { out += scored(it, raw) }
+        ArcRecognizer.recognize(filtered, widthPt, context.scaleFor(FigureKind.ARC), minChordPt = context.minSize(60.0))
+            ?.let { out += scored(RecognisedFigure(FigureKind.ARC, it), filtered) }
+        OpenPolylineRecognizer.recognize(
+            filtered, widthPt, context.scaleFor(FigureKind.POLYLINE), minLegPt = context.minSize(40.0),
+        )?.let { out += scored(it, filtered) }
+    }
+
+    private fun rankAndMergePools(
+        closedPool: List<ShapeCandidate>,
+        openPool: List<ShapeCandidate>,
+        filtered: List<StrokePoint>,
+        widthPt: Double,
+    ): List<ShapeCandidate> {
+        val strictClosed = closedPool.filter { it.figure?.kind != FigureKind.POLYGON }
+        val sortedClosed = closedPool.sortedBy { it.error }
+        val sortedOpen = openPool.sortedBy { it.error }
+
+        val merged = when {
+            strictClosed.isNotEmpty() -> {
+                // Compare ALL closed figures (strict polygons, general N-gon, circle, ellipse) by
+                // Occam-penalized outline error so a crisp pentagon/hexagon is never overwritten by a circle.
+                val bestClosed = sortedClosed.first()
+                val othersClosed = sortedClosed.drop(1)
+                val arrowOverrides = sortedOpen.filter {
+                    val k = it.figure?.kind
+                    k == FigureKind.ARROW || k == FigureKind.DOUBLE_ARROW || k == FigureKind.CURVED_ARROW
+                }
+                if (arrowOverrides.isNotEmpty() && arrowOverrides.first().error + 0.005 < bestClosed.error) {
+                    arrowOverrides + bestClosed + othersClosed
+                } else {
+                    listOf(bestClosed) + othersClosed
+                }
+            }
+            sortedClosed.isNotEmpty() -> {
+                // Only a general N-gon matched in the closed bucket; let open primitives compete fairly.
+                (sortedClosed + sortedOpen).sortedBy { it.error }
+            }
+            else -> sortedOpen
+        }.toMutableList()
+
+        val top = merged.firstOrNull()?.figure ?: return emptyList()
+        addSiblingAlternatives(top, filtered, widthPt, merged)
+        return merged.sortedBy { it.error }.let { list ->
+            // Guarantee primary stays at index 0 after injecting sibling hints.
+            val topCand = merged.first()
+            listOf(topCand) + list.filter { it !== topCand }
+        }
+    }
+
+    private fun addSiblingAlternatives(
+        top: RecognisedFigure,
+        filtered: List<StrokePoint>,
+        widthPt: Double,
+        out: MutableList<ShapeCandidate>,
+    ) {
+        if (top.kind == FigureKind.RECTANGLE && isSquare(top.points) && out.none { it.label == "Rectangle" }) {
+            unSquaredRect(filtered, widthPt)?.let { rect ->
+                out += ShapeCandidate(rect, "Rectangle", errorFor(rect, filtered) + 0.005, ToolGlyph.RECTANGLE)
+            }
+        }
+        if (top.kind == FigureKind.ELLIPSE && out.none { it.label == "Circle" }) {
+            val ratio = axisRatio(top.points)
+            if (ratio <= ELLIPSE_TO_CIRCLE_MAX_RATIO) {
+                meanCircle(top.points, widthPt)?.let { circle ->
+                    out += ShapeCandidate(circle, "Circle", errorFor(circle, filtered) + 0.008, ToolGlyph.ELLIPSE)
+                }
+            }
+        }
+        if (top.kind == FigureKind.POLYLINE && out.none { it.label == "Line" }) {
+            val line = RecognisedFigure(
+                FigureKind.LINE,
+                listOf(filtered.first().copy(width = widthPt), filtered.last().copy(width = widthPt)),
+            )
+            out += scored(line, filtered)
+        }
+    }
+
+    private fun scored(figure: RecognisedFigure, samples: List<StrokePoint>): ShapeCandidate =
+        candidateFor(figure, samples, errorFor(figure, samples) + occamPenalty(figure))
+
+    private fun occamPenalty(figure: RecognisedFigure): Double = when (figure.kind) {
+        FigureKind.LINE -> 0.000
+        FigureKind.CIRCLE -> 0.000
+        FigureKind.RECTANGLE -> if (isSquare(figure.points)) 0.002 else 0.004
+        FigureKind.TRIANGLE -> 0.004
+        FigureKind.ARROW -> 0.002
+        FigureKind.DOUBLE_ARROW -> 0.002
+        FigureKind.ARC -> 0.003
+        FigureKind.CURVED_ARROW -> 0.004
+        FigureKind.POLYLINE -> 0.006
+        FigureKind.ELLIPSE -> 0.005
+        FigureKind.POLYGON -> 0.002
     }
 
     fun keepInkCandidate(): ShapeCandidate = ShapeCandidate(
@@ -119,101 +314,6 @@ object ShapeCandidates {
         FigureKind.ARC -> "Arc" to ToolGlyph.SPLINE
     }
 
-    private fun addConicAlternatives(
-        top: RecognisedFigure,
-        filtered: List<StrokePoint>,
-        widthPt: Double,
-        scale: Double,
-        out: MutableList<ShapeCandidate>,
-    ) {
-        if (top.kind == FigureKind.CIRCLE) {
-            EllipseRecognizer.recognize(filtered, widthPt, scale)?.let { e ->
-                if (e.kind == FigureKind.ELLIPSE) {
-                    out += candidateFor(e, filtered, errorFor(e, filtered) + 0.01)
-                }
-            }
-            if (out.none { it.label == "Ellipse" }) {
-                val rect = boundingRect(filtered, widthPt)
-                if (rect != null) out += ShapeCandidate(rect, "Rectangle", errorFor(rect, filtered) + 0.05, ToolGlyph.RECTANGLE)
-            }
-        } else if (top.kind == FigureKind.ELLIPSE) {
-            val circle = meanCircle(top.points, widthPt)
-            if (circle != null) {
-                out += ShapeCandidate(circle, "Circle", errorFor(circle, filtered) + 0.01, ToolGlyph.ELLIPSE)
-            }
-            boundingRect(filtered, widthPt)?.let { rect ->
-                out += ShapeCandidate(rect, "Rectangle", errorFor(rect, filtered) + 0.05, ToolGlyph.RECTANGLE)
-            }
-        }
-    }
-
-    private fun addPolygonAlternatives(
-        top: RecognisedFigure,
-        filtered: List<StrokePoint>,
-        widthPt: Double,
-        context: RecognitionContext,
-        out: MutableList<ShapeCandidate>,
-    ) {
-        val scale = context.scale
-        if (top.kind == FigureKind.RECTANGLE) {
-            if (isSquare(top.points)) {
-                unSquaredRect(filtered, widthPt)?.let { rect ->
-                    out += ShapeCandidate(rect, "Rectangle", errorFor(rect, filtered) + 0.005, ToolGlyph.RECTANGLE)
-                }
-            }
-            val cornerRings = PolygonCorners.rings(filtered, minEpsilonPt = context.minSize(1.5), scale = scale)
-            for (ring in cornerRings) {
-                val segments = ShapeRecognizer.segmentsOfInternal(ring.points, ring.breaks, ring.sides)
-                val general = ShapePolygonFit.generalPolygon(segments, widthPt, scale) ?: continue
-                val poly = RecognisedFigure(FigureKind.POLYGON, general)
-                out += ShapeCandidate(poly, "Polygon", errorFor(poly, filtered) + 0.02, ToolGlyph.POLYGON)
-                break
-            }
-        } else if (top.kind == FigureKind.POLYGON) {
-            EllipseRecognizer.recognize(filtered, widthPt, scale)?.let { e ->
-                out += candidateFor(e, filtered, errorFor(e, filtered) + 0.015)
-            }
-        } else if (top.kind == FigureKind.TRIANGLE) {
-            val cornerRings = PolygonCorners.rings(filtered, minEpsilonPt = context.minSize(1.5), scale = scale)
-            for (ring in cornerRings) {
-                if (ring.sides >= 4) {
-                    val segments = ShapeRecognizer.segmentsOfInternal(ring.points, ring.breaks, ring.sides)
-                    val general = ShapePolygonFit.generalPolygon(segments, widthPt, scale) ?: continue
-                    val poly = RecognisedFigure(FigureKind.POLYGON, general)
-                    out += ShapeCandidate(poly, "Polygon", errorFor(poly, filtered) + 0.025, ToolGlyph.POLYGON)
-                    break
-                }
-            }
-        }
-    }
-
-    private fun addOtherAlternatives(
-        top: RecognisedFigure,
-        raw: List<StrokePoint>,
-        filtered: List<StrokePoint>,
-        widthPt: Double,
-        context: RecognitionContext,
-        out: MutableList<ShapeCandidate>,
-    ) {
-        val scale = context.scale
-        if (top.kind != FigureKind.ARC) {
-            ArcRecognizer.recognize(filtered, widthPt, scale, minChordPt = context.minSize(60.0))?.let { pts ->
-                val arc = RecognisedFigure(FigureKind.ARC, pts)
-                out += candidateFor(arc, filtered, errorFor(arc, filtered) + 0.02)
-            }
-        }
-        if (top.kind == FigureKind.CURVED_ARROW) {
-            ArrowRecognizer.recognize(raw, widthPt, scale, minShaftPt = context.minSize(60.0))?.let { pts ->
-                val arr = RecognisedFigure(FigureKind.ARROW, pts)
-                out += candidateFor(arr, raw, errorFor(arr, raw) + 0.04)
-            }
-        }
-        if (top.kind == FigureKind.POLYLINE) {
-            val line = RecognisedFigure(FigureKind.LINE, listOf(raw.first().copy(width = widthPt), raw.last().copy(width = widthPt)))
-            out += candidateFor(line, filtered, errorFor(line, filtered) + 0.05)
-        }
-    }
-
     private fun isSquare(pts: List<StrokePoint>): Boolean {
         if (pts.size != 5) return false
         val w = hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
@@ -221,6 +321,14 @@ object ShapeCandidates {
         val lo = min(w, h)
         val hi = max(w, h)
         return lo > EPS && hi / lo <= 1.07
+    }
+
+    private fun axisRatio(pts: List<StrokePoint>): Double {
+        val w = pts.maxOf { it.x } - pts.minOf { it.x }
+        val h = pts.maxOf { it.y } - pts.minOf { it.y }
+        val lo = min(w, h)
+        val hi = max(w, h)
+        return if (lo < EPS) Double.POSITIVE_INFINITY else hi / lo
     }
 
     private fun unSquaredRect(points: List<StrokePoint>, widthPt: Double): RecognisedFigure? {
@@ -235,9 +343,6 @@ object ShapeCandidates {
         val p3 = StrokePoint(minX, maxY, widthPt)
         return RecognisedFigure(FigureKind.RECTANGLE, listOf(p0, p1, p2, p3, p0))
     }
-
-    private fun boundingRect(points: List<StrokePoint>, widthPt: Double): RecognisedFigure? =
-        unSquaredRect(points, widthPt)
 
     private fun meanCircle(pts: List<StrokePoint>, widthPt: Double): RecognisedFigure? {
         val unique = if (pts.size > 3 && hypot(pts.first().x - pts.last().x, pts.first().y - pts.last().y) < 1e-2) {

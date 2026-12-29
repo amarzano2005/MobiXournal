@@ -267,8 +267,11 @@ enum class ChromeGlyph {
     /** Split panes with a one-way arrow moving a tab into the target pane (mirror horizontally for pane 1). */
     MOVE_TO_PANE,
 
-    /** Split panes with symmetric twin sheets across a dashed seam: live mirrored view. */
+    /** A mirror view: two panes side by side. */
     MIRROR_PANE,
+
+    /** Magic wand with sparkles: retroactive batch shape beautification (`Icons.Outlined.AutoFixHigh`). */
+    BEAUTIFY,
 
     /**
      * The repository's own mark: the project's page, as one compact door (the About page's GitHub button).
@@ -514,6 +517,14 @@ object ChromeGlyphCatalogue {
             "M5 11h10.2l-3.6-3.6L13 6l6 6-6 6-1.4-1.4 3.6-3.6H5v-2z"
         ChromeGlyph.MIRROR_PANE ->
             "M2 5h8v14H2V5zm2 2v10h4V7H4zm10-2h8v14h-8V5zm2 2v10h4V7h-4z"
+        ChromeGlyph.BEAUTIFY ->
+            "M20 7l.94-2.06L23 4l-2.06-.94L20 1l-.94 2.06L17 4l2.06.94z" +
+                "M8.5 7l.94-2.06L11.5 4l-2.06-.94L8.5 1l-.94 2.06L5.5 4l2.06.94z" +
+                "M20 12.5l-.94 2.06L17 15.5l2.06.94L20 18.5l.94-2.06L23 15.5l-2.06-.94z" +
+                "M17.71 9.12l-2.83-2.83c-.2-.19-.45-.29-.71-.29s-.51.1-.71.29L2.29 17.46c-.39.39-.39 1.02 0 1.41" +
+                "l2.83 2.83c.2.2.45.3.71.3s.51-.1.71-.29l11.17-11.17c.39-.39.39-1.03 0-1.42z" +
+                "M14.17 8.42l1.41 1.41L14.41 11 13 9.59l1.17-1.17z" +
+                "M5.83 19.59l-1.41-1.41L11.59 11 13 12.41l-7.17 7.18z"
         // The one brand mark: GitHub's published octocat, on the same grid as every other command.
         ChromeGlyph.GITHUB ->
             "M12 0.297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385 0.6 0.113 0.82-0.258 " +

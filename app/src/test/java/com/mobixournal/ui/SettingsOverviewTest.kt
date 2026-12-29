@@ -15,7 +15,7 @@ class SettingsOverviewTest {
         assertEquals("Undo / Redo", sectionLiveValue(SettingsSection.GESTURES, defaults))
         assertEquals(defaults.defaultTool.label, sectionLiveValue(SettingsSection.EDITOR, defaults))
         assertEquals("Left", sectionLiveValue(SettingsSection.TOOLBAR, defaults))
-        assertEquals("On lift", sectionLiveValue(SettingsSection.FIGURES, defaults))
+        assertEquals("On hold", sectionLiveValue(SettingsSection.FIGURES, defaults))
         assertEquals(
             "${defaults.penColors.size} pen · ${defaults.highlighterColors.size} highlighter",
             sectionLiveValue(SettingsSection.COLORS, defaults),

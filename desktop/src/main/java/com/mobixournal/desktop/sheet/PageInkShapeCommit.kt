@@ -200,16 +200,58 @@ internal fun collectDesktopContextSnap(
     snapToGrid: Boolean,
     zoom: Float,
     isHold: Boolean = true,
+    viewport: Viewport? = null,
 ): PageContextSnap? {
     val page = runCatching { tab.document.page(pageIndex) }.getOrNull() ?: return null
     val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
+    val visible = if (viewport != null && tab.viewWidth > 0f && tab.viewHeight > 0f) {
+        val (l, t) = viewport.toPage(0f, 0f)
+        val (r, b) = viewport.toPage(tab.viewWidth, tab.viewHeight)
+        com.mobixournal.render.Bounds(l.toDouble(), t.toDouble(), r.toDouble(), b.toDouble())
+    } else null
     return PageContextSnap.collect(
         page = page,
         activeLayerIndex = layerIdx,
-        visibleBounds = null,
+        visibleBounds = visible,
         snapToGrid = snapToGrid,
         zoom = zoom,
         isHold = isHold,
+    )
+}
+
+internal fun updateHeldConsumedRefs(tab: DesktopTab, pageIndex: Int, count: Int) {
+    if (count <= 0) {
+        if (tab.heldConsumedRefs.isNotEmpty()) tab.heldConsumedRefs = emptySet()
+        return
+    }
+    val page = runCatching { tab.document.page(pageIndex) }.getOrNull() ?: return
+    val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
+    val layer = page.layers.getOrNull(layerIdx) ?: return
+    val start = (layer.elements.size - count).coerceAtLeast(0)
+    tab.heldConsumedRefs = (start until layer.elements.size)
+        .mapTo(HashSet()) { com.mobixournal.render.ElementRef(layerIdx, it) }
+}
+
+internal fun classifyOnLiftOnTab(
+    tab: DesktopTab,
+    drawnTool: Tool,
+    samples: List<InkSample>,
+    ink: DesktopInk,
+    recognitionSensitivity: Float,
+    zoom: Float,
+): List<ShapeCandidate> {
+    if (samples.size < 3 || (drawnTool != Tool.PEN && drawnTool != Tool.HIGHLIGHTER)) return emptyList()
+    val width = ink.width.toDouble()
+    val points = samples.map { StrokePoint(it.x, it.y, if (drawnTool == Tool.PEN) width * it.factor else width) }
+    val average = points.map { it.width }.average()
+    val layerEls = runCatching { tab.document.page(tab.page) }.getOrNull()?.let { p ->
+        p.layers.getOrNull(tab.inkLayer(p).coerceIn(0, (p.layers.size - 1).coerceAtLeast(0)))?.elements
+    }.orEmpty()
+    if (com.mobixournal.render.HandwritingGuard.isLikelyHandwritingStroke(points, layerEls, zoom)) return emptyList()
+    return com.mobixournal.render.ShapeRecognizer.classifyAll(
+        points, average, recognitionSensitivity, zoom,
+        minLinePt = com.mobixournal.render.ShapeRecognizer.AUTO_MIN_LINE_SIZE_PT,
+        calibration = tab.shapeCalibration,
     )
 }
 

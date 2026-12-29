@@ -94,6 +94,7 @@ private fun readInkAndFigurePrefs(
     recognizeShapes = prefs.getBoolean(SettingsStore.KEY_RECOGNIZE_SHAPES, d.recognizeShapes),
     recognizeOnHold = prefs.getBoolean(SettingsStore.KEY_RECOGNIZE_ON_HOLD, d.recognizeOnHold) &&
         !prefs.getBoolean(SettingsStore.KEY_RECOGNIZE_SHAPES, d.recognizeShapes),
+    shapeCalibration = prefs.getString(SettingsStore.KEY_SHAPE_CALIBRATION, d.shapeCalibration) ?: d.shapeCalibration,
     defaultFigureAspectLock = prefs.getBoolean(
         SettingsStore.KEY_DEFAULT_FIGURE_ASPECT_LOCK, d.defaultFigureAspectLock,
     ),
@@ -252,6 +253,7 @@ internal fun writeAppSettingsToPrefs(prefs: SharedPreferences, s: AppSettings) {
         .putString(SettingsStore.KEY_STROKE_PRECISION, s.strokePrecision.name)
         .putBoolean(SettingsStore.KEY_RECOGNIZE_SHAPES, s.recognizeShapes)
         .putBoolean(SettingsStore.KEY_RECOGNIZE_ON_HOLD, s.recognizeOnHold)
+        .putString(SettingsStore.KEY_SHAPE_CALIBRATION, s.shapeCalibration)
         .putBoolean(SettingsStore.KEY_DEFAULT_FIGURE_ASPECT_LOCK, s.defaultFigureAspectLock)
         .putBoolean(SettingsStore.KEY_SNAP_GRID, s.snapToGrid)
         .putBoolean(SettingsStore.KEY_SNAP_ROTATION, s.snapRotation)

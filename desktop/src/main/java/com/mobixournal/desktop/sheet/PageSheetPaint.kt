@@ -92,6 +92,7 @@ internal fun DrawScope.paintSheetOf(
         skip = editingText,
         karaoke = karaoke,
         selectedSplineNodeIndex = tab.selectedSplineNodeIndex,
+        heldConsumedRefs = tab.heldConsumedRefs,
     )
     paintShapeSnapGuide(pointer.shapeSnapGuide.value, sheet.viewport, density, measurer)
 }

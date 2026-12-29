@@ -73,6 +73,7 @@ internal class HoldSnap(
         }
 
     var sensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY
+    var calibration: ShapeCalibration = ShapeCalibration.EMPTY
 
     /** Where the tip stood when the timer was last armed, in page pt: a move out of its slop re-arms. */
     var anchorX = 0.0
@@ -235,6 +236,10 @@ internal class HoldSnap(
     /** The figure to paint over a stroke of [count] samples, or null when the stroke has grown past it. */
     fun preview(count: Int): RecognisedFigure? = figure?.takeIf { samples == count && !keepInkChosen }
 
+    /** Number of preceding layer strokes replaced by the active held multi-stroke preview. */
+    fun hiddenPreviousCount(count: Int): Int =
+        if (samples == count && !keepInkChosen && figure != null) consumedPreviousCount else 0
+
     /** The active detent guide to draw over a stroke of [count] samples, or null when none applies. */
     fun guide(count: Int): ShapeSnapGuide? = snapGuide?.takeIf { samples == count && !keepInkChosen }
 
@@ -273,6 +278,7 @@ internal class HoldSnap(
             lineStyle = lineStyle(),
             sensitivity = sensitivity,
             zoom = zoom(),
+            calibration = calibration,
         ) ?: return
         val ctx = contextSnap()
         val snappedRes = if (ctx != null) ContextShapeSnap.snap(match.figure, ctx) else AdjustResult(match.figure, null)

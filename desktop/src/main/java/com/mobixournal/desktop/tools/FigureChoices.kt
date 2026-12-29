@@ -34,6 +34,9 @@ internal class FigureChoices(private val store: DesktopSettings) {
     var recognitionSensitivity by mutableStateOf(store.recognitionSensitivity)
         private set
 
+    var shapeCalibration by mutableStateOf(com.mobixournal.render.ShapeCalibration.decode(store.shapeCalibration))
+        private set
+
     /** Whether newly inserted figures start with proportion lock enabled (`figure.defaultAspectLock`). */
     var defaultAspectLock by mutableStateOf(store.defaultFigureAspectLock)
         private set
@@ -81,6 +84,18 @@ internal class FigureChoices(private val store: DesktopSettings) {
         val clamped = com.mobixournal.render.ShapeRecognizer.clampSensitivity(value)
         recognitionSensitivity = clamped
         store.recognitionSensitivity = clamped
+    }
+
+    fun recordCalibration(kind: com.mobixournal.render.FigureKind, accepted: Boolean) {
+        val next = shapeCalibration.record(kind, accepted)
+        shapeCalibration = next
+        store.shapeCalibration = next.encode()
+    }
+
+    fun resetCalibration() {
+        val next = shapeCalibration.reset()
+        shapeCalibration = next
+        store.shapeCalibration = next.encode()
     }
 
     /** Choose whether newly inserted figures start with proportion lock enabled. */
@@ -134,6 +149,7 @@ internal class FigureChoices(private val store: DesktopSettings) {
         recognizeShapes = store.recognizeShapes
         recognizeOnHold = store.recognizeOnHold
         recognitionSensitivity = store.recognitionSensitivity
+        shapeCalibration = com.mobixournal.render.ShapeCalibration.decode(store.shapeCalibration)
         defaultAspectLock = store.defaultFigureAspectLock
         menu = null
         editingFigure = null

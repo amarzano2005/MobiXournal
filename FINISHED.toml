@@ -25,6 +25,42 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "shape-recognition-local-per-class-calibration"
+title = "Add optional local per-class shape recognition calibration and reset row"
+description = "Created mobix-core ShapeCalibration.kt with local integer accepted/rejected counters per FigureKind, smooth tanh monotonic damping clamped to 0.75..1.25, compact encode/decode, and immediate reset. Extended RecognitionContext.kt with calibration and scaleFor(kind), threaded through ShapeRecognizer, ShapeCandidates, ShapeDwell, and SelectionBeautifier. Persisted shape_calibration (AppSettings/AppSettingsPrefsIo/AppSettingsBackup) on Android and figure.shapeCalibration (DesktopSettings/FigureChoices) on Desktop, recording rejections on Keep ink or immediate 2-step undo and acceptances when proceeding to the next stroke. Added 'Local calibration' + 'Reset calibration' row inside Settings -> Figures on both shells (FiguresSection.kt / FiguresSettings.kt). Added ShapeCalibrationTest.kt; updated docs/shape-perfection-engine.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-29
+tags = []
+design = "parity: identical ShapeCalibration damping, persistence, undo/Keep-ink feedback, and Reset calibration row on both shells; copy: English 'Local calibration' and 'Reset calibration' labels with clear adapted/default subtitles; states: Reset calibration is disabled when all classes are at default 1.0x; docs: updated docs/shape-perfection-engine.md; tests: ShapeCalibrationTest, AppSettingsBackupTest, DesktopSettingsDefaultsTest, and SourceStructureTest pass"
+
+[[task]]
+id = "shape-recognition-selection-beautify-batch"
+title = "Add retroactive Beautify shapes action on lasso selection in both shells"
+description = "Created mobix-core SelectionBeautifier.kt reusing HandwritingGuard, MultiStrokeRecognizer, ShapeRecognizer, and one reciprocal ContextShapeSnap pass across unselected neighbours and batch peers. Added ChromeGlyph.BEAUTIFY (Material AutoFixHigh path) and DesktopChromeGlyph.BEAUTIFY monoline wand art. Wired selectionHasBeautifiableStrokes/beautifySelection (single undo step, keeps replaced refs selected) and Toast ('No shapes recognised in selection') on Android (DrawingSurfaceSelection, EditorActionBars, SelectionActionAnchor). Wired SelectionAction.BEAUTIFY, beautifySelection, and DesktopBeautifyNotice (3.5s English status notice in DesktopStatus) on Desktop (DesktopSelectionCommands, SelectionBar). Added SelectionBeautifierTest.kt; updated docs/shape-perfection-engine.md and docs/drawing-tools.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-29
+tags = []
+design = "glyph: added ChromeGlyph.BEAUTIFY and DesktopChromeGlyph.BEAUTIFY wand-with-sparkles; copy: English 'Beautify shapes' tooltip and 'No shapes recognised in selection' status notice; states: button appears only when the selection contains eligible freehand strokes; parity: identical batch logic and single-undo contract across Android and Desktop; tests: SelectionBeautifierTest, DesktopSelectionBarTest, ChromeGlyphsTest, SourceStructureTest, and DocsGuardTest pass"
+
+[[task]]
+id = "shape-recognition-on-hold-default-and-hardening"
+title = "Switch shape recognition default to On hold and harden engine (Phases 1-4)"
+description = "Switched SharedSettings factory default to On hold (figure.recognizeShapes=false, figure.recognizeOnHold=true) and fixed Desktop FiguresSettings defaultRecog ordering. Created HandwritingGuard.kt (reused in Automatic ON_LIFT on both shells) and added AUTO_MIN_LINE_SIZE_PT=40.0. Refactored ShapeRecognizer/ShapeCandidates into a unified error-scored pipeline with Occam penalties (POLYGON=0.002, ELLIPSE=0.005) and competitive margin filtering so classify() delegates to classifyAll().firstOrNull(); fixed CurvedArrowRecognizer.recognizeDoubleStraight tip-departure/arrival shaft bounds and relaxed curved tip-return tolerance to 0.24 (dot < 0.15). Extended ContextShapeSnap to POLYLINE (right-angle preserving) and CURVED_ARROW (similarity transform) and passed real Desktop viewport visibleBounds. Added dimmed (~18% alpha) consumed trailing stroke previews during live multi-stroke hold on Android (DrawingSurfacePaint/CanvasShapeCandidates) and Desktop (PageCanvas/PageCanvasOverlay/DesktopTab). Added ShapeCorpusTest.kt; updated ShapeCandidatesTest, ContextShapeSnapTest, ShapeRecognitionSettingTest, SettingsOverviewTest, DesktopShapeRecognitionTest, docs/shape-perfection-engine.md, and docs/drawing-tools.md. Verified mobix-core, Android, Desktop tests, createDistributable, and signed release APK --fast."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "parity: On hold default, HandwritingGuard, unified scoring, and dimmed multi-stroke hold preview match across Android and Desktop; states: unambiguous plain lines and perfect circles suppress the candidate pill while competitive multi-hypothesis shapes show it; docs: updated docs/shape-perfection-engine.md and docs/drawing-tools.md; tests: ShapeCorpusTest, ShapeCandidatesTest, ShapePerfectionRulesTest, ContextShapeSnapTest, HoldSnap*, DesktopDwellTest, and DesktopShapeRecognitionTest pass"
+
+[[task]]
 id = "shape-snap-anti-collapse-and-candidate-scoping"
 title = "Fix shape snap handwriting false positives, stroke collapse, and candidate pill scoping"
 description = "Added isHold mode, 60 pt Automatic floor, 8 pt Automatic pin radius, 25% proportional pin cap, same-pin exclusion, and hard anti-collapse length/radius guards to ContextShapeSnap.kt; required backward V-bend barbs (along < -0.06 * shaft, interior <= 145 deg) in MultiStrokeRecognizer.kt and CurvedArrowRecognizer.kt so flat T/I crossbars never merge into arrows; added ShapeCandidates.shouldShowPill gating candidate pills to >= 2 geometric hypotheses or live multi-stroke hold previews; moved Android ShapeCandidatesBarHost into DocumentNavigationPanel.kt below Settings/dialogs and added tool/modal dismissal + 4 s auto-dismiss on both Android (ShapeCandidatesBar.kt) and Desktop (DesktopShapeCandidates.kt, DesktopWorkspace.kt); updated docs/shape-perfection-engine.md and added regression tests in ContextShapeSnapTest.kt, CurvedArrowRecognizerTest.kt, ShapeCandidatesTest.kt, and DesktopShapeRecognitionTest.kt. Verified via targeted :mobix-core:test (PASS), :app:testGithubDebugUnitTest SourceStructureTest (PASS), :desktop:test (PASS), :desktop:createDistributable (PASS), and signed release APK MobiXournal-2.7.3.apk."

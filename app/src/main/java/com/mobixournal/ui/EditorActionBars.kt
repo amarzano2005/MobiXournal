@@ -119,6 +119,8 @@ fun SelectionActionBar(
     canToggleAspectLock: Boolean = false,
     aspectLocked: Boolean = true,
     onToggleAspectLock: () -> Unit = {},
+    canBeautify: Boolean = false,
+    onBeautify: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // The one floating surface: the menus' fill and the menus' *edge* ([FloatingSurface]), at the
@@ -156,6 +158,9 @@ fun SelectionActionBar(
                 BarIconButton("Duplicate", ChromeGlyph.DUPLICATE.imageVector(), onDuplicate)
                 if (canRecolor) RecolorMenu(onRecolor, palette, currentColor, isHighlighterOnly)
                 if (canRewidth) ReWidthMenu(widthSlots, onReWidth, currentWidthPt, onReStyle, currentLineStyle)
+                if (canBeautify) {
+                    BarIconButton("Beautify shapes", ChromeGlyph.BEAUTIFY.imageVector(), onBeautify)
+                }
                 if (canToggleAspectLock) {
                     BarToggleButton(
                         contentDescription = if (aspectLocked) "Unlock proportions" else "Lock proportions",

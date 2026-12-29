@@ -153,17 +153,18 @@ class DesktopShapeRecognitionTest {
     fun theRecognitionRowPicksOneAnswerAndPersistsIt() {
         val file = temp.newFile("fig-settings.properties")
         val store = DesktopSettings(file)
-        assertTrue("on lift by default", store.recognizeShapes)
+        assertFalse("lift is off by default", store.recognizeShapes)
+        assertTrue("on hold by default", store.recognizeOnHold)
 
         val choices = FigureChoices(store)
-        assertEquals(ShapeRecognition.ON_LIFT, choices.recognition)
-
-        choices.chooseRecognition(ShapeRecognition.ON_HOLD)
         assertEquals(ShapeRecognition.ON_HOLD, choices.recognition)
-        assertTrue("the hold is on", choices.recognizeOnHold)
-        assertFalse("and the lift went off with it", choices.recognizeShapes)
-        assertFalse(store.recognizeShapes)
-        assertTrue(store.recognizeOnHold)
+
+        choices.chooseRecognition(ShapeRecognition.ON_LIFT)
+        assertEquals(ShapeRecognition.ON_LIFT, choices.recognition)
+        assertTrue("the lift is on", choices.recognizeShapes)
+        assertFalse("and the hold went off with it", choices.recognizeOnHold)
+        assertTrue(store.recognizeShapes)
+        assertFalse(store.recognizeOnHold)
 
         choices.chooseRecognition(ShapeRecognition.OFF)
         assertEquals(ShapeRecognition.OFF, choices.recognition)

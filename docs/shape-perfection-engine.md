@@ -173,27 +173,33 @@ the glass and a clock stamped on every sample never aged at all. It is called fr
 path's silent timer and flush, from the Compose `withFrameNanos` loop in `PageCanvasInput.kt` (so
 mouse/trackpad and non-packet pens preview hold-to-snap live too), and once before a lift.
 
-- **Live**: dwell (300 ms) and lift-off recognition across lines, triangles, rectangles/squares,
-  general 4..6-gons, arrows, straight/curved bidirectional arrows, curved single arrows
-  (`CurvedArrowRecognizer`), conservative 90°±12° L-polylines (`OpenPolylineRecognizer`), circles,
-  ellipses, and monotonic arcs (`ArcRecognizer` rejects reversals > 15°); over-drawing tail trimming
-  (`LoopTrim`), Taubin circle/arc and Halíř–Flusser direct ellipse fits (`ConicFit`), conservative
-  regularity snapping (`ShapeRegularity`), uniform arc-length resampling, zoom-aware thresholds
-  (`RecognitionContext`), **context-aware page snapping** (`ContextShapeSnap` / `PageContextSnap`:
-  bounded `O(K)` active-layer neighbour snaps for `Pin`, `Parallel`, `Normal` within 5°, `Concentric`,
-  `Tangent`, `Aligned`, and `Grid`; in `Automatic` mode gated to strokes ≥ 60 pt / zoom with an 8 pt
-  radius, proportional pin pull ≤ 25% of stroke length, and anti-collapse guards so handwriting like
-  `I` / `T` never vanishes or attaches), interactive post-snap drag adjustment with 15°/45°/90° detents
-  and live guides (`ShapeAdjuster`, Android `CLOCK_TICK` haptics), **ranked multi-hypothesis
-  candidates** (`ShapeRecognizer.classifyAll` / `ShapeCandidates`, max 4 geometric + `Keep ink`),
-  live **multi-stroke hold previews** (`ShapeDwell.figureFor(previousElements, …)` for closing
-  polygons, two-semicircle circles, and two-stroke straight/curved arrows; chevrons require backward
-  V-bends ≤ 145° so crossbars never merge into arrows), compact floating candidate pill in both shells
-  (`ShapeCandidatesBar` / `DesktopShapeCandidatesBar`, shown only when ≥ 2 geometric hypotheses or a
-  live multi-stroke hold match exist — never for unambiguous plain lines — scoped under Settings/dialogs
-  with 4 s auto-dismiss, plus Desktop Surface Dial 15° step cycling), 2-step undo with auto-compaction (`EditHistory.recordWithIntermediate`),
+- **Live**: factory default **`On hold`** (`figure.recognizeOnHold = true`, `figure.recognizeShapes = false`);
+  dwell (300 ms) and lift-off recognition across lines, triangles, rectangles/squares, general 4..6-gons,
+  arrows, straight/curved bidirectional arrows, curved single arrows (`CurvedArrowRecognizer`, tip-return
+  tolerance `0.24`), conservative 90°±12° L-polylines (`OpenPolylineRecognizer`), circles, ellipses, and
+  monotonic arcs (`ArcRecognizer` rejects reversals > 15°); over-drawing tail trimming (`LoopTrim`);
+  Taubin circle/arc and Halíř–Flusser direct ellipse fits (`ConicFit`); conservative regularity snapping
+  (`ShapeRegularity`); zoom-aware thresholds (`RecognitionContext`); **handwriting protection**
+  (`HandwritingGuard` + 40 pt minimum line threshold in `Automatic` mode only, never blocking `On hold`);
+  **unified error-scored classification** (`ShapeRecognizer.classify` delegates directly to the top of
+  `ShapeCandidates.classifyAll`, scoring candidates with normalized outline error plus light Occam
+  penalties and filtering secondaries by competitive margin); **context-aware page snapping**
+  (`ContextShapeSnap` / `PageContextSnap`: bounded `O(K)` active-layer neighbour snaps for `Pin`,
+  `Parallel`, `Normal` within 5°, `Concentric`, `Tangent`, `Aligned`, and `Grid`, covering lines, arrows,
+  double arrows, curved arrows via similarity transform, L-polylines preserving 90° elbows, circles, and
+  rectangles; real viewport `visibleBounds` on both shells; `Automatic` gated to ≥ 60 pt / zoom with 8 pt
+  pin radius, proportional pin pull ≤ 25%, and anti-collapse guards); interactive post-snap drag adjustment
+  with 15°/45°/90° detents and live guides (`ShapeAdjuster`, Android `CLOCK_TICK` haptics); **ranked
+  multi-hypothesis candidates** (max 4 geometric + `Keep ink`) and live **multi-stroke hold previews**
+  with preceding consumed strokes dimmed to ~18% alpha on both shells; compact floating candidate pill
+  (`ShapeCandidatesBar` / `DesktopShapeCandidatesBar`, shown only when ≥ 2 competitive geometric
+  hypotheses or a live multi-stroke hold match exist, scoped under Settings/dialogs with 4 s auto-dismiss,
+  plus Desktop Surface Dial 15° step cycling); 2-step undo with auto-compaction
+  (`EditHistory.recordWithIntermediate`); retroactive lasso **Beautify shapes** (`SelectionBeautifier`,
+  single undo step, handwriting preserved, reciprocal alignment pass, English status notice when nothing
+  matches); **local per-class calibration** (`ShapeCalibration`, integer accepted/rejected counters,
+  smooth damping clamped to `0.75..1.25`, **Reset calibration** row in Settings → Figures on both shells);
   and living `ParametricShapeElement` commits for closed polygons and conics (`[N, E, S, W]` handles).
-  In the window the dwell is live on both tablet packet and mouse/Compose paths: the figure replaces
-  the preview on the sheet while the pen rests, dragging adjusts the figure live, and the lift writes it.
-- **Not built**: retroactive selection beautification, local per-class calibration, and angle-set
-  authoring for shapes whose angles are authored rather than recognised.
+  Verified by the deterministic tremor corpus in `ShapeCorpusTest`, `SelectionBeautifierTest`, and
+  `ShapeCalibrationTest`.
+- **Not built**: angle-set authoring for shapes whose angles are authored rather than recognised.

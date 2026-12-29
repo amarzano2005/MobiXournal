@@ -96,6 +96,7 @@ internal enum class DesktopChromeGlyph {
     INSERT_AFTER,
     MOVE_TO_PANE,
     MIRROR_PANE,
+    BEAUTIFY,
     EXPAND,
     GRID_VIEW,
     LIST_VIEW,
@@ -188,5 +189,6 @@ internal fun ChromeGlyph.toDesktopChromeGlyph(): DesktopChromeGlyph = when (this
     ChromeGlyph.INSERT_AFTER -> DesktopChromeGlyph.INSERT_AFTER
     ChromeGlyph.MOVE_TO_PANE -> DesktopChromeGlyph.MOVE_TO_PANE
     ChromeGlyph.MIRROR_PANE -> DesktopChromeGlyph.MIRROR_PANE
+    ChromeGlyph.BEAUTIFY -> DesktopChromeGlyph.BEAUTIFY
     ChromeGlyph.GITHUB -> DesktopChromeGlyph.GITHUB
 }

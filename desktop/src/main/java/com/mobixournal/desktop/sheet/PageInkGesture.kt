@@ -234,8 +234,9 @@ internal class PageInkGesture(
             lineStyle = ink.lineStyle,
             sensitivity = recognitionSensitivity,
             zoom = view().zoom,
+            calibration = tab.shapeCalibration,
         ) ?: return
-        val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom)
+        val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom, isHold = true, viewport = view())
         val snapped = if (ctx != null) ContextShapeSnap.snap(match.figure, ctx) else com.mobixournal.render.AdjustResult(match.figure, null)
         drawnSamples = samples
         dwellBaseFigure = snapped.figure
@@ -246,6 +247,7 @@ internal class PageInkGesture(
         dwellSelectedIndex = 0
         dwellConsumedPrevious = match.consumedPreviousCount
         dwellKeepInk = false
+        updateHeldConsumedRefs(tab, tab.page, match.consumedPreviousCount)
         shapeSnapGuide?.value = snapped.guide
         replaceDraftWithFigure(snapped.figure, average, samples.last().pointer)
         tab.shapeCandidates.beginHold(match.candidates, 0) { picked -> applyHoldCandidate(picked) }
@@ -255,22 +257,25 @@ internal class PageInkGesture(
         val chosen = dwellCandidates.getOrNull(index) ?: return
         dwellSelectedIndex = index
         if (chosen.isKeepInk) {
+            dwellFigure?.kind?.let { tab.recordShapeRejection(it) }
             dwellKeepInk = true
             dwellFigure = null
             dwellBaseFigure = null
             dwellConsumedPrevious = 0
+            updateHeldConsumedRefs(tab, tab.page, 0)
             shapeSnapGuide?.value = null
             draft.clear()
             draft.addAll(drawnSamples)
             return
         }
         val fig = chosen.figure ?: return
-        val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom)
+        val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom, isHold = true, viewport = view())
         val snapped = if (ctx != null) ContextShapeSnap.snap(fig, ctx) else com.mobixournal.render.AdjustResult(fig, null)
         dwellKeepInk = false
         dwellBaseFigure = snapped.figure
         dwellFigure = snapped.figure
         dwellConsumedPrevious = chosen.consumedPreviousCount
+        updateHeldConsumedRefs(tab, tab.page, chosen.consumedPreviousCount)
         shapeSnapGuide?.value = snapped.guide
         val avg = if (drawnSamples.isEmpty()) ink.width.toDouble() else drawnSamples.map { ink.width.toDouble() * it.factor }.average()
         val pointer = drawnSamples.lastOrNull()?.pointer ?: return
@@ -385,6 +390,7 @@ internal class PageInkGesture(
         drawing = x in 0.0..pageWidth && y in 0.0..pageHeight
         draft.clear(); dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
         dwellCandidates = emptyList(); dwellSelectedIndex = 0; dwellConsumedPrevious = 0; dwellKeepInk = false
+        updateHeldConsumedRefs(tab, tab.page, 0)
         tab.shapeCandidates.dismiss()
         anchorX = 0.0
         anchorY = 0.0
@@ -413,7 +419,7 @@ internal class PageInkGesture(
             if (!moved) return
             val base = dwellBaseFigure
             if (base != null) {
-                val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, viewport.zoom)
+                val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, viewport.zoom, isHold = true, viewport = viewport)
                 val adjusted = ShapeAdjuster.adjustWithGuide(base, dwellAnchorX, dwellAnchorY, tipX, tipY, ctx)
                 dwellFigure = adjusted.figure; shapeSnapGuide?.value = adjusted.guide
                 val width = ink.width.toDouble()
@@ -476,24 +482,19 @@ internal class PageInkGesture(
         val heldCandidates = dwellCandidates
         val heldSelectedIdx = dwellSelectedIndex
         val rawSamples = drawnSamples.ifEmpty { samples }
-        val liftCandidates = if (!keepInk && dwellFigure == null && recognition == ShapeRecognition.ON_LIFT && samples.size >= 3 &&
-            (drawnTool == Tool.PEN || drawnTool == Tool.HIGHLIGHTER)
-        ) {
-            val width = ink.width.toDouble()
-            val points = samples.map { StrokePoint(it.x, it.y, if (drawnTool == Tool.PEN) width * it.factor else width) }
-            val average = points.map { it.width }.average()
-            ShapeRecognizer.classifyAll(points, average, recognitionSensitivity, view().zoom)
-        } else {
-            emptyList()
-        }
+        tab.flushPendingCalibration()
+        val liftCandidates = if (!keepInk && dwellFigure == null && recognition == ShapeRecognition.ON_LIFT) {
+            classifyOnLiftOnTab(tab, drawnTool, samples, ink, recognitionSensitivity, view().zoom)
+        } else emptyList()
         val onLiftFigure = liftCandidates.firstOrNull()?.figure?.let { f ->
-            collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom, isHold = false)?.let { ContextShapeSnap.snap(f, it).figure } ?: f
+            collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom, isHold = false, viewport = view())?.let { ContextShapeSnap.snap(f, it).figure } ?: f
         }
         val activeFigure = if (keepInk) null else (dwellFigure ?: onLiftFigure)
         val activeCandidates = if (heldCandidates.isNotEmpty()) heldCandidates else liftCandidates
         val figure = activeFigure?.takeIf { drawnTool == Tool.PEN }
         dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
         dwellCandidates = emptyList(); dwellSelectedIndex = 0; dwellConsumedPrevious = 0; dwellKeepInk = false
+        updateHeldConsumedRefs(tab, tab.page, 0)
         draft.clear()
         if (drawnTool == Tool.HIGHLIGHTER && ink.lineStyle == LineStyle.PLAIN) {
             val points = samples.map { StrokePoint(it.x, it.y, ink.width.toDouble()) }
@@ -538,6 +539,7 @@ internal class PageInkGesture(
         val wrote = writeCommittedElement(index, drawnTool, samples, shape, onLiftFigure, activeFigure, z)
         if (!wrote) return
         recordMaybeSnapped(tab, before, index, activeFigure != null, rawSamples, drawnTool, ink, z, density, precision)
+        if (activeFigure != null) tab.recordShapeSnap(activeFigure.kind)
         if (activeFigure != null && activeCandidates.size >= 2) {
             publishPostSnapCandidates(index, before, activeCandidates, heldSelectedIdx, rawSamples, drawnTool, z)
         } else {
@@ -590,6 +592,7 @@ internal class PageInkGesture(
     ) {
         tab.shapeCandidates.recordPostSnap(candidates, selectedIndex) { picked ->
             val cand = candidates.getOrNull(picked) ?: return@recordPostSnap
+            if (cand.isKeepInk) candidates.firstOrNull { !it.isKeepInk }?.figure?.kind?.let { tab.recordShapeRejection(it) }
             replacePostSnapCandidateOnTab(
                 tab, index, before, cand, rawSamples, drawnTool, ink, zoom, density, precision, defaultFigureAspectLock, onEdited,
             )

@@ -9,9 +9,14 @@ package com.mobixournal.render
 data class RecognitionContext(
     val sensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
     val zoom: Float = 1.0f,
+    val calibration: ShapeCalibration = ShapeCalibration.EMPTY,
 ) {
     /** Clamped geometric tolerance multiplier around `1.0`. */
     val scale: Double get() = ShapeRecognizer.clampSensitivity(sensitivity).toDouble()
+
+    /** Per-class calibrated tolerance multiplier (`scale * 0.75..1.25`). */
+    fun scaleFor(kind: FigureKind): Double = scale * calibration.multiplierFor(kind)
+        .coerceIn(ShapeCalibration.MIN_MULTIPLIER, ShapeCalibration.MAX_MULTIPLIER)
 
     /** Page-space scale factor: zoomed-in views shrink absolute `pt` minimums proportionally. */
     val sizeScale: Double get() = 1.0 / zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)

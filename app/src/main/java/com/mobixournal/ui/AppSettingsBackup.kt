@@ -63,6 +63,7 @@ object AppSettingsBackup {
         b.append("  \"recognizeShapes\": ").append(settings.recognizeShapes).append(",\n")
         b.append("  \"recognizeOnHold\": ").append(settings.recognizeOnHold).append(",\n")
         b.append("  \"shapeRecognitionSensitivity\": ").append(settings.shapeRecognitionSensitivity).append(",\n")
+        b.append("  \"shapeCalibration\": \"").append(escape(settings.shapeCalibration)).append("\",\n")
         b.append("  \"defaultFigureAspectLock\": ").append(settings.defaultFigureAspectLock).append(",\n")
         b.append("  \"snapToGrid\": ").append(settings.snapToGrid).append(",\n")
         b.append("  \"snapRotation\": ").append(settings.snapRotation).append(",\n")
@@ -312,6 +313,7 @@ object AppSettingsBackup {
             shapeRecognitionSensitivity = com.mobixournal.render.ShapeRecognizer.clampSensitivity(
                 root.getFloat("shapeRecognitionSensitivity", fallback.shapeRecognitionSensitivity),
             ),
+            shapeCalibration = root.getStr("shapeCalibration", fallback.shapeCalibration),
             defaultFigureAspectLock = root.getBool("defaultFigureAspectLock", fallback.defaultFigureAspectLock),
             snapToGrid = root.getBool("snapToGrid", fallback.snapToGrid),
             snapRotation = root.getBool("snapRotation", fallback.snapRotation),

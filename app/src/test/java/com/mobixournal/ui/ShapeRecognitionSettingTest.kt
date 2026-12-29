@@ -14,9 +14,10 @@ import org.junit.Test
 class ShapeRecognitionSettingTest {
 
     @Test
-    fun theDefaultsReadAsAutomatic() {
-        assertEquals(ShapeRecognition.ON_LIFT, AppSettings().shapeRecognition)
+    fun theDefaultsReadAsOnHold() {
+        assertEquals(ShapeRecognition.ON_HOLD, AppSettings().shapeRecognition)
         assertEquals("both shells spell it the same way", "Automatic", ShapeRecognition.ON_LIFT.label)
+        assertEquals("both shells spell hold the same way", "On hold", ShapeRecognition.ON_HOLD.label)
     }
 
     @Test

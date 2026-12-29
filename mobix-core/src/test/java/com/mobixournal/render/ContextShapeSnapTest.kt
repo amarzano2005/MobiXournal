@@ -194,4 +194,43 @@ class ContextShapeSnapTest {
         val res = ContextShapeSnap.snap(circle(200.0, 195.0, 15.0), ctx)
         assertNull("extreme tangency collapse must be rejected", res.guide)
     }
+
+    @Test
+    fun `polyline snaps endpoints to pins while keeping right-angle elbow`() {
+        val ctx = PageContextSnap(pins = listOf(Vec2(100.0, 100.0), Vec2(220.0, 220.0)), isHold = true)
+        val elbow = RecognisedFigure(
+            FigureKind.POLYLINE,
+            listOf(StrokePoint(106.0, 100.0, width), StrokePoint(214.0, 100.0, width), StrokePoint(214.0, 215.0, width)),
+        )
+        val res = ContextShapeSnap.snap(elbow, ctx)
+        assertEquals("Pin", res.guide?.label)
+        assertEquals(100.0, res.figure.points[0].x, 0.01)
+        assertEquals(100.0, res.figure.points[0].y, 0.01)
+        assertEquals(220.0, res.figure.points[2].x, 0.01)
+        assertEquals(220.0, res.figure.points[2].y, 0.01)
+        assertEquals(220.0, res.figure.points[1].x, 0.01)
+        assertEquals(100.0, res.figure.points[1].y, 0.01)
+    }
+
+    @Test
+    fun `curved arrow snaps tip to pin via similarity transform`() {
+        val fit = CurvedArrowRecognizer.FittedArc(
+            cx = 200.0, cy = 200.0, radius = 80.0,
+            startAngle = Math.PI, sweep = Math.PI / 2.0,
+            chord = kotlin.math.hypot(80.0, 80.0), arcLength = 40.0 * Math.PI, meanResidual = 0.0,
+        )
+        val arrow = RecognisedFigure(
+            FigureKind.CURVED_ARROW,
+            CurvedArrowRecognizer.buildCurvedArrowPoints(fit, width, startBarbLen = null, endBarbLen = 18.0),
+        )
+        val oldTip = arrow.points[arrow.points.size - 2]
+        val pinX = oldTip.x + 6.0
+        val pinY = oldTip.y - 3.0
+        val ctx = PageContextSnap(pins = listOf(Vec2(pinX, pinY)), isHold = true)
+        val res = ContextShapeSnap.snap(arrow, ctx)
+        assertEquals("Pin", res.guide?.label)
+        val newTip = res.figure.points[res.figure.points.size - 2]
+        assertEquals(pinX, newTip.x, 0.05)
+        assertEquals(pinY, newTip.y, 0.05)
+    }
 }

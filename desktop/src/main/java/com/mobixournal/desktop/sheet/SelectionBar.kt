@@ -132,6 +132,7 @@ data class SelectionBarUi(
     val canRewidth: Boolean = hasSelection,
     /** Rule A: hides the floating bar whenever the element's Inspector is open. */
     val inspectorOpen: Boolean = false,
+    val canBeautify: Boolean = false,
     val onAction: (SelectionAction) -> Unit = {},
 ) {
     /** The truth of one control, in the one place a test can read it. */
@@ -149,6 +150,7 @@ data class SelectionBarUi(
         SelectionAction.SPLINE_ADD_NODE, SelectionAction.SPLINE_TOGGLE_SMOOTH -> splineSelected
         SelectionAction.SPLINE_REMOVE_NODE -> splineSelected && splineCanRemoveNode
         SelectionAction.SPLINE_TOGGLE_CLOSED -> splineSelected && splineCanToggleClosed
+        SelectionAction.BEAUTIFY -> canBeautify
     }
 }
 
@@ -483,6 +485,11 @@ private fun androidx.compose.foundation.layout.RowScope.SelectionCommands(
             onWidth()
         }
     }
+    if (ui.canBeautify) {
+        BarButton(ChromeGlyph.BEAUTIFY, true, "Beautify shapes", "") {
+            ui.onAction(SelectionAction.BEAUTIFY)
+        }
+    }
     if (ui.canAlign) {
         BarButton(ChromeGlyph.ALIGN_LEFT, true, "Align and distribute", "", active = alignOpen) {
             onAlign()
@@ -580,6 +587,7 @@ internal fun selectionBarUi(
         aspectLocked = aspectLocked,
         canRecolor = styleSummary.supportsRecolor,
         canRewidth = styleSummary.supportsWidth,
+        canBeautify = tab?.let { selectionHasBeautifiableStrokes(it) } == true,
         inspectorOpen = inspectorOpen,
         palette = palette,
         onPickColour = onPickColour,

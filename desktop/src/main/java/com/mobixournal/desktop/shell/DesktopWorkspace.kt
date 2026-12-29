@@ -133,6 +133,7 @@ private fun WorkspaceCanvas(
         // on the tab: the selection, the magnetic highlighter and the sidebar all read it there.
         PdfIndexLoader(tab)
         DesktopPagePrefetch(tab)
+        tab.shapeCalibration = state.prefs.figures.shapeCalibration; tab.onCalibrationFeedback = state.prefs.figures::recordCalibration
         PageCanvas(
             tab = tab,
             panMode = state.panMode,

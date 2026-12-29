@@ -127,50 +127,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "shape-recognition-selection-beautify-batch"
-title = "Add retroactive Beautify shapes action on lasso selection in both shells"
-description = """
-Add retroactive batch shape beautification ("Beautify shapes") on the lasso selection bar in both shells, reusing mobix-core recognition and context snapping in a single undo step.
-Targets: create SelectionBeautifier.kt under mobix-core/src/main/java/com/mobixournal/render/; wire the selection command and empty-result status notice in app/src/main/java/com/mobixournal/ui/SelectionBars.kt and app/src/main/java/com/mobixournal/render/DrawingSurfaceSelection.kt; wire the matching command in desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionBar.kt and desktop/src/main/java/com/mobixournal/desktop/sheet/DesktopSelectionCommands.kt. Update docs/shape-perfection-engine.md and docs/drawing-tools.md.
-Behaviour: filter out likely handwriting strokes (small bounding height clustered along horizontal text lines), compose multi-stroke arrows and closed polygons first, recognise single primitives next, then apply one reciprocal ContextShapeSnap pass so adjacent boxes, lines, and circles align cleanly. Commit all changes in one undoable edit (leaving non-geometric handwriting untouched) and display an English toast/status message when no selected stroke matches a primitive.
-Verify: create SelectionBeautifierTest.kt in mobix-core/src/test/java/com/mobixournal/render/ verifying mixed diagram + handwriting selection, multi-stroke composition, alignment pass, and single undo step; run :mobix-core:test, :app:testGithubDebugUnitTest, :desktop:test, and scripts/verify.cmd --ui-guards."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 115
-created = 2026-12-28
-tags = []
-epic = "mobix-shape-recognition-beyond-sota"
-depends_on = ["shape-recognition-context-aware-page-snap"]
-targets = ["app/src/main/java/com/mobixournal/ui/SelectionBars.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceSelection.kt", "desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionBar.kt", "desktop/src/main/java/com/mobixournal/desktop/sheet/DesktopSelectionCommands.kt", "docs/shape-perfection-engine.md", "docs/drawing-tools.md"]
-reviewed = 2026-12-28
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "shape-recognition-local-per-class-calibration"
-title = "Add optional local per-class shape recognition calibration and reset row"
-description = """
-Add optional local, deterministic per-class recognition calibration driven by accepted snaps vs "Keep ink" / immediate-undo rejections, with a Reset calibration control in Settings -> Figures on both shells.
-Targets: create ShapeCalibration.kt under mobix-core/src/main/java/com/mobixournal/render/ and extend RecognitionContext.kt to accept per-FigureKind tolerance multipliers clamped to 0.75..1.25; persist compact counts and add a Reset calibration row in app/src/main/java/com/mobixournal/ui/AppSettings.kt and app/src/main/java/com/mobixournal/ui/FiguresSection.kt; add matching persistence and row in desktop/src/main/java/com/mobixournal/desktop/settings/DesktopSettings.kt and desktop/src/main/java/com/mobixournal/desktop/tools/FiguresSettings.kt. Update docs/shape-perfection-engine.md.
-Behaviour: store only local integer counters (accepted vs rejected per FigureKind, zero cloud/network). Each immediate 2-step undo or Keep ink choice nudges that class's sensitivity multiplier smoothly downward (making false snaps like large letter C arcs rarer without dulling lines/rectangles); accepted snaps gently nudge back toward 1.0. Reset calibration restores every class multiplier to 1.0 immediately.
-Verify: create ShapeCalibrationTest.kt in mobix-core/src/test/java/com/mobixournal/render/ asserting monotonic damping, hard 0.75..1.25 clamping, per-class isolation, and reset behaviour; run :mobix-core:test, :app:testGithubDebugUnitTest, :desktop:test, and scripts/verify.cmd --ui-guards."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 120
-created = 2026-12-28
-tags = []
-epic = "mobix-shape-recognition-beyond-sota"
-depends_on = ["shape-recognition-candidates-and-hold-multistroke"]
-targets = ["mobix-core/src/main/java/com/mobixournal/render/RecognitionContext.kt", "app/src/main/java/com/mobixournal/ui/AppSettings.kt", "app/src/main/java/com/mobixournal/ui/FiguresSection.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/DesktopSettings.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/FiguresSettings.kt", "docs/shape-perfection-engine.md"]
-reviewed = 2026-12-28
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "scope-natural-ink-gestures"
 title = "Scope: natural offline ink gestures (scribble-to-erase and instant handwriting-to-text)"
 description = "Design and break into atomic child tasks two high-frequency offline ink workflows in `mobix-core` and both shells: (1) deterministic scribble-to-erase gesture detection over existing strokes/words without switching tools (with single-step undo and handwriting false-positive protection); (2) instant Convert-to-Text on a lasso ink selection reusing the existing offline recognition engines (ML Kit on Android, WinInk on Windows, pure-Kotlin fallback in `docs/search.md`) to replace ink with an editable `TextElement` in one undo step."
