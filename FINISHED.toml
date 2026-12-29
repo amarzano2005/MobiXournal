@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-pages-header-and-import-pdf-polish"
+title = "Desktop Pages sidebar header icons and compact Import PDF dialog"
+description = "Updated desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsSidebar.kt (PAGE_RANGE stacked-pages tab glyph, PageLayoutSegmentedToggle for Grid/List, 1 dp borderSubtle divider between actions and tabs) and streamlined desktop/src/main/java/com/mobixournal/desktop/io/ImportPdfDialog.kt and desktop/src/main/java/com/mobixournal/desktop/previews/ImportPdfPagesGrid.kt (compact 740 dp StudioWide two-pane layout, All/Odd/Even chips only, quiet size slider, DesktopTheme.previewPaper thumbnails with neutral loading sheets and page numbers below each sheet). Verified DesktopImportDialogCompactTest, DesktopImportPagesGridTest, DesktopImportKeyboardTest, DesktopSidebarTest, DesktopSidebarSizingAndActionsTest, SourceStructureTest, DocsGuardTest, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: Classic GTK3 desktop bandAlt/control/panelField/previewPaper surfaces with borderSubtle hairlines; states: selected, unselected/dimmed, loading placeholder, focus ring, invalid range error; glyph: PAGE_RANGE, GRID_VIEW, LIST_VIEW, BOOKMARK, PLUS; copy: English"
+
+[[task]]
 id = "snap-guide-stabilization-and-settings-redesign"
 title = "Stabilize snap guide badges with hysteresis and redesign Android Shape recognition settings"
 description = "Added badgeX/badgeY to ShapeSnapGuide (ShapeAdjuster.kt), activeSnapKey plus angular hysteresis (4.5° enter / 7.5° exit) and pin hysteresis (1.43x exit) in ContextShapeSnap.kt, active-endpoint badge anchoring for Parallel/Normal, and pure 120 ms ShapeGuideStabilizer.kt. Wired stabilizer and cached Paint/RectF in Android (CanvasHoldSnap.kt, DrawingSurfaceFigures.kt, CanvasShapeCandidates.kt, AndroidShapeGuides.kt) and Desktop (PageInkShapeCommit.kt, PageInkGesture.kt, DesktopShapeGuides.kt). Added ShapeCalibration.adaptedClassCount(). Split Android CanvasToolsSection into separate Snapping and Shape recognition cards and redesigned FiguresSection.ShapeRecognitionControls with full-width Snap when + dynamic mode hint, sensitivity value chip + tick labels, Local calibration status pill + outlined Reset calibration button, and SettingsResetFooter. Added ShapeGuideStabilizerTest.kt and hysteresis/badge-anchor regression test in ContextShapeSnapTest.kt; updated HoldSnapTest.kt and docs/shape-perfection-engine.md."

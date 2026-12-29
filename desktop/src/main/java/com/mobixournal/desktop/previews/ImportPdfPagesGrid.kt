@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,43 +23,42 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.io.ImportPdfRequest
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.shell.WindowKeys
-import com.mobixournal.desktop.tools.DesktopButton
-import com.mobixournal.desktop.tools.DesktopButtonVariant
+import com.mobixournal.desktop.tools.DesktopSlider
 import com.mobixournal.render.ImportPageSelection
 
-/** The height the grid is given: four rows of previews, then it scrolls on its own. */
-private val GRID_HEIGHT = 232.dp
+/** Default thumbnail browser height on desktop. */
+private val GRID_HEIGHT = 280.dp
+private const val MIN_THUMB_DP = 64f
+private const val MAX_THUMB_DP = 140f
+private const val DEFAULT_THUMB_DP = 82f
 
 /**
- * **The pages of the file, as previews you can pick** — the window's half of the tablet's grid
- * ([com.mobixournal.ui.ImportPagesGrid]).
+ * **The pages of the file, as previews you can pick** — desktop thumbnail browser.
  *
- * The typed selection and this grid are two views of one answer, so a tap rewrites the field
- * (`2,4-6,9`) and a typed run lights up the previews. Only the cells that exist are asked for
- * ([DesktopPdfThumbnails] holds sixty), so a long scan is a scroll and a handful of rasters; the cache is
- * released with the card.
- *
- * **A preview is a checkbox.** `toggleable` gives it the role, the checked state and Space/Enter, and a
- * focused cell draws the accent on its own rim — the window's ring, the same one the two answers draw — so a
- * keyboard can pick pages 2, 4 and 7 without touching the pointer.
+ * The typed range field and this grid share one selection (`request.pages`). Clicking a page toggles it
+ * and rewrites the field; `Tab` walks into the cells and `Space`/`Enter` toggles them while holding focus
+ * through [WindowKeys.focusControl]. Paper previews use [DesktopTheme.previewPaper] with the page number
+ * placed cleanly below the sheet instead of overlaid on top of the content.
  */
 @Composable
 internal fun ImportPdfPagesGrid(
@@ -70,35 +70,50 @@ internal fun ImportPdfPagesGrid(
     val cache = remember(request.file) { DesktopPdfThumbnails(request.file) }
     DisposableEffect(cache) { onDispose { cache.close() } }
     val chosen = request.chosen.orEmpty().toSet()
+    var thumbSizeDp by remember { mutableFloatStateOf(DEFAULT_THUMB_DP) }
+
     Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(countLabel(chosen.size), color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-            Spacer(Modifier.weight(1f))
-            DesktopButton(
-                label = "Select all",
-                variant = DesktopButtonVariant.Secondary,
-                onClick = { onEdit { it.copy(pages = ImportPageSelection.text(ImportPageSelection.all(request.pageCount))) } },
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(34.dp)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "${chosen.size} / ${request.pageCount} selected",
+                color = DesktopTheme.inkMuted,
+                style = DesktopTheme.numeric,
             )
-            Spacer(Modifier.width(6.dp))
-            DesktopButton(
-                label = "Clear",
-                variant = DesktopButtonVariant.Secondary,
-                onClick = { onEdit { it.copy(pages = "") } },
+            Spacer(Modifier.weight(1f))
+            Text("Size", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+            Spacer(Modifier.width(8.dp))
+            DesktopSlider(
+                value = thumbSizeDp,
+                range = MIN_THUMB_DP..MAX_THUMB_DP,
+                onValueChange = { thumbSizeDp = it },
+                slim = true,
+                modifier = Modifier.width(76.dp),
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.borderSubtle))
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 60.dp),
+            columns = GridCells.Adaptive(minSize = thumbSizeDp.dp),
             modifier = Modifier.fillMaxWidth().height(gridHeight),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(request.pageCount) { index ->
                 PageCell(
                     page = index,
                     selected = index in chosen,
                     image = cache[index],
-                    onToggle = { onEdit { it.copy(pages = ImportPageSelection.text(ImportPageSelection.toggle(request.chosen.orEmpty(), index))) } },
+                    onToggle = {
+                        onEdit {
+                            it.copy(pages = ImportPageSelection.text(ImportPageSelection.toggle(request.chosen.orEmpty(), index)))
+                        }
+                    },
                     onShown = { cache.request(index) },
                 )
             }
@@ -106,7 +121,7 @@ internal fun ImportPdfPagesGrid(
     }
 }
 
-/** One page: its preview once the raster lands, its number always, and the ring while it holds focus. */
+/** One page: crisp paper preview (or neutral loading sheet), accent ring when selected, number below. */
 @Composable
 private fun PageCell(
     page: Int,
@@ -120,49 +135,51 @@ private fun PageCell(
     val showFocus = focused && LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
-    val shape = DesktopTheme.surfaceShape
-    Box(
-        Modifier
-            .aspectRatio(0.72f)
-            .clip(shape)
-            .background(if (selected) DesktopTheme.activeSlot else DesktopTheme.panelField)
-            .border(
-                width = if (selected || showFocus) 2.dp else 1.dp,
-                color = when {
-                    showFocus -> DesktopTheme.accent
-                    selected -> DesktopTheme.accent
-                    else -> DesktopTheme.hairline
-                },
-                shape = shape,
-            )
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
             .onFocusChanged {
                 focused = it.isFocused
                 WindowKeys.focusControl(owner, it.isFocused)
             }
             .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() })
             .semantics { contentDescription = pageLabel(page, selected) },
-        contentAlignment = Alignment.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (image != null) {
-            Image(
-                bitmap = image,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().padding(3.dp),
-            )
+        val borderWidth = if (selected || showFocus) 2.dp else 1.dp
+        val borderColor = when {
+            showFocus || selected -> DesktopTheme.accent
+            else -> DesktopTheme.borderSubtle
+        }
+        val paperFill = if (image != null) DesktopTheme.previewPaper else DesktopTheme.control
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.72f)
+                .graphicsLayer { alpha = if (selected || image == null) 1f else 0.45f }
+                .background(paperFill)
+                .border(borderWidth, borderColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (image != null) {
+                Image(
+                    bitmap = image,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         Text(
             "${page + 1}",
-            color = if (selected) DesktopTheme.accent else DesktopTheme.inkMuted,
-            style = DesktopTheme.label,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
+            color = if (selected) DesktopTheme.ink else DesktopTheme.inkMuted,
+            style = DesktopTheme.numeric.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
         )
     }
 }
 
-/** "Page 3" / "Page 3, selected" — the one thing a preview says out loud. */
+/** "Page 3" / "Page 3, selected" — spoken label for accessibility. */
 private fun pageLabel(page: Int, selected: Boolean): String =
     if (selected) "Page ${page + 1}, selected" else "Page ${page + 1}"
-
-/** "3 pages picked" — the grid's own count, above it. */
-private fun countLabel(count: Int): String = if (count == 1) "1 page picked" else "$count pages picked"

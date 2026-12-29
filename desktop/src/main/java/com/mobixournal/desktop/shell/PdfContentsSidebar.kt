@@ -2,6 +2,7 @@ package com.mobixournal.desktop.shell
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
@@ -95,22 +97,21 @@ internal fun SidebarViewSwitch(
                 Canvas(Modifier.size(11.dp)) { drawDesktopChromeGlyph(DesktopChromeGlyph.PLUS, DesktopTheme.inkMuted) }
             }
             if (view == DesktopSidebarView.PAGES) {
-                DesktopIconButton(
-                    description = if (pageGridView) "Switch to list view" else "Switch to grid view",
-                    onClick = onTogglePageLayout,
-                    size = 20.dp,
-                    tooltip = if (pageGridView) "List view" else "Grid view",
-                ) {
-                    Canvas(Modifier.size(11.dp)) {
-                        drawDesktopChromeGlyph(
-                            if (pageGridView) DesktopChromeGlyph.LIST_VIEW else DesktopChromeGlyph.GRID_VIEW,
-                            DesktopTheme.inkMuted,
-                        )
-                    }
-                }
+                PageLayoutSegmentedToggle(
+                    gridView = pageGridView,
+                    onPickGrid = { if (!pageGridView) onTogglePageLayout() },
+                    onPickList = { if (pageGridView) onTogglePageLayout() },
+                )
             }
+            Box(
+                Modifier
+                    .padding(horizontal = 3.dp)
+                    .width(1.dp)
+                    .height(13.dp)
+                    .background(DesktopTheme.borderSubtle),
+            )
             SidebarViewIconButton(
-                glyph = DesktopChromeGlyph.GRID_VIEW,
+                glyph = DesktopChromeGlyph.PAGE_RANGE,
                 label = "Pages",
                 picked = view == DesktopSidebarView.PAGES,
                 onClick = { onView(DesktopSidebarView.PAGES) },
@@ -121,6 +122,53 @@ internal fun SidebarViewSwitch(
                 picked = view == DesktopSidebarView.CONTENTS,
                 onClick = { onView(DesktopSidebarView.CONTENTS) },
             )
+        }
+    }
+}
+
+@Composable
+private fun PageLayoutSegmentedToggle(
+    gridView: Boolean,
+    onPickGrid: () -> Unit,
+    onPickList: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.controlShape)
+            .padding(1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        DesktopIconButton(
+            description = "Grid view",
+            onClick = onPickGrid,
+            size = 18.dp,
+            picked = gridView,
+            tooltip = "Grid view",
+            modifier = Modifier.semantics { selected = gridView },
+        ) {
+            Canvas(Modifier.size(10.dp)) {
+                drawDesktopChromeGlyph(
+                    DesktopChromeGlyph.GRID_VIEW,
+                    if (gridView) DesktopTheme.ink else DesktopTheme.inkMuted,
+                )
+            }
+        }
+        DesktopIconButton(
+            description = "List view",
+            onClick = onPickList,
+            size = 18.dp,
+            picked = !gridView,
+            tooltip = "List view",
+            modifier = Modifier.semantics { selected = !gridView },
+        ) {
+            Canvas(Modifier.size(10.dp)) {
+                drawDesktopChromeGlyph(
+                    DesktopChromeGlyph.LIST_VIEW,
+                    if (!gridView) DesktopTheme.ink else DesktopTheme.inkMuted,
+                )
+            }
         }
     }
 }

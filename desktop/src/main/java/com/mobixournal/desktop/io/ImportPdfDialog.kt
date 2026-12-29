@@ -3,6 +3,8 @@ package com.mobixournal.desktop.io
 import com.mobixournal.desktop.previews.ImportPdfPagesGrid
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.shell.DesktopShellState
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopCheckboxRow
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopRadioRow
@@ -10,15 +12,15 @@ import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.DesktopButton
-import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.rememberClosingValue
 
+import com.mobixournal.render.ImportPageSelection
 import com.mobixournal.render.ImportPdfMode
 import com.mobixournal.render.PageRangePlan
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +42,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -48,16 +52,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 private val TWO_COLUMN_MIN_WIDTH = 560.dp
-private val LEFT_COLUMN_WIDTH = 300.dp
-private val STUDIO_GRID_HEIGHT = 304.dp
+private val LEFT_COLUMN_WIDTH = 232.dp
+private val STUDIO_GRID_HEIGHT = 328.dp
 
 /**
- * **Where the pages of an imported PDF go** — the two-column desktop studio ([DialogWidth.Studio]).
+ * **Where the pages of an imported PDF go** — compact two-column desktop dialog ([DialogWidth.StudioWide]).
  *
- * The left column groups **Destination** (`Add to this document` vs `Open in a new tab`), **Page range**,
- * and **Options** (`Embed PDF in document`, `Create bookmark` with conditional title input). The right
- * column gives the full height to the thumbnail grid so multi-hundred-page PDFs remain easy to browse.
- * Narrow or split-screen windows below [TWO_COLUMN_MIN_WIDTH] fall back to a single scrollable column.
+ * Left rail groups **Destination**, **Page range** (with quick `All`, `Odd`, `Even` chips), and **Options**
+ * (`Embed PDF`, `Create bookmark`). Right pane holds the full-height thumbnail browser with a compact size
+ * slider and clean paper previews. Narrow windows below [TWO_COLUMN_MIN_WIDTH] fall back to one column.
  */
 @Composable
 internal fun ImportPdfDialog(
@@ -87,16 +90,16 @@ internal fun ImportPdfDialog(
     ) {
         Column(Modifier.weight(1f, fill = false)) {
             CardHeading(request)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 if (maxWidth >= TWO_COLUMN_MIN_WIDTH) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
                         Box(Modifier.width(LEFT_COLUMN_WIDTH)) {
-                            Column(Modifier.fillMaxWidth().padding(end = 10.dp).verticalScroll(scroll)) {
+                            Column(Modifier.fillMaxWidth().padding(end = 6.dp).verticalScroll(scroll)) {
                                 ImportControlsColumn(request, picked, onEdit)
                             }
                             DesktopVerticalScrollbar(
@@ -107,9 +110,8 @@ internal fun ImportPdfDialog(
                         Box(
                             Modifier
                                 .weight(1f)
-                                .background(DesktopTheme.glass, DesktopTheme.surfaceShape)
-                                .border(1.dp, DesktopTheme.hairline, DesktopTheme.surfaceShape)
-                                .padding(12.dp),
+                                .background(DesktopTheme.bandAlt, DesktopTheme.surfaceShape)
+                                .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.surfaceShape),
                         ) {
                             ImportPdfPagesGrid(
                                 request = request,
@@ -154,7 +156,7 @@ private fun ImportControlsColumn(
     Spacer(Modifier.height(16.dp))
     SectionLabel("Options")
     DesktopCheckboxRow(
-        label = "Embed PDF in document",
+        label = "Embed PDF",
         note = fileSizeLabel(request.file.length()),
         checked = request.embedPdf,
         onChange = { on -> onEdit { it.copy(embedPdf = on) } },
@@ -187,13 +189,13 @@ private fun BookmarkSection(
                 onValueChange = { title -> onEdit { it.copy(bookmarkTitle = title.take(80)) } },
                 placeholder = "Bookmark title",
                 modifier = Modifier.fillMaxWidth(),
-                height = 32.dp,
+                height = 30.dp,
             )
         }
     }
 }
 
-/** Compact file summary: file name, page count, and size on one scannable line. */
+/** Compact file summary: file name, page count, and size on one quiet line. */
 @Composable
 private fun CardHeading(request: ImportPdfRequest) {
     val meta = "${pages(request.pageCount)} · ${fileSizeLabel(request.file.length())}"
@@ -220,36 +222,73 @@ private fun PagesSection(
     invalidMessage: String?,
     onEdit: ((ImportPdfRequest) -> ImportPdfRequest) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.weight(1f).semantics {
-                contentDescription = "Pages to import"
-                if (invalidMessage != null) this.error(invalidMessage)
+    val allIndices = (0 until request.pageCount).toList()
+    val oddIndices = allIndices.filter { it % 2 == 0 }
+    val evenIndices = allIndices.filter { it % 2 == 1 }
+    val chosen = request.chosen.orEmpty()
+
+    Box(
+        Modifier.fillMaxWidth().semantics {
+            contentDescription = "Pages to import"
+            if (invalidMessage != null) this.error(invalidMessage)
+        },
+    ) {
+        DesktopTextField(
+            value = request.pages,
+            onValueChange = { typed ->
+                onEdit { it.copy(pages = typed.filter { c -> c.isDigit() || c == ',' || c == '-' || c == ' ' }.take(60)) }
             },
-        ) {
-            DesktopTextField(
-                value = request.pages,
-                onValueChange = { typed ->
-                    onEdit { it.copy(pages = typed.filter { c -> c.isDigit() || c == ',' || c == '-' || c == ' ' }.take(60)) }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                error = invalidMessage != null,
-                height = 32.dp,
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        Text(selectionReadout(request), color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+            placeholder = "e.g. 1-5, 8",
+            modifier = Modifier.fillMaxWidth(),
+            error = invalidMessage != null,
+            height = 30.dp,
+        )
     }
     if (invalidMessage != null) {
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(invalidMessage, color = DesktopTheme.danger, style = DesktopTheme.label)
+    }
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        RangePresetChip(
+            label = "All",
+            active = request.pageCount > 0 && chosen.size == request.pageCount,
+            onClick = { onEdit { it.copy(pages = ImportPageSelection.text(ImportPageSelection.all(request.pageCount))) } },
+        )
+        RangePresetChip(
+            label = "Odd",
+            active = oddIndices.isNotEmpty() && chosen == oddIndices,
+            onClick = { onEdit { it.copy(pages = ImportPageSelection.text(oddIndices)) } },
+        )
+        RangePresetChip(
+            label = "Even",
+            active = evenIndices.isNotEmpty() && chosen == evenIndices,
+            onClick = { onEdit { it.copy(pages = ImportPageSelection.text(evenIndices)) } },
+        )
     }
 }
 
-private fun selectionReadout(request: ImportPdfRequest): String {
-    val chosen = request.chosen?.size ?: 0
-    if (chosen == 0) return "e.g. 2,4-6,9"
-    return "$chosen of ${request.pageCount}"
+@Composable
+private fun RangePresetChip(
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val bg = if (active) DesktopTheme.activeSlot else DesktopTheme.control
+    val border = if (active) DesktopTheme.accent else DesktopTheme.borderSubtle
+    val ink = if (active) DesktopTheme.accent else DesktopTheme.inkSecondary
+    Box(
+        modifier = Modifier
+            .height(22.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(bg, DesktopTheme.controlShape)
+            .border(1.dp, border, DesktopTheme.controlShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = ink, style = DesktopTheme.label, maxLines = 1)
+    }
 }
 
 @Composable
