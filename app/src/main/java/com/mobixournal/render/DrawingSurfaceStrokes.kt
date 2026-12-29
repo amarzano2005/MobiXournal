@@ -177,6 +177,7 @@ internal fun DrawingSurfaceView.eraseAtPointer(pointer: InkPointer) {
         val box = gestureBoxAt(pointer.x, pointer.y) ?: return
         scroll.active = false
         erasing = true
+        lastErasePtX = Double.NaN; lastErasePtY = Double.NaN; lastErasePage = box.index
         session.open(doc)
         session.pointerId = pointer.id
         ink.currentPage = box.index
@@ -222,8 +223,12 @@ internal fun DrawingSurfaceView.eraseMove(event: MotionEvent) {
 internal fun DrawingSurfaceView.eraseAt(box: PageBox, vx: Float, vy: Float, mode: EraserMode = eraserMode) {
     val px = box.toPtX(vx, scrollX)
     val py = box.toPtY(vy, scrollY)
+    val x0 = if (lastErasePage == ink.currentPage && !lastErasePtX.isNaN()) lastErasePtX else px
+    val y0 = if (lastErasePage == ink.currentPage && !lastErasePtY.isNaN()) lastErasePtY else py
+    val radius = com.mobixournal.render.effectiveEraserRadiusPt(baseWidthPt, mode, zoom.toDouble())
     eraseX = vx; eraseY = vy
-    eraseOnPage(ink.currentPage, px, py, eraserRadiusPt, mode)
+    lastErasePtX = px; lastErasePtY = py; lastErasePage = ink.currentPage
+    eraseSegmentOnPage(ink.currentPage, x0, y0, px, py, radius, mode)
     render()
 }
 
@@ -671,13 +676,16 @@ internal fun DrawingSurfaceView.resolvedActiveLayer(page: Page): Int =
  * Apply the eraser disc to page [pageIndex] in the current [eraserMode], on the selected layer
  * only and skipping hidden layers ([PageEraser]). Returns true if anything on the page changed.
  */
-internal fun DrawingSurfaceView.eraseOnPage(pageIndex: Int, px: Double, py: Double, radius: Double, mode: EraserMode = eraserMode): Boolean {
+internal fun DrawingSurfaceView.eraseOnPage(pageIndex: Int, px: Double, py: Double, radius: Double, mode: EraserMode = eraserMode): Boolean =
+    eraseSegmentOnPage(pageIndex, px, py, px, py, radius, mode)
+
+internal fun DrawingSurfaceView.eraseSegmentOnPage(
+    pageIndex: Int, x0: Double, y0: Double, x1: Double, y1: Double, radius: Double, mode: EraserMode = eraserMode,
+): Boolean {
     val page = pageAt(pageIndex) ?: return false
     val hidden = page.layers.indices.filter { isLayerHidden(pageIndex, it) }.toSet()
     val target = resolvedActiveLayer(page)
-    // `erase` answers null when the disc touched nothing; handing the page straight back keeps this a
-    // no-op for the window, so a wipe that erased nothing records no undo step.
-    val erased = windowEditPage(pageIndex) { PageEraser.erase(it, px, py, radius, mode, hidden, target) ?: it }
+    val erased = windowEditPage(pageIndex) { PageEraser.eraseSegment(it, x0, y0, x1, y1, radius, mode, hidden, target) ?: it }
     if (erased == null) return false
     relayout()
     return true

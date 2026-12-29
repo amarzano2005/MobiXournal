@@ -138,6 +138,7 @@ private fun DrawingSurfaceView.handleUp(event: MotionEvent) = when {
             if (gestures.banding) gestures.bandMove(event)
             captureReleaseVelocity(event); handleHandTapUp()
             // The router hears the lift too, so its contact map is empty for the next gesture.
+            if (erasing) eraseAtPointer(event.inkPointer(event.actionIndex, InkPointerPhase.MOVE, barrelButton.held))
             if (session.routed) routePointer(event, event.actionIndex, InkPointerPhase.UP)
             // The lift's own point: a **plot** placement's drag is the box between the press and it.
             endGesture(event.getX(event.actionIndex), event.getY(event.actionIndex))
@@ -495,7 +496,8 @@ internal fun DrawingSurfaceView.beginScroll(event: MotionEvent) {
     if (erasing || gestures.transforming || vspace.active) settleInterruptedMutations() else session.abort()
     scroll.stopAutoScroll(); holdSnap.reset()
     ink.current = null; ink.currentStrokes = null; shapeDraft.finish(); splineDraft.cancelDrag()
-    erasing = false; placing = false; backgroundSelecting = false
+    erasing = false
+    lastErasePtX = Double.NaN; lastErasePtY = Double.NaN; lastErasePage = -1; placing = false; backgroundSelecting = false
     textSelecting = false; textHandleDrag.grab = null
     gestures.reset(); vspace.reset()
     scroll.begin(
@@ -547,6 +549,7 @@ internal fun DrawingSurfaceView.endGesture(
     vspace.reset()
     scroll.active = false
     erasing = false
+    lastErasePtX = Double.NaN; lastErasePtY = Double.NaN; lastErasePage = -1
     placing = false
     textSelecting = false
     scroll.stopAutoScroll()

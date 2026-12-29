@@ -69,6 +69,8 @@ internal interface Win32WindowApi : StdCallLibrary {
 
     fun IsWindow(hwnd: Pointer): Boolean
 
+    fun GetForegroundWindow(): Pointer?
+
     fun GetWindowThreadProcessId(hwnd: Pointer, processId: Pointer?): Int
 
     fun SetWindowsHookExW(idHook: Int, lpfn: GetMessageHookProc, hmod: Pointer?, dwThreadId: Int): Pointer?
@@ -166,6 +168,13 @@ internal class Win32WindowHook private constructor(
     fun isMinimized(): Boolean {
         val api = windowApi ?: return false
         return runCatching { api.IsIconic(hwnd) }.getOrDefault(false)
+    }
+
+    /** True when this HWND is the active foreground window (`GetForegroundWindow`). */
+    fun isForeground(): Boolean {
+        val api = windowApi ?: return false
+        val fg = runCatching { api.GetForegroundWindow() }.getOrNull() ?: return false
+        return Pointer.nativeValue(fg) == Pointer.nativeValue(hwnd)
     }
 
     /** True when Windows still reports [hwnd] as a live window handle. */

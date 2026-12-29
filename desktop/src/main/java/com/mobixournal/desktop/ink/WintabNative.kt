@@ -71,8 +71,11 @@ internal interface WintabApi : Library {
         const val PK_NORMAL_PRESSURE = 0x0400
         const val PK_ORIENTATION = 0x1000
 
-        /** `TPS_PROXIMITY`: the pen is inside the tablet's sensing range — hovering or drawing. */
-        const val TPS_PROXIMITY = 0x0002
+        /** `TPS_PROXIMITY`: the cursor is **out** of the context's sensing range (clear = in proximity). */
+        const val TPS_PROXIMITY = 0x0001
+
+        /** `TPS_QUEUE_ERR`: the context's packet queue overflowed and dropped packets. */
+        const val TPS_QUEUE_ERR = 0x0002
 
         /** `TPS_INVERT`: the eraser end of the pen is active. */
         const val TPS_INVERT = 0x0010

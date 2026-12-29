@@ -58,7 +58,7 @@ internal class TabletWintab private constructor(
     private var lastClientX = 0f
     private var lastClientY = 0f
     private var lastButtons = -1
-    private var sawProximity = false
+    private var lastQueueErrAtNanos = 0L
 
     @Volatile
     var samples: Int = 0
@@ -81,12 +81,16 @@ internal class TabletWintab private constructor(
     /** Drain every queued packet for this context, newest last. */
     fun drain() {
         val size = WintabPacket().size()
-        val read = runCatching { api.WTPacketsGet(context, MAX_BATCH, batch) }.getOrDefault(0)
-        if (read <= 0) return
-        for (index in 0 until read.coerceAtMost(MAX_BATCH)) {
-            val packet = WintabPacket(batch.share(index.toLong() * size))
-            packet.read()
-            consume(packet)
+        repeat(MAX_DRAIN_PASSES) {
+            val read = runCatching { api.WTPacketsGet(context, MAX_BATCH, batch) }.getOrDefault(0)
+            if (read <= 0) return
+            val count = read.coerceAtMost(MAX_BATCH)
+            for (index in 0 until count) {
+                val packet = WintabPacket(batch.share(index.toLong() * size))
+                packet.read()
+                consume(packet)
+            }
+            if (read < MAX_BATCH) return
         }
     }
 
@@ -188,10 +192,14 @@ internal class TabletWintab private constructor(
                 onStatusChanged?.invoke()
             }
         }
+        val now = System.nanoTime()
+        if ((packet.status and WintabApi.TPS_QUEUE_ERR) != 0 && now - lastQueueErrAtNanos >= QUEUE_ERR_LOG_INTERVAL_NANOS) {
+            lastQueueErrAtNanos = now
+            onEvent?.invoke("wintab queue overflow status=0x${packet.status.toString(16)}")
+        }
         val onGlass = buttons.tip || packet.pressure > 0
-        val inProximity = packet.status and WintabApi.TPS_PROXIMITY != 0
-        if (inProximity) sawProximity = true
-        val near = !sawProximity || inProximity
+        // Per wintab.h, TPS_PROXIMITY (0x0001) is set when the cursor leaves the context.
+        val near = (packet.status and WintabApi.TPS_PROXIMITY) == 0
         if (word != lastButtons) {
             lastButtons = word
             onEvent?.invoke(
@@ -273,7 +281,9 @@ internal class TabletWintab private constructor(
     companion object {
         const val CONTACT_MS = 120L
         const val MAX_BATCH = 32
+        private const val MAX_DRAIN_PASSES = 16
         private const val MAX_FLUSH_PASSES = 8
+        private const val QUEUE_ERR_LOG_INTERVAL_NANOS = 1_000_000_000L
 
         /** Lightweight read-only probe (`WTInfoA` only; never opens a context). */
         fun querySignature(api: WintabApi?): WintabDeviceSignature? {

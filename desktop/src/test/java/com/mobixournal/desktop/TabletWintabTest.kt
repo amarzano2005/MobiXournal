@@ -185,6 +185,9 @@ class TabletWintabTest {
         assertEquals(0x7FF6, WintabApi.WT_INFOCHANGE)
         assertEquals(1, WintabApi.DVC_NAME)
         assertEquals(4, WintabApi.IFC_NDEVICES)
+        assertEquals(0x0001, WintabApi.TPS_PROXIMITY)
+        assertEquals(0x0002, WintabApi.TPS_QUEUE_ERR)
+        assertEquals(0x0010, WintabApi.TPS_INVERT)
     }
 
     private fun contact(

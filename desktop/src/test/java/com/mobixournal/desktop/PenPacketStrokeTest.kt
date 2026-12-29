@@ -479,4 +479,36 @@ class PenPacketStrokeTest {
             tab.document.close()
         }
     }
+
+    @Test
+    fun `an ignored contact without a lift recovers after the stale timeout`() {
+        val tab = DesktopTabs().open(DocumentLoader.load(notebook("ignored-stale.mobix")))
+        tab.fit = FitMode.NONE
+        tab.viewport = Viewport(zoom = 1f)
+        try {
+            val before = strokes(tab).size
+            val path = path(tab, size = Size(600f, 900f))
+            // Simulate a popup owning the pointer during tip-down, then closing without delivering a lift.
+            com.mobixournal.desktop.tools.PointerOwnership.take()
+            try {
+                path.send(packet(60f, 60f, pressure = 0.5f, atNanos = 1_000_000_000L))
+            } finally {
+                com.mobixournal.desktop.tools.PointerOwnership.release()
+            }
+
+            // Within the stale window the same contact remains ignored so dragging off a surface inks nothing.
+            path.send(packet(80f, 80f, pressure = 0.5f, atNanos = 1_100_000_000L))
+            assertFalse(path.drawing)
+
+            // Past STALE_NANOS a new tip-down must recover and draw normally even though no lift arrived.
+            val later = 1_100_000_000L + PenPacketStroke.STALE_NANOS
+            path.send(packet(120f, 120f, pressure = 0.5f, atNanos = later))
+            assertTrue("stale ignored contact must not swallow subsequent strokes", path.drawing)
+            path.send(packet(180f, 150f, pressure = 0.6f, atNanos = later + 10_000_000L))
+            path.send(packet(180f, 150f, pressure = 0f, tip = false, atNanos = later + 20_000_000L))
+            assertEquals(before + 1, strokes(tab).size)
+        } finally {
+            tab.document.close()
+        }
+    }
 }

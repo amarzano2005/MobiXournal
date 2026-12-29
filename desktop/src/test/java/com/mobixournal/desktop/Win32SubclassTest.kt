@@ -107,6 +107,7 @@ class Win32SubclassTest {
 
         override fun IsIconic(hwnd: Pointer): Boolean = false
         override fun IsWindow(hwnd: Pointer): Boolean = true
+        override fun GetForegroundWindow(): Pointer? = null
         override fun GetWindowThreadProcessId(hwnd: Pointer, processId: Pointer?): Int = windowTid
 
         override fun SetWindowsHookExW(idHook: Int, lpfn: GetMessageHookProc, hmod: Pointer?, dwThreadId: Int): Pointer? {

@@ -55,7 +55,7 @@ import com.mobixournal.render.ShapeSnapGuide
 import com.mobixournal.render.StrokeSmoother
 import com.mobixournal.render.StrokeSimplifier
 import kotlin.math.hypot
-import com.mobixournal.render.eraserRadiusPt
+import com.mobixournal.render.effectiveEraserRadiusPt
 
 /**
  * One drag, as the shared router sees it: the samples collected so far and the page they are being
@@ -645,39 +645,30 @@ internal class PageInkGesture(
     /** Apply everything the eraser queued, as **one** page edit and one repaint. */
     private fun flushErase() {
         if (eraser.isEmpty()) return
-        eraseAt(eraser.drain())
+        eraseSegments(eraser.drainSegments())
     }
 
     /**
-     * Rub out at the page points a frame's hand produced, at the tip the ink width sizes
-     * (`eraserRadiusPt`).
+     * Rub out along the swept page segments a frame's hand produced, sized by [effectiveEraserRadiusPt].
      *
-     * One copy of the page, one sweep per point, one picture re-record: the bites of a single frame used
-     * to be separate edits, so a dense sheet paid for two or three pages per frame — the eraser fell
-     * behind the hand.
-     *
-     * The drag's undo step is taken **before its first bite** — a snapshot of a page nobody has touched
-     * is cheap, and taking it only once an edit really happened keeps a stroke past the ink from
-     * leaving an empty step behind.
+     * One copy of the page, one sweep per segment, one picture re-record: sweeping `(prev, curr)` keeps
+     * thin shape outlines from slipping between sampled points without paying extra edits per frame.
      */
-    private fun eraseAt(points: List<Pair<Double, Double>>) {
-        if (points.isEmpty()) return
+    private fun eraseSegments(segments: List<Pair<Pair<Double, Double>, Pair<Double, Double>>>) {
+        if (segments.isEmpty()) return
         val index = tab.page
-        val radius = eraserRadiusPt(ink.width)
         val mode = tool.eraserMode()
+        val radius = effectiveEraserRadiusPt(ink.width, mode, view().zoom.toDouble())
         val hidden = tab.hiddenOn(index)
         val before = if (recorded) null else tab.document.snapshot()
         val edited = tab.document.editPage(index) { page ->
             var swept = page
-            for ((x, y) in points) {
-                swept = PageEraser.erase(
+            for ((a, b) in segments) {
+                swept = PageEraser.eraseSegment(
                     page = swept,
-                    px = x,
-                    py = y,
-                    radius = radius,
-                    mode = mode,
-                    hiddenLayers = hidden,
-                    onlyLayer = tab.inkLayer(swept),
+                    x0 = a.first, y0 = a.second, x1 = b.first, y1 = b.second,
+                    radius = radius, mode = mode,
+                    hiddenLayers = hidden, onlyLayer = tab.inkLayer(swept),
                 ) ?: swept
             }
             swept

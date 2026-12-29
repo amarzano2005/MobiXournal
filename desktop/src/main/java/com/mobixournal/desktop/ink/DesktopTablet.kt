@@ -266,7 +266,9 @@ internal class DesktopTablet {
         if (gen != nativeGeneration || wanted == null) return false
         when (message) {
             Win32WindowApi.WM_APP_OPEN -> {
-                val actions = nativeLifecycle.handle(TabletEvent.Open(wanted.prefer, windowFocused))
+                val liveFocused = if (nativeInk?.isForeground() == true) true else windowFocused
+                windowFocused = liveFocused
+                val actions = nativeLifecycle.handle(TabletEvent.Open(wanted.prefer, liveFocused))
                 executeActions(gen, wanted, actions)
                 return true
             }
@@ -277,6 +279,8 @@ internal class DesktopTablet {
             }
             Win32WindowApi.WM_APP_FOCUS -> {
                 val focused = wParam != 0L
+                // Ignore stale EDT windowLostFocus messages that arrive after Win32 reactivated this HWND.
+                if (!focused && nativeInk?.isForeground() == true) return true
                 windowFocused = focused
                 executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.WindowFocus(focused)))
                 return true
@@ -455,13 +459,11 @@ internal class DesktopTablet {
         dialFocus = null
         val listener = object : WindowFocusListener {
             override fun windowGainedFocus(event: WindowEvent?) {
-                windowFocused = true
                 dialReader?.syncOnWindowFocus()
                 targetInk?.post(Win32WindowApi.WM_APP_FOCUS, 1L, 0L)
             }
 
             override fun windowLostFocus(event: WindowEvent?) {
-                windowFocused = false
                 targetInk?.post(Win32WindowApi.WM_APP_FOCUS, 0L, 0L)
             }
         }

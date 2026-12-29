@@ -565,7 +565,8 @@ internal fun DrawingSurfaceView.drawGuide(canvas: Canvas) {
 internal fun DrawingSurfaceView.drawEraserTip(canvas: Canvas, vx: Float, vy: Float) {
     val box = layout.pageAt(vx + scrollX, vy + scrollY) ?: layout.boxes.getOrNull(ink.currentPage)
     val scale = box?.scale ?: 1f
-    canvas.drawCircle(vx, vy, (eraserRadiusPt * scale).toFloat(), chrome.eraserOutline)
+    val radiusPt = com.mobixournal.render.effectiveEraserRadiusPt(baseWidthPt, eraserMode, zoom.toDouble())
+    canvas.drawCircle(vx, vy, (radiusPt * scale).toFloat(), chrome.eraserOutline)
 }
 
 internal fun DrawingSurfaceView.drawHover(canvas: Canvas) {

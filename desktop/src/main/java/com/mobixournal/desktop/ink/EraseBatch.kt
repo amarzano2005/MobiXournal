@@ -19,6 +19,7 @@ internal class EraseBatch(
 ) {
     private val pending = mutableListOf<Pair<Double, Double>>()
     private var lastFlush = 0L
+    private var lastPoint: Pair<Double, Double>? = null
 
     /**
      * Queue a bite at ([x], [y]) page points, at [nowNanos].
@@ -43,6 +44,23 @@ internal class EraseBatch(
         return out
     }
 
+    /**
+     * Swept `(prev, curr)` segments for the queued bites, connecting across frame batches so fast
+     * eraser drags never skip thin shape outlines between frames.
+     */
+    fun drainSegments(): List<Pair<Pair<Double, Double>, Pair<Double, Double>>> {
+        if (pending.isEmpty()) return emptyList()
+        val out = ArrayList<Pair<Pair<Double, Double>, Pair<Double, Double>>>(pending.size)
+        var prev = lastPoint
+        for (curr in pending) {
+            out += (prev ?: curr) to curr
+            prev = curr
+        }
+        lastPoint = prev
+        pending.clear()
+        return out
+    }
+
     /** Whether anything is waiting to be swept. */
     fun isEmpty(): Boolean = pending.isEmpty()
 
@@ -50,6 +68,7 @@ internal class EraseBatch(
     fun clear() {
         pending.clear()
         lastFlush = 0L
+        lastPoint = null
     }
 
     companion object {

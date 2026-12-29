@@ -216,7 +216,7 @@ private suspend fun PointerInputScope.pageGestureLoop(
         if (!PointerOwnership.pageIsLive) return@awaitEachGesture
         // While the ring is up every press is its own and none inks or pans; only the pen's voice ends it.
         if (hud.open() != null) {
-            ringTakesThePress(hud, down.position, density, releaseOnLift = !penVoice())
+            ringTakesThePress(hud, down.position, density, releaseOnLift = !penVoice() || down.type == PointerType.Mouse)
             return@awaitEachGesture
         }
         // A contact the ring **already** answered is still its own after the surface is gone: Windows' copy
@@ -315,21 +315,22 @@ internal suspend fun AwaitPointerEventScope.inkDrag(
     packetsOwn: () -> Boolean,
 ): Boolean {
     gesture.down(down, buttonsOf(currentEvent))
-    while (true) {
-        if (packetsOwn()) {
-            gesture.cancel()
-            return true
+    try {
+        while (true) {
+            if (packetsOwn()) return true
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull() ?: break
+            if (change.changedToUpIgnoreConsumed() || !change.pressed) {
+                gesture.up(change, buttonsOf(event))
+                break
+            }
+            gesture.move(change, buttonsOf(event))
+            if (gesture.drawing) change.consume()
         }
-        val change = awaitPointerEvent().changes.firstOrNull() ?: break
-        if (change.changedToUpIgnoreConsumed()) {
-            gesture.up(change, buttonsOf(currentEvent))
-            break
-        }
-        if (change.pressed) gesture.move(change, buttonsOf(currentEvent))
-        if (gesture.drawing) change.consume()
+        return false
+    } finally {
+        gesture.cancel()
     }
-    gesture.cancel()
-    return false
 }
 
 /**

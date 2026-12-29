@@ -306,6 +306,8 @@ internal class TabletInk private constructor(
 
     internal fun isMinimized(): Boolean = hook?.isMinimized() == true
 
+    internal fun isForeground(): Boolean = hook?.isForeground() == true
+
     /** Clear contact and hover state immediately (leave, capture loss, focus loss, or close). */
     fun emitSyntheticLift() {
         latest = null

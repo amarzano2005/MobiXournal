@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "eraser-segment-sweep-and-desktop-tablet-fixes"
+title = "Sweep eraser segments and fix desktop Wintab/tablet drop bugs"
+description = "Core/Android/Desktop eraser: added StrokeHitTester.segmentSegmentDistance/hitsSegment, PageEraser.eraseSegment (swept capsules for strokes and living shapes plus stepped standard sweeps), effectiveEraserRadiusPt (WHOLE_STROKE 4 pt / 6 dp floor, STANDARD unchanged), EraseBatch.drainSegments connecting frame batches, Android lastErasePt tracking + lift sample + honest eraser outline circle in DrawingSurfacePaint. Desktop tablet: fixed WintabApi.TPS_PROXIMITY (0x0001) vs TPS_QUEUE_ERR (0x0002), looped TabletWintab.drain() up to 16 batches with overflow logging, serialized windowFocused on AWT-Windows with GetForegroundWindow guard against stale EDT windowLostFocus, added STALE_NANOS recovery for PenPacketStroke.contactIgnored, kept mouse clicks on open ring releasing pressHeld, and fixed inkDrag pointer-id tracking/finally cleanup. Verified with PageEraserTest, StrokeEraserTest, EraseBatchTest, TabletWintabTest, PenPacketStrokeTest, PenPacketStrokeConcurrencyTest, DesktopCursorTest, Win32SubclassTest, SourceStructureTest, DocsGuardTest, :desktop:createDistributable, and signed release APK (scripts/release-apk.sh --fast)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-29
+completed = 2026-12-29
+tags = ["eraser", "tablet", "desktop", "android"]
+design = "material: unchanged existing canvas chrome and tool pointers; states: eraser tip outline on Android matches effectiveEraserRadiusPt and whole-stroke erasing sweeps continuously across thin shape outlines without extra UI copy"
+
+[[task]]
 id = "desktop-import-pdf-height-fix"
 title = "Fix desktop Import PDF dialog vertical stretching"
 description = "Fixed ImportPdfDialog.kt vertical stretching caused by DesktopVerticalScrollbar.fillMaxHeight() inside an unbounded Box: bound the two-column Row to minOf(STUDIO_BROWSER_HEIGHT, maxHeight) with matching gridHeight. Added a 1280x1000 regression test in DesktopImportDialogCompactTest.kt. Verified :desktop:test (DesktopImportDialogCompactTest, DesktopImportPagesGridTest, DesktopImportKeyboardTest), SourceStructureTest, DocsGuardTest, and refreshed :desktop:createDistributable."

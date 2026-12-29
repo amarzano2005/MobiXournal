@@ -78,6 +78,81 @@ object StrokeHitTester {
         return best
     }
 
+    /**
+     * Shortest distance between segments (`x1`, `y1`)-(`x2`, `y2`) and (`x3`, `y3`)-(`x4`, `y4`).
+     */
+    fun segmentSegmentDistance(
+        x1: Double, y1: Double, x2: Double, y2: Double,
+        x3: Double, y3: Double, x4: Double, y4: Double,
+    ): Double {
+        if (x1 == x2 && y1 == y2) return pointSegmentDistance(x1, y1, x3, y3, x4, y4)
+        if (x3 == x4 && y3 == y4) return pointSegmentDistance(x3, y3, x1, y1, x2, y2)
+        if (segmentsStrictlyIntersect(x1, y1, x2, y2, x3, y3, x4, y4)) return 0.0
+        val d1 = pointSegmentDistanceSq(x1, y1, x3, y3, x4, y4)
+        val d2 = pointSegmentDistanceSq(x2, y2, x3, y3, x4, y4)
+        val d3 = pointSegmentDistanceSq(x3, y3, x1, y1, x2, y2)
+        val d4 = pointSegmentDistanceSq(x4, y4, x1, y1, x2, y2)
+        return sqrt(minOf(minOf(d1, d2), minOf(d3, d4)))
+    }
+
+    /**
+     * True if a capsule swept from (`ax`, `ay`) to (`bx`, `by`) with radius [radius] touches [stroke].
+     * Prevents fast eraser swipes from jumping over thin shape outlines between sampled points.
+     */
+    fun hitsSegment(
+        stroke: Stroke,
+        ax: Double, ay: Double,
+        bx: Double, by: Double,
+        radius: Double,
+    ): Boolean {
+        if (ax == bx && ay == by) return hits(stroke, ax, ay, radius)
+        val pts = stroke.points
+        if (pts.isEmpty()) return false
+        var minX = Double.MAX_VALUE
+        var minY = Double.MAX_VALUE
+        var maxX = -Double.MAX_VALUE
+        var maxY = -Double.MAX_VALUE
+        var maxHalfW = 0.0
+        for (p in pts) {
+            if (p.x < minX) minX = p.x
+            if (p.y < minY) minY = p.y
+            if (p.x > maxX) maxX = p.x
+            if (p.y > maxY) maxY = p.y
+            val hw = p.width * 0.5
+            if (hw > maxHalfW) maxHalfW = hw
+        }
+        val reach = radius + maxHalfW
+        if (maxOf(ax, bx) < minX - reach || minOf(ax, bx) > maxX + reach ||
+            maxOf(ay, by) < minY - reach || minOf(ay, by) > maxY + reach) {
+            return false
+        }
+        if (pts.size == 1) {
+            return pointSegmentDistance(pts[0].x, pts[0].y, ax, ay, bx, by) <= radius + pts[0].width * 0.5
+        }
+        for (i in 1 until pts.size) {
+            val a = pts[i - 1]
+            val b = pts[i]
+            val reachSeg = radius + maxOf(a.width, b.width) * 0.5
+            if (segmentSegmentDistance(ax, ay, bx, by, a.x, a.y, b.x, b.y) <= reachSeg) return true
+        }
+        return false
+    }
+
+    private fun cross(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double): Double =
+        (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+
+    private fun segmentsStrictlyIntersect(
+        x1: Double, y1: Double, x2: Double, y2: Double,
+        x3: Double, y3: Double, x4: Double, y4: Double,
+    ): Boolean {
+        val d1 = cross(x1, y1, x2, y2, x3, y3)
+        val d2 = cross(x1, y1, x2, y2, x4, y4)
+        val d3 = cross(x3, y3, x4, y4, x1, y1)
+        val d4 = cross(x3, y3, x4, y4, x2, y2)
+        return ((d1 > 0.0 && d2 < 0.0) || (d1 < 0.0 && d2 > 0.0)) &&
+            ((d3 > 0.0 && d4 < 0.0) || (d3 < 0.0 && d4 > 0.0))
+    }
+
     private fun pointSegmentDistanceSq(px: Double, py: Double, ax: Double, ay: Double, bx: Double, by: Double): Double {
         val dx = bx - ax
         val dy = by - ay

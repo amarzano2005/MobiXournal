@@ -183,4 +183,42 @@ class PageEraserTest {
         assertEquals(1, out.layers[0].elements.size)
         assertTrue(out.layers[0].elements[0] is TableElement)
     }
+
+    @Test fun sweptSegmentErasesThinShapeWhenEndpointsJumpOverIt() {
+        val shape = ParametricShapeElement(
+            shape = ParametricShapes.RECTANGLE,
+            vertices = listOf(
+                ShapeVertex(40.0, 40.0),
+                ShapeVertex(80.0, 40.0),
+                ShapeVertex(80.0, 80.0),
+                ShapeVertex(40.0, 80.0),
+            ),
+            strokeColor = 0xFF000000.toInt(),
+            strokeWidth = 1.5,
+            id = "shp_sweep",
+        )
+        val p = page(Layer(listOf(shape)))
+        // Both endpoints miss the top edge (y = 40), yet the swipe crosses straight through it.
+        assertNull(PageEraser.erase(p, 60.0, 20.0, 1.5, EraserMode.WHOLE_STROKE))
+        assertNull(PageEraser.erase(p, 60.0, 60.0, 1.5, EraserMode.WHOLE_STROKE))
+        val erased = PageEraser.eraseSegment(p, 60.0, 20.0, 60.0, 60.0, 1.5, EraserMode.WHOLE_STROKE)
+        assertNotNull(erased)
+        assertTrue(erased!!.layers[0].elements.isEmpty())
+    }
+
+    @Test fun sweptSegmentSplitsStrokeInStandardMode() {
+        val line = stroke(0.0, 100.0)
+        val p = page(Layer(listOf(line)))
+        val out = PageEraser.eraseSegment(p, 50.0, -25.0, 50.0, 25.0, 2.0, EraserMode.STANDARD)
+        assertNotNull(out)
+        assertEquals(2, out!!.layers[0].elements.size)
+    }
+
+    @Test fun effectiveEraserRadiusEnlargesWholeStrokeOnly() {
+        assertEquals(1.5, effectiveEraserRadiusPt(1.5f, EraserMode.STANDARD, zoom = 1.0), 1e-9)
+        assertEquals(6.0, effectiveEraserRadiusPt(1.5f, EraserMode.WHOLE_STROKE, zoom = 1.0), 1e-9)
+        assertEquals(4.0, effectiveEraserRadiusPt(1.5f, EraserMode.WHOLE_STROKE, zoom = 2.0), 1e-9)
+        assertEquals(12.0, effectiveEraserRadiusPt(1.5f, EraserMode.WHOLE_STROKE, zoom = 0.5), 1e-9)
+        assertEquals(10.0, effectiveEraserRadiusPt(10.0f, EraserMode.WHOLE_STROKE, zoom = 1.0), 1e-9)
+    }
 }

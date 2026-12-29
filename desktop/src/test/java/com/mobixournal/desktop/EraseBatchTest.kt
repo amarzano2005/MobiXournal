@@ -53,4 +53,22 @@ class EraseBatchTest {
         batch.clear()
         assertTrue(batch.drain().isEmpty())
     }
+
+    @Test
+    fun `drainSegments connects consecutive batches and resets on clear`() {
+        val batch = EraseBatch()
+        batch.add(10.0, 20.0, 1_000_000_000L)
+        assertEquals(listOf((10.0 to 20.0) to (10.0 to 20.0)), batch.drainSegments())
+
+        batch.add(20.0, 20.0, 1_000_000_000L + frame / 2)
+        batch.add(35.0, 20.0, 1_000_000_000L + frame)
+        assertEquals(
+            listOf((10.0 to 20.0) to (20.0 to 20.0), (20.0 to 20.0) to (35.0 to 20.0)),
+            batch.drainSegments(),
+        )
+
+        batch.clear()
+        batch.add(80.0, 90.0, 2_000_000_000L)
+        assertEquals(listOf((80.0 to 90.0) to (80.0 to 90.0)), batch.drainSegments())
+    }
 }

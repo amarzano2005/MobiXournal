@@ -162,6 +162,9 @@ class DrawingSurfaceView @JvmOverloads constructor(
     // Last eraser contact point (view px), so the tip outline follows the rub — finger touches included.
     internal var eraseX = 0f
     internal var eraseY = 0f
+    internal var lastErasePtX = Double.NaN
+    internal var lastErasePtY = Double.NaN
+    internal var lastErasePage = -1
 
     internal val multiTap = MultiFingerTapDetector()
 

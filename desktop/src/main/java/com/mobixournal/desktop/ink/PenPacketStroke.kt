@@ -90,6 +90,7 @@ internal class PenPacketStroke(
 
     /** True while the current contact started on a surface over the sheet: it inks nothing until the lift. */
     private var contactIgnored = false
+    private var contactIgnoredAtNanos = 0L
 
     private var lastPacketNanos = 0L
 
@@ -177,6 +178,7 @@ internal class PenPacketStroke(
                 finishStroke()
             }
             contactIgnored = packet.tip
+            if (packet.tip) contactIgnoredAtNanos = packet.atNanos
             newestAtNanos = packet.atNanos
             newestAt = null
             return
@@ -184,10 +186,20 @@ internal class PenPacketStroke(
         // A compact surface over the sheet (a bar, a field, a handle) owns only its own rectangle: the
         // contact that started on it is ignored until the lift, while the rest of the page stays live.
         if (contactIgnored) {
-            if (!packet.tip) contactIgnored = false
-            newestAtNanos = packet.atNanos
-            newestAt = null
-            return
+            if (!packet.tip) {
+                contactIgnored = false
+                newestAtNanos = packet.atNanos
+                newestAt = null
+                return
+            }
+            if (packet.atNanos - contactIgnoredAtNanos < STALE_NANOS) {
+                contactIgnoredAtNanos = packet.atNanos
+                newestAtNanos = packet.atNanos
+                newestAt = null
+                return
+            }
+            // A missed lift after touching an overlay must never swallow subsequent strokes indefinitely.
+            contactIgnored = false
         }
         // Every reading moves the ring, tip or not: a hovering pen is exactly what a ring is for. The raw
         // position is used — a ring is tens of pixels wide, so the whole-pixel staircase is not visible
@@ -237,6 +249,7 @@ internal class PenPacketStroke(
             // keep ignoring the contact until the pen lifts so dragging off the surface inks nothing either.
             if (PointerOwnership.blocksAt(Offset(packet.x, packet.y))) {
                 contactIgnored = true
+                contactIgnoredAtNanos = packet.atNanos
                 return
             }
             drawing = true
