@@ -215,6 +215,7 @@ private fun WorkspaceCanvas(
         com.mobixournal.desktop.math.MathGhostOverlay(state, tab)
         DesktopShapeCandidatesBar(
             state = tab.shapeCandidates,
+            dismissKey = state.tools.current to tab.page,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
         )
         DialHudOverlay(tablet?.dialHud)

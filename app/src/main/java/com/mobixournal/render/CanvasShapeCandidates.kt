@@ -28,7 +28,8 @@ internal class PostSnapCandidateState {
     var tool: Tool = Tool.PEN
     var onChanged: (() -> Unit)? = null
 
-    val hasPostSnap: Boolean get() = candidates.size >= 2 && beforeDoc != null
+    val hasPostSnap: Boolean
+        get() = ShapeCandidates.shouldShowPill(candidates, isHolding = false) && beforeDoc != null
 
     fun clear() {
         val changed = candidates.isNotEmpty() || beforeDoc != null
@@ -43,7 +44,9 @@ internal class PostSnapCandidateState {
 }
 
 internal fun DrawingSurfaceView.activeShapeCandidates(): ActiveShapeCandidates? {
-    if (holdSnap.candidates.size >= 2 && holdSnap.snapped || (holdSnap.candidates.size >= 2 && holdSnap.keepInkChosen)) {
+    if ((holdSnap.snapped || holdSnap.keepInkChosen) &&
+        ShapeCandidates.shouldShowPill(holdSnap.candidates, isHolding = true)
+    ) {
         return ActiveShapeCandidates(
             candidates = holdSnap.candidates,
             selectedIndex = holdSnap.selectedCandidateIndex,
@@ -61,7 +64,9 @@ internal fun DrawingSurfaceView.activeShapeCandidates(): ActiveShapeCandidates? 
 }
 
 internal fun DrawingSurfaceView.pickShapeCandidate(index: Int) {
-    if (holdSnap.candidates.size >= 2 && (holdSnap.snapped || holdSnap.keepInkChosen)) {
+    if ((holdSnap.snapped || holdSnap.keepInkChosen) &&
+        ShapeCandidates.shouldShowPill(holdSnap.candidates, isHolding = true)
+    ) {
         holdSnap.selectCandidate(index)
         return
     }
@@ -233,7 +238,7 @@ internal fun DrawingSurfaceView.recordPostSnapCandidates(
     candidates: List<ShapeCandidate>,
     selectedIndex: Int = 0,
 ) {
-    if (beforeDoc == null || candidates.size < 2 || raw.isEmpty()) {
+    if (beforeDoc == null || !ShapeCandidates.shouldShowPill(candidates, isHolding = false) || raw.isEmpty()) {
         shapeCandidates.clear()
         return
     }

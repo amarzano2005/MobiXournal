@@ -3,6 +3,7 @@ package com.mobixournal.render
 import com.mobixournal.format.model.StrokePoint
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -31,6 +32,8 @@ internal object CurvedArrowRecognizer {
     const val MAX_BARB_FRACTION = 0.55
     const val MAX_BARB_RATIO = 2.5
     const val BARB_BEYOND_MAX = 0.15
+    private const val MIN_BARB_BACK_FRACTION = 0.06
+    private const val MAX_CHEVRON_INTERIOR_DEG = 145.0
     const val RETURN_TO_TIP = 0.14
     private const val TIP_REVISIT_TOL = 0.06
     val BARB_ANGLE_RAD = 28.0 * PI / 180.0
@@ -285,6 +288,12 @@ internal object CurvedArrowRecognizer {
         val lenB = dist(barbB, tip)
         if (lenA < MIN_BARB_FRACTION * refLen || lenA > MAX_BARB_FRACTION * refLen) return null
         if (lenB < MIN_BARB_FRACTION * refLen || lenB > MAX_BARB_FRACTION * refLen) return null
+        // Require both barbs to sweep genuinely backward in a V so flat crossbars (T / I) stay ink.
+        val alongA = (barbA.x - tip.x) * ux + (barbA.y - tip.y) * uy
+        val alongB = (barbB.x - tip.x) * ux + (barbB.y - tip.y) * uy
+        if (alongA > -MIN_BARB_BACK_FRACTION * refLen || alongB > -MIN_BARB_BACK_FRACTION * refLen) return null
+        val dot = ((barbA.x - tip.x) * (barbB.x - tip.x) + (barbA.y - tip.y) * (barbB.y - tip.y)) / (lenA * lenB)
+        if (Math.toDegrees(acos(dot.coerceIn(-1.0, 1.0))) > MAX_CHEVRON_INTERIOR_DEG) return null
         val ratio = lenA / lenB
         if (ratio > MAX_BARB_RATIO || ratio < 1.0 / MAX_BARB_RATIO) return null
         return ChevronStats(0.5 * (lenA + lenB))

@@ -487,7 +487,7 @@ internal class PageInkGesture(
             emptyList()
         }
         val onLiftFigure = liftCandidates.firstOrNull()?.figure?.let { f ->
-            collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom)?.let { ContextShapeSnap.snap(f, it).figure } ?: f
+            collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom, isHold = false)?.let { ContextShapeSnap.snap(f, it).figure } ?: f
         }
         val activeFigure = if (keepInk) null else (dwellFigure ?: onLiftFigure)
         val activeCandidates = if (heldCandidates.isNotEmpty()) heldCandidates else liftCandidates

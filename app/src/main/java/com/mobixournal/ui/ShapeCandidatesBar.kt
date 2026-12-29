@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -43,14 +44,17 @@ import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberClosingArgument
+import kotlinx.coroutines.delay
 
 /**
  * Compact floating glass pill exposing ranked multi-hypothesis shape candidates during hold-to-snap
- * and immediately after a snap commit. Selecting `"Keep ink"` restores the raw freehand stroke.
+ * and immediately after an ambiguous snap commit. Mounted in the canvas layer so Settings and
+ * modal dialogs always cover it, and auto-dismisses after 4 s of inactivity.
  */
 @Composable
 internal fun ShapeCandidatesBarHost(
     surface: DrawingSurfaceView?,
+    ui: EditorUiState,
     modifier: Modifier = Modifier,
 ) {
     var version by remember(surface) { mutableIntStateOf(0) }
@@ -61,10 +65,23 @@ internal fun ShapeCandidatesBarHost(
             if (state?.onChanged != null) state.onChanged = null
         }
     }
+    LaunchedEffect(
+        ui.showSettings, ui.tool, ui.texPlacement, ui.expandedMathStudio,
+        ui.showSaveAs, ui.exportAsOpen, ui.exportPdfOpen, ui.pageListOpen,
+    ) {
+        surface?.dismissShapeCandidates()
+    }
     @Suppress("UNUSED_EXPRESSION")
     version
     val live = surface?.activeShapeCandidates()
-    DialogPresence(live != null) {
+    LaunchedEffect(live?.candidates, live?.selectedIndex, live?.isHolding) {
+        if (live != null && !live.isHolding) {
+            delay(CANDIDATES_AUTO_DISMISS_MS)
+            surface?.dismissShapeCandidates()
+        }
+    }
+    val visible = live != null && !ui.showSettings
+    DialogPresence(visible) {
         val shown = rememberClosingArgument(live) ?: return@DialogPresence
         ShapeCandidatesBar(
             active = shown,
@@ -77,6 +94,8 @@ internal fun ShapeCandidatesBarHost(
         )
     }
 }
+
+private const val CANDIDATES_AUTO_DISMISS_MS = 4_000L
 
 @Composable
 private fun ShapeCandidatesBar(

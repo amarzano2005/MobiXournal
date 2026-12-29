@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "shape-snap-anti-collapse-and-candidate-scoping"
+title = "Fix shape snap handwriting false positives, stroke collapse, and candidate pill scoping"
+description = "Added isHold mode, 60 pt Automatic floor, 8 pt Automatic pin radius, 25% proportional pin cap, same-pin exclusion, and hard anti-collapse length/radius guards to ContextShapeSnap.kt; required backward V-bend barbs (along < -0.06 * shaft, interior <= 145 deg) in MultiStrokeRecognizer.kt and CurvedArrowRecognizer.kt so flat T/I crossbars never merge into arrows; added ShapeCandidates.shouldShowPill gating candidate pills to >= 2 geometric hypotheses or live multi-stroke hold previews; moved Android ShapeCandidatesBarHost into DocumentNavigationPanel.kt below Settings/dialogs and added tool/modal dismissal + 4 s auto-dismiss on both Android (ShapeCandidatesBar.kt) and Desktop (DesktopShapeCandidates.kt, DesktopWorkspace.kt); updated docs/shape-perfection-engine.md and added regression tests in ContextShapeSnapTest.kt, CurvedArrowRecognizerTest.kt, ShapeCandidatesTest.kt, and DesktopShapeRecognitionTest.kt. Verified via targeted :mobix-core:test (PASS), :app:testGithubDebugUnitTest SourceStructureTest (PASS), :desktop:test (PASS), :desktop:createDistributable (PASS), and signed release APK MobiXournal-2.7.3.apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: reuses existing FloatingSurface/GlassPresence candidate pill chrome; tokens: unchanged ModernTheme and DesktopTheme tokens; states: adds auto-dismiss after 4 s and immediate dismiss on Settings, dialogs, tool or page change; parity: both Android and Desktop apply the same shouldShowPill gating, 60 pt Automatic context-snap floor, and canvas Z-order scoping; docs: updated docs/shape-perfection-engine.md; tests: ContextShapeSnapTest, CurvedArrowRecognizerTest, ShapeCandidatesTest, DesktopShapeRecognitionTest"
+
+[[task]]
 id = "shape-recognition-candidates-and-hold-multistroke"
 title = "Add ranked multi-hypothesis candidates pill and hold-time multi-stroke previews"
 description = "Created ShapeCandidates.kt (ShapeCandidate, ActiveShapeCandidates, classifyAll capped at 4 geometric + Keep ink with index 0 matching ShapeRecognizer.classify); added ShapeRecognizer.classifyAll and segmentsOfInternal; extended ShapeDwell.kt with DwellMatch and multi-stroke figureFor(previousElements, ...); wired live multi-stroke hold previews and post-snap replacement (including Keep ink restoring raw ink) on Android (CanvasHoldSnap.kt, CanvasShapeCandidates.kt, DrawingSurfaceStrokes.kt, ui/ShapeCandidatesBar.kt mounted in ui/EditorOverlays.kt) and Desktop (DesktopShapeCandidates.kt, DesktopTab.kt, PageInkShapeCommit.kt, PageInkGesture.kt, DesktopWorkspace.kt, DesktopApp.kt with Surface Dial 15 deg step cycling via DialNotchAccumulator); added ShapeCandidatesTest.kt and extended HoldSnapTest.kt and DesktopShapeRecognitionTest.kt; updated docs/shape-perfection-engine.md and docs/drawing-tools.md. Verified via targeted :mobix-core:test, :app:testGithubDebugUnitTest (HoldSnapTest, SourceStructureTest, DocsGuardTest, LivingEditorParityGuardTest, GlassControlBorderGuardTest), :desktop:test (DesktopShapeRecognitionTest, DesktopShapeFeedbackTest, DesktopMotionContractGuardTest), :desktop:createDistributable, and signed release APK MobiXournal-2.7.3.apk."

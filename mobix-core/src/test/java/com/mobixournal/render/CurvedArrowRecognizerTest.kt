@@ -182,6 +182,20 @@ class CurvedArrowRecognizerTest {
         assertNull("overlapping semicircles must not become a circle", MultiStrokeRecognizer.tryTwoSemicircleCircle(prev, half2, width))
     }
 
+    @Test
+    fun `rejects flat horizontal bars on vertical stem so T and I never become arrows`() {
+        val stem = Stroke(
+            tool = Tool.PEN, color = 0xFF000000.toInt(), capStyle = "round",
+            points = segment(StrokePoint(150.0, 100.0, width), StrokePoint(150.0, 220.0, width), 12),
+            uniformWidth = true,
+        )
+        val topBar = segment(StrokePoint(125.0, 100.0, width), StrokePoint(175.0, 100.0, width), 8)
+        assertNull("T crossbar must not become an arrow", MultiStrokeRecognizer.tryArrow(stem, topBar, width))
+
+        val bottomBar = segment(StrokePoint(125.0, 220.0, width), StrokePoint(175.0, 220.0, width), 8)
+        assertNull("I bottom bar must not become an arrow", MultiStrokeRecognizer.tryArrow(stem, bottomBar, width))
+    }
+
     private fun angleDeltaDeg(aRad: Double, bRad: Double): Double {
         var d = Math.toDegrees(aRad - bRad) % 360.0
         if (d > 180.0) d -= 360.0

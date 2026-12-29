@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,12 +27,15 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.GlassPresence
+import com.mobixournal.desktop.tools.PointerOwnership
 import com.mobixournal.desktop.tools.desktopSurfaceFade
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.pointerBarrier
 import com.mobixournal.desktop.tools.rememberClosingValue
 import com.mobixournal.render.ActiveShapeCandidates
 import com.mobixournal.render.ShapeCandidate
+import com.mobixournal.render.ShapeCandidates
+import kotlinx.coroutines.delay
 
 /**
  * Per-tab state for the live multi-hypothesis shape candidate pill and Surface Dial cycling.
@@ -44,10 +48,10 @@ internal class DesktopShapeCandidateState {
     private var onHoldPick: ((Int) -> Unit)? = null
     private var onPostSnapPick: ((Int) -> Unit)? = null
 
-    val hasCandidates: Boolean get() = (active?.candidates?.size ?: 0) >= 2
+    val hasCandidates: Boolean get() = active?.shouldShowPill == true
 
     fun beginHold(candidates: List<ShapeCandidate>, selectedIndex: Int, onPick: (Int) -> Unit) {
-        if (candidates.size < 2) {
+        if (!ShapeCandidates.shouldShowPill(candidates, isHolding = true)) {
             dismiss()
             return
         }
@@ -57,7 +61,7 @@ internal class DesktopShapeCandidateState {
     }
 
     fun recordPostSnap(candidates: List<ShapeCandidate>, selectedIndex: Int, onPick: (Int) -> Unit) {
-        if (candidates.size < 2) {
+        if (!ShapeCandidates.shouldShowPill(candidates, isHolding = false)) {
             dismiss()
             return
         }
@@ -98,11 +102,25 @@ internal class DesktopShapeCandidateState {
 @Composable
 internal fun DesktopShapeCandidatesBar(
     state: DesktopShapeCandidateState,
+    dismissKey: Any? = null,
     modifier: Modifier = Modifier,
 ) {
+    LaunchedEffect(dismissKey) {
+        if (dismissKey != null) state.dismiss()
+    }
+    val pageIsLive = PointerOwnership.pageIsLive
+    LaunchedEffect(pageIsLive) {
+        if (!pageIsLive) state.dismiss()
+    }
     val active = state.active
+    LaunchedEffect(active?.candidates, active?.selectedIndex, active?.isHolding) {
+        if (active != null && !active.isHolding) {
+            delay(DESKTOP_CANDIDATES_AUTO_DISMISS_MS)
+            state.dismiss()
+        }
+    }
     val shown = rememberClosingValue(active)
-    GlassPresence(visible = active != null) {
+    GlassPresence(visible = active != null && pageIsLive) {
         val current = shown ?: return@GlassPresence
         val barrier = pointerBarrier()
         Row(
@@ -166,3 +184,5 @@ private fun DesktopShapeCandidateChip(
         )
     }
 }
+
+private const val DESKTOP_CANDIDATES_AUTO_DISMISS_MS = 4_000L

@@ -6,6 +6,7 @@ import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -28,6 +29,8 @@ object MultiStrokeRecognizer {
     private const val MAX_BARB_FRACTION = 0.55
     private const val MAX_BARB_RATIO = 2.5
     private const val BARB_BEYOND_MAX = 0.15
+    private const val MIN_BARB_BACK_FRACTION = 0.06
+    private const val MAX_CHEVRON_INTERIOR_DEG = 145.0
     private val BARB_ANGLE_RAD = 28.0 * PI / 180.0
     private const val SEMICIRCLE_MIN_SWEEP_DEG = 120.0
     private const val SEMICIRCLE_MAX_SWEEP_DEG = 230.0
@@ -246,11 +249,15 @@ object MultiStrokeRecognizer {
         val alongA = (a.x - tip.x) * ux + (a.y - tip.y) * uy
         val alongB = (b.x - tip.x) * ux + (b.y - tip.y) * uy
         if (alongA > BARB_BEYOND_MAX * shaft || alongB > BARB_BEYOND_MAX * shaft) return false
+        // Require both barbs to genuinely sweep backward into a V so flat bars (T / I) stay ink.
+        if (alongA > -MIN_BARB_BACK_FRACTION * shaft || alongB > -MIN_BARB_BACK_FRACTION * shaft) return false
 
         val lenA = dist(a, tip)
         val lenB = dist(b, tip)
         if (lenA < MIN_BARB_FRACTION * shaft || lenA > MAX_BARB_FRACTION * shaft) return false
         if (lenB < MIN_BARB_FRACTION * shaft || lenB > MAX_BARB_FRACTION * shaft) return false
+        val dot = ((a.x - tip.x) * (b.x - tip.x) + (a.y - tip.y) * (b.y - tip.y)) / (lenA * lenB)
+        if (Math.toDegrees(acos(dot.coerceIn(-1.0, 1.0))) > MAX_CHEVRON_INTERIOR_DEG) return false
         val ratio = lenA / lenB
         return ratio <= MAX_BARB_RATIO && ratio >= 1.0 / MAX_BARB_RATIO
     }

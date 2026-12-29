@@ -191,6 +191,15 @@ internal fun DocumentNavigationWorkspace(
 
         Box(Modifier.fillMaxSize().background(rememberChromeColor())) {
             canvas(Modifier.fillMaxSize())
+            ShapeCandidatesBarHost(
+                surface = pane.surface,
+                ui = ui,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(bottom = 16.dp),
+            )
             DocumentNavigationOverlayChrome(
                 ui = ui, pane = pane, session = session, compact = compact, railOnLeft = railOnLeft,
                 laneOpen = laneOpen, railOpen = railOpen, showSplitTabs = showSplitTabs,

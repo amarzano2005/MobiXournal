@@ -41,6 +41,7 @@ data class PageContextSnap(
     val gridLattice: Snapping.Lattice = Snapping.Lattice.NONE,
     val snapToGrid: Boolean = false,
     val zoom: Float = 1.0f,
+    val isHold: Boolean = true,
 ) {
     companion object {
         private const val MAX_NEIGHBOURS = 128
@@ -52,6 +53,7 @@ data class PageContextSnap(
             snapToGrid: Boolean,
             zoom: Float,
             exclude: Set<ElementRef> = emptySet(),
+            isHold: Boolean = true,
         ): PageContextSnap {
             val layer = page.layers.getOrNull(activeLayerIndex)
             val segments = ArrayList<ContextSegment>()
@@ -80,6 +82,7 @@ data class PageContextSnap(
                 gridLattice = lattice,
                 snapToGrid = snapToGrid,
                 zoom = zoom,
+                isHold = isHold,
             )
         }
 
@@ -156,6 +159,12 @@ data class PageContextSnap(
 object ContextShapeSnap {
 
     private const val ENDPOINT_RADIUS_PT = 14.0
+    private const val AUTO_ENDPOINT_RADIUS_PT = 8.0
+    private const val MIN_AUTO_FIGURE_PT = 60.0
+    private const val MIN_HOLD_LINEAR_PT = 30.0
+    private const val MAX_PIN_PULL_FRACTION = 0.25
+    private const val MIN_SURVIVING_LENGTH_FRACTION = 0.50
+    private const val MIN_SURVIVING_LENGTH_PT = 10.0
     private const val ANGLE_TOL_DEG = 5.0
     private const val CONCENTRIC_RADIUS_PT = 16.0
     private const val TANGENT_RADIUS_PT = 10.0
@@ -165,27 +174,34 @@ object ContextShapeSnap {
     fun snap(figure: RecognisedFigure, context: PageContextSnap): AdjustResult {
         if (figure.points.size < 2) return AdjustResult(figure, null)
         val invZoom = 1.0 / context.zoom.coerceIn(RecognitionContext.MIN_ZOOM, RecognitionContext.MAX_ZOOM)
-        val pinR = ENDPOINT_RADIUS_PT * invZoom
+        val basePinR = (if (context.isHold) ENDPOINT_RADIUS_PT else AUTO_ENDPOINT_RADIUS_PT) * invZoom
         val concentricR = CONCENTRIC_RADIUS_PT * invZoom
         val tangentR = TANGENT_RADIUS_PT * invZoom
         val alignR = ALIGN_RADIUS_PT * invZoom
         return when (figure.kind) {
-            FigureKind.LINE -> snapLinear(figure, context, pinR)
-            FigureKind.ARROW -> snapLinear(figure, context, pinR)
-            FigureKind.DOUBLE_ARROW -> if (figure.points.size == 8) snapLinear(figure, context, pinR) else AdjustResult(figure, null)
-            FigureKind.CIRCLE -> snapCircle(figure, context, pinR, concentricR, tangentR)
-            FigureKind.RECTANGLE -> snapRectangle(figure, context, pinR, alignR)
+            FigureKind.LINE -> snapLinear(figure, context, basePinR, invZoom)
+            FigureKind.ARROW -> snapLinear(figure, context, basePinR, invZoom)
+            FigureKind.DOUBLE_ARROW -> if (figure.points.size == 8) snapLinear(figure, context, basePinR, invZoom) else AdjustResult(figure, null)
+            FigureKind.CIRCLE -> snapCircle(figure, context, basePinR, concentricR, tangentR, invZoom)
+            FigureKind.RECTANGLE -> snapRectangle(figure, context, basePinR, alignR, invZoom)
             else -> AdjustResult(figure, null)
         }
     }
 
-    private fun snapLinear(figure: RecognisedFigure, ctx: PageContextSnap, pinR: Double): AdjustResult {
+    private fun snapLinear(figure: RecognisedFigure, ctx: PageContextSnap, basePinR: Double, invZoom: Double): AdjustResult {
         val widthPt = figure.points.first().width
         val (origStart, origEnd) = when {
             figure.kind == FigureKind.DOUBLE_ARROW && figure.points.size == 8 -> figure.points[1] to figure.points[4]
             figure.kind == FigureKind.ARROW && figure.points.size == 5 -> figure.points[0] to figure.points[1]
             else -> figure.points.first() to figure.points.last()
         }
+        val origLen = hypot(origEnd.x - origStart.x, origEnd.y - origStart.y)
+        val minLen = (if (ctx.isHold) MIN_HOLD_LINEAR_PT else MIN_AUTO_FIGURE_PT) * invZoom
+        if (origLen < minLen) return AdjustResult(figure, null)
+
+        val pinR = min(basePinR, origLen * MAX_PIN_PULL_FRACTION)
+        val minSurvivingLen = max(MIN_SURVIVING_LENGTH_PT * invZoom, origLen * MIN_SURVIVING_LENGTH_FRACTION)
+
         var sx = origStart.x
         var sy = origStart.y
         var ex = origEnd.x
@@ -198,7 +214,12 @@ object ContextShapeSnap {
             sx = it.x; sy = it.y; startPinned = true
             guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, "Pin:${it.x.toInt()},${it.y.toInt()}")
         }
-        nearestPin(ex, ey, ctx.pins, pinR)?.let {
+        nearestPin(
+            ex, ey, ctx.pins, pinR,
+            excludeX = if (startPinned) sx else null,
+            excludeY = if (startPinned) sy else null,
+            excludeRadius = minSurvivingLen,
+        )?.let {
             ex = it.x; ey = it.y; endPinned = true
             guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, "Pin:${it.x.toInt()},${it.y.toInt()}")
         }
@@ -226,14 +247,14 @@ object ContextShapeSnap {
         if (ctx.snapToGrid && ctx.gridLattice.active && guide?.label != "Parallel" && guide?.label != "Normal") {
             if (!startPinned) {
                 val (gx, gy) = ctx.gridLattice.snap(sx, sy)
-                if (hypot(gx - sx, gy - sy) <= pinR) {
+                if (hypot(gx - sx, gy - sy) <= pinR && hypot(ex - gx, ey - gy) >= minSurvivingLen) {
                     sx = gx; sy = gy
                     guide = ShapeSnapGuide(sx, sy, ex, ey, "Grid", -1, "Grid")
                 }
             }
             if (!endPinned) {
                 val (gx, gy) = ctx.gridLattice.snap(ex, ey)
-                if (hypot(gx - ex, gy - ey) <= pinR) {
+                if (hypot(gx - ex, gy - ey) <= pinR && hypot(gx - sx, gy - sy) >= minSurvivingLen) {
                     ex = gx; ey = gy
                     guide = ShapeSnapGuide(sx, sy, ex, ey, "Grid", -1, "Grid")
                 }
@@ -241,6 +262,8 @@ object ContextShapeSnap {
         }
 
         if (guide == null) return AdjustResult(figure, null)
+        // Hard anti-collapse guard: never let a context snap destroy or drastically shrink the stroke.
+        if (hypot(ex - sx, ey - sy) < minSurvivingLen) return AdjustResult(figure, null)
         val rebuilt = rebuildLinear(figure.kind, StrokePoint(sx, sy, widthPt), StrokePoint(ex, ey, widthPt), widthPt)
         return AdjustResult(figure.copy(points = rebuilt), guide)
     }
@@ -265,6 +288,7 @@ object ContextShapeSnap {
         pinR: Double,
         concentricR: Double,
         tangentR: Double,
+        invZoom: Double,
     ): AdjustResult {
         val unique = if (figure.points.size > 3 && hypot(
                 figure.points.first().x - figure.points.last().x,
@@ -274,7 +298,9 @@ object ContextShapeSnap {
         if (unique.size < 4) return AdjustResult(figure, null)
         var cx = unique.sumOf { it.x } / unique.size
         var cy = unique.sumOf { it.y } / unique.size
-        var r = unique.sumOf { hypot(it.x - cx, it.y - cy) } / unique.size
+        val origR = unique.sumOf { hypot(it.x - cx, it.y - cy) } / unique.size
+        if (!ctx.isHold && 2.0 * origR < MIN_AUTO_FIGURE_PT * invZoom) return AdjustResult(figure, null)
+        var r = origR
         var guide: ShapeSnapGuide? = null
         var shifted = false
 
@@ -318,8 +344,10 @@ object ContextShapeSnap {
             }
         }
         bestTangent?.let { (newR, foot) ->
-            r = newR
-            guide = ShapeSnapGuide(cx, cy, foot.first, foot.second, "Tangent", -1, "Tangent")
+            if (newR >= max(8.0 * invZoom, origR * 0.6) && newR <= origR * 1.6) {
+                r = newR
+                guide = ShapeSnapGuide(cx, cy, foot.first, foot.second, "Tangent", -1, "Tangent")
+            }
         }
 
         if (guide == null) return AdjustResult(figure, null)
@@ -337,6 +365,7 @@ object ContextShapeSnap {
         ctx: PageContextSnap,
         pinR: Double,
         alignR: Double,
+        invZoom: Double,
     ): AdjustResult {
         if (figure.points.size != 5) return AdjustResult(figure, null)
         var minX = figure.points.minOf { it.x }
@@ -347,6 +376,7 @@ object ContextShapeSnap {
         var cy = 0.5 * (minY + maxY)
         var w = maxX - minX
         var h = maxY - minY
+        if (!ctx.isHold && hypot(w, h) < MIN_AUTO_FIGURE_PT * invZoom) return AdjustResult(figure, null)
         var guide: ShapeSnapGuide? = null
 
         var dx = 0.0
@@ -363,11 +393,11 @@ object ContextShapeSnap {
             } else if (guide == null && abs(cy - bcy) <= alignR) {
                 dy = bcy - cy; guide = ShapeSnapGuide(min(minX, box.left), bcy, max(maxX, box.right), bcy, "Aligned", -1, "AlignedY")
             }
-            if (bw > EPS && abs(w - bw) <= alignR && scaleX == 1.0) {
+            if (bw > EPS && abs(w - bw) <= alignR && scaleX == 1.0 && bw / w.coerceAtLeast(EPS) >= 0.5) {
                 scaleX = bw / w.coerceAtLeast(EPS)
                 guide = guide ?: ShapeSnapGuide(minX, cy, maxX, cy, "Aligned", -1, "AlignedW")
             }
-            if (bh > EPS && abs(h - bh) <= alignR && scaleY == 1.0) {
+            if (bh > EPS && abs(h - bh) <= alignR && scaleY == 1.0 && bh / h.coerceAtLeast(EPS) >= 0.5) {
                 scaleY = bh / h.coerceAtLeast(EPS)
                 guide = guide ?: ShapeSnapGuide(cx, minY, cx, maxY, "Aligned", -1, "AlignedH")
             }
@@ -391,10 +421,19 @@ object ContextShapeSnap {
         return AdjustResult(figure.copy(points = transformed), guide)
     }
 
-    private fun nearestPin(x: Double, y: Double, pins: List<Vec2>, radius: Double): Vec2? {
+    private fun nearestPin(
+        x: Double,
+        y: Double,
+        pins: List<Vec2>,
+        radius: Double,
+        excludeX: Double? = null,
+        excludeY: Double? = null,
+        excludeRadius: Double = 0.0,
+    ): Vec2? {
         var best: Vec2? = null
         var bestD = radius
         for (p in pins) {
+            if (excludeX != null && excludeY != null && hypot(p.x - excludeX, p.y - excludeY) < excludeRadius) continue
             val d = hypot(p.x - x, p.y - y)
             if (d <= bestD) { bestD = d; best = p }
         }

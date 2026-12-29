@@ -116,4 +116,21 @@ class ShapeCandidatesTest {
         assertEquals("Keep ink", active.step(-1).selected?.label)
         assertEquals("Line", active.step(3).selected?.label)
     }
+
+    @Test
+    fun `shouldShowPill hides unambiguous plain line and shows ambiguous shapes`() {
+        val straight = polyline(listOf(100.0 to 100.0, 260.0 to 100.0), stepsPerEdge = 12)
+        val lineCands = ShapeRecognizer.classifyAll(straight, width)
+        assertTrue(lineCands.isNotEmpty())
+        assertTrue("plain line must not show candidate pill", !ShapeCandidates.shouldShowPill(lineCands, isHolding = false))
+        assertTrue("plain line in hold without multi-stroke must not show pill", !ShapeCandidates.shouldShowPill(lineCands, isHolding = true))
+
+        val square = polyline(listOf(100.0 to 100.0, 220.0 to 100.0, 220.0 to 218.0, 100.0 to 218.0, 100.0 to 100.0))
+        val squareCands = ShapeRecognizer.classifyAll(square, width)
+        assertTrue("ambiguous square/rectangle must show pill", ShapeCandidates.shouldShowPill(squareCands, isHolding = false))
+
+        val circle = arcPoints(200.0, 200.0, 80.0, 0.0, 360.0, 48)
+        val circleCands = ShapeRecognizer.classifyAll(circle, width)
+        assertTrue("ambiguous circle/ellipse must show pill", ShapeCandidates.shouldShowPill(circleCands, isHolding = false))
+    }
 }

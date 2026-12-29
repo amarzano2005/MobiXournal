@@ -181,13 +181,17 @@ mouse/trackpad and non-packet pens preview hold-to-snap live too), and once befo
   regularity snapping (`ShapeRegularity`), uniform arc-length resampling, zoom-aware thresholds
   (`RecognitionContext`), **context-aware page snapping** (`ContextShapeSnap` / `PageContextSnap`:
   bounded `O(K)` active-layer neighbour snaps for `Pin`, `Parallel`, `Normal` within 5°, `Concentric`,
-  `Tangent`, `Aligned`, and `Grid`), interactive post-snap drag adjustment with 15°/45°/90° detents
+  `Tangent`, `Aligned`, and `Grid`; in `Automatic` mode gated to strokes ≥ 60 pt / zoom with an 8 pt
+  radius, proportional pin pull ≤ 25% of stroke length, and anti-collapse guards so handwriting like
+  `I` / `T` never vanishes or attaches), interactive post-snap drag adjustment with 15°/45°/90° detents
   and live guides (`ShapeAdjuster`, Android `CLOCK_TICK` haptics), **ranked multi-hypothesis
   candidates** (`ShapeRecognizer.classifyAll` / `ShapeCandidates`, max 4 geometric + `Keep ink`),
   live **multi-stroke hold previews** (`ShapeDwell.figureFor(previousElements, …)` for closing
-  polygons, two-semicircle circles, and two-stroke straight/curved arrows), compact floating
-  candidate pill in both shells (`ShapeCandidatesBar` / `DesktopShapeCandidatesBar`, with Desktop
-  Surface Dial 15° step cycling), 2-step undo with auto-compaction (`EditHistory.recordWithIntermediate`),
+  polygons, two-semicircle circles, and two-stroke straight/curved arrows; chevrons require backward
+  V-bends ≤ 145° so crossbars never merge into arrows), compact floating candidate pill in both shells
+  (`ShapeCandidatesBar` / `DesktopShapeCandidatesBar`, shown only when ≥ 2 geometric hypotheses or a
+  live multi-stroke hold match exist — never for unambiguous plain lines — scoped under Settings/dialogs
+  with 4 s auto-dismiss, plus Desktop Surface Dial 15° step cycling), 2-step undo with auto-compaction (`EditHistory.recordWithIntermediate`),
   and living `ParametricShapeElement` commits for closed polygons and conics (`[N, E, S, W]` handles).
   In the window the dwell is live on both tablet packet and mouse/Compose paths: the figure replaces
   the preview on the sheet while the pen rests, dragging adjusts the figure live, and the lift writes it.

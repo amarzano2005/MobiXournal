@@ -419,4 +419,15 @@ class DesktopShapeRecognitionTest {
             tab.document.close()
         }
     }
+
+    @Test
+    fun plainLineOnLiftDoesNotShowCandidatePill() {
+        val (tab, gesture) = fixture(recognizeShapes = true)
+        try {
+            drawCorners(gesture, listOf(100f to 100f, 260f to 100f))
+            assertFalse("unambiguous plain line must not open candidate pill", tab.shapeCandidates.hasCandidates)
+        } finally {
+            tab.document.close()
+        }
+    }
 }

@@ -199,6 +199,7 @@ internal fun collectDesktopContextSnap(
     pageIndex: Int,
     snapToGrid: Boolean,
     zoom: Float,
+    isHold: Boolean = true,
 ): PageContextSnap? {
     val page = runCatching { tab.document.page(pageIndex) }.getOrNull() ?: return null
     val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
@@ -208,6 +209,7 @@ internal fun collectDesktopContextSnap(
         visibleBounds = null,
         snapToGrid = snapToGrid,
         zoom = zoom,
+        isHold = isHold,
     )
 }
 

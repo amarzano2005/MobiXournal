@@ -101,7 +101,6 @@ fun BoxScope.EditorOverlays(
         .padding(bottom = 16.dp)
 
     SelectionOverlays(ui, pane, barModifier, settings, onSettingsChange)
-    ShapeCandidatesBarHost(surface = pane.surface, modifier = barModifier)
 
     val activeTextSession = ui.inlineTextSession
     val activeTextState = ui.activeInlineTextState

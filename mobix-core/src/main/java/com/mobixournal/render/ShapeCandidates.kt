@@ -27,6 +27,9 @@ data class ActiveShapeCandidates(
     val isHolding: Boolean = false,
 ) {
     val selected: ShapeCandidate? get() = candidates.getOrNull(selectedIndex)
+    val geometricCount: Int get() = candidates.count { !it.isKeepInk }
+    val shouldShowPill: Boolean
+        get() = ShapeCandidates.shouldShowPill(candidates, isHolding)
 
     fun step(delta: Int): ActiveShapeCandidates {
         if (candidates.isEmpty()) return this
@@ -45,6 +48,13 @@ object ShapeCandidates {
 
     private const val MAX_GEOMETRIC = 4
     private const val EPS = 1e-6
+
+    /**
+     * Show the candidate pill only when genuine ambiguity exists (at least 2 geometric hypotheses)
+     * or during a live multi-stroke hold preview — never for an unambiguous plain `Line`.
+     */
+    fun shouldShowPill(candidates: List<ShapeCandidate>, isHolding: Boolean): Boolean =
+        candidates.count { !it.isKeepInk } >= 2 || (isHolding && candidates.any { it.consumedPreviousCount > 0 })
 
     fun classifyAll(
         points: List<StrokePoint>,

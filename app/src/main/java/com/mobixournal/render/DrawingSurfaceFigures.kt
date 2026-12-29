@@ -42,11 +42,11 @@ internal fun DrawingSurfaceView.recogniseStroke(raw: List<StrokePoint>): Recogni
     // snapping to a primitive doesn't fatten the line under the user's hand.
     val fig = ShapeRecognizer.classify(raw, raw.map { it.width }.average(), shapeRecognitionSensitivity, zoom)
         ?: return null
-    return pageContextSnap(ink.currentPage)?.let { ContextShapeSnap.snap(fig, it).figure } ?: fig
+    return pageContextSnap(ink.currentPage, isHold = false)?.let { ContextShapeSnap.snap(fig, it).figure } ?: fig
 }
 
 /** Collects visible active-layer geometry around the current stroke for context-aware snapping. */
-internal fun DrawingSurfaceView.pageContextSnap(pageIndex: Int): PageContextSnap? {
+internal fun DrawingSurfaceView.pageContextSnap(pageIndex: Int, isHold: Boolean = true): PageContextSnap? {
     val page = pageAt(pageIndex) ?: return null
     val box = layout.boxes.getOrNull(pageIndex)
     val visible = if (box != null && width > 0 && height > 0) {
@@ -63,6 +63,7 @@ internal fun DrawingSurfaceView.pageContextSnap(pageIndex: Int): PageContextSnap
         visibleBounds = visible,
         snapToGrid = snapToGrid,
         zoom = zoom,
+        isHold = isHold,
     )
 }
 

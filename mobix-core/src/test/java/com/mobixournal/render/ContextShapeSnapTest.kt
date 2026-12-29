@@ -147,4 +147,51 @@ class ContextShapeSnapTest {
         assertEquals("Parallel", res.guide?.label)
         assertTrue(res.guide?.snapKey?.isNotEmpty() == true)
     }
+
+    @Test
+    fun `short automatic strokes like capital I never snap to pins or collapse`() {
+        // Vertical stem of a capital I with top/bottom endpoints exposed as pins.
+        val pinCtx = PageContextSnap(
+            pins = listOf(Vec2(100.0, 100.0), Vec2(100.0, 150.0)),
+            isHold = false,
+        )
+        // Short 24 pt top horizontal bar centered over (100, 100): both ends lie inside old 14 pt pin radius!
+        val topBar = RecognisedFigure(
+            FigureKind.LINE,
+            listOf(StrokePoint(88.0, 101.0, width), StrokePoint(112.0, 101.0, width)),
+        )
+        val res = ContextShapeSnap.snap(topBar, pinCtx)
+        assertNull("short stroke (< 60 pt) in Automatic mode must not snap to pins", res.guide)
+        val len = hypot(res.figure.points[1].x - res.figure.points[0].x, res.figure.points[1].y - res.figure.points[0].y)
+        assertEquals(24.0, len, 0.1)
+    }
+
+    @Test
+    fun `large automatic line snaps within 8 pt and never collapses onto one pin`() {
+        val pinCtx = PageContextSnap(pins = listOf(Vec2(100.0, 100.0)), isHold = false)
+        // 80 pt line with start 6 pt from pin -> snaps.
+        val line = RecognisedFigure(
+            FigureKind.LINE,
+            listOf(StrokePoint(106.0, 100.0, width), StrokePoint(186.0, 100.0, width)),
+        )
+        val res = ContextShapeSnap.snap(line, pinCtx)
+        assertEquals("Pin", res.guide?.label)
+        assertEquals(100.0, res.figure.points[0].x, 0.01)
+        assertEquals(186.0, res.figure.points[1].x, 0.01)
+
+        // Start 11 pt away (> 8 pt Automatic radius) -> must NOT snap.
+        val farLine = RecognisedFigure(
+            FigureKind.LINE,
+            listOf(StrokePoint(111.0, 100.0, width), StrokePoint(191.0, 100.0, width)),
+        )
+        assertNull(ContextShapeSnap.snap(farLine, pinCtx).guide)
+    }
+
+    @Test
+    fun `circle tangency refuses extreme radius collapse`() {
+        val ctx = PageContextSnap(segments = listOf(ContextSegment(0.0, 200.0, 400.0, 200.0)))
+        // Center 5 pt from segment while radius is 15 pt (would shrink to 33% < 60%) -> rejected.
+        val res = ContextShapeSnap.snap(circle(200.0, 195.0, 15.0), ctx)
+        assertNull("extreme tangency collapse must be rejected", res.guide)
+    }
 }
