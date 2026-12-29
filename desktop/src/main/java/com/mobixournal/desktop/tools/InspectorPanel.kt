@@ -59,7 +59,9 @@ import com.mobixournal.format.model.ParametricShapeElement
 import com.mobixournal.format.model.PlotElement
 import com.mobixournal.format.model.SplineElement
 import com.mobixournal.format.model.SplineNode
+import com.mobixournal.format.model.TableAlign
 import com.mobixournal.format.model.TableElement
+import com.mobixournal.design.ColorSlotSpec
 import com.mobixournal.render.LivingSlot
 import com.mobixournal.render.SplineInk
 import com.mobixournal.render.TableElementFactory
@@ -228,6 +230,10 @@ private fun LazyTableBody(
     val cols = table.colWidths.size
     val listState = rememberLazyListState()
     val useMiniGrid = cols in 1..4
+    var activeCell by remember(table.id) { mutableStateOf(0 to 0) }
+    val selR = activeCell.first.coerceIn(0, (rows - 1).coerceAtLeast(0))
+    val selC = activeCell.second.coerceIn(0, (cols - 1).coerceAtLeast(0))
+    val selCell = table.cell(selR, selC)
     Box(modifier) {
         LazyColumn(
             state = listState,
@@ -236,48 +242,11 @@ private fun LazyTableBody(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "layout") {
-                Column(verticalArrangement = Arrangement.spacedBy(LANE_SECTION_GAP)) {
-                    SectionCard("Layout", first = true) {
-                        InspectorPair(
-                            left = {
-                                InspectorNumericWell("Cols", cols.toDouble(), min = 1.0, max = 30.0) { value ->
-                                    val columns = value.toInt().coerceIn(1, 30)
-                                    if (columns != cols) commit(table.resized(columns, rows))
-                                }
-                            },
-                            right = {
-                                InspectorNumericWell("Rows", rows.toDouble(), min = 1.0, max = 200.0) { value ->
-                                    val nextRows = value.toInt().coerceIn(1, 200)
-                                    if (nextRows != rows) commit(table.resized(cols, nextRows))
-                                }
-                            },
-                        )
-                        SwitchRow("Header row", table.headerRow) { on -> commit(table.copy(headerRow = on)) }
-                    }
-                    SectionCard("Border") {
-                        InspectorPair(
-                            left = {
-                                InspectorNumericWell("Width", table.borderWidth, suffix = "pt", step = 0.5, min = 0.2) { value ->
-                                    if (value > 0 && value != table.borderWidth) commit(table.copy(borderWidth = value))
-                                }
-                            },
-                            right = {
-                                InspectorColorWell(current = table.borderColor) { colour ->
-                                    commit(table.copy(borderColor = colour))
-                                }
-                            },
-                        )
-                    }
-                    GroupHeading(
-                        title = "Cells",
-                        ink = DesktopTheme.inkSecondary,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = LANE_BODY_INSET),
-                    )
-                }
+                TableInspectorHeaderSections(table, rows, cols, selR, selC, selCell, commit)
             }
             if (useMiniGrid) {
                 items(count = rows, key = { r -> "grid_row_$r" }) { row ->
-                    TableMiniGridRow(table, row, cols, commit)
+                    TableMiniGridRow(table, row, cols, onFocus = { c -> activeCell = row to c }, commit = commit)
                 }
             } else if (cols > 0) {
                 items(count = rows * cols, key = { idx -> "cell_${idx / cols}_${idx % cols}" }) { idx ->
@@ -289,6 +258,7 @@ private fun LazyTableBody(
                             value = cell.text,
                             prefix = "${row + 1},${col + 1}",
                             onCommit = { entered ->
+                                activeCell = row to col
                                 if (entered != cell.text) {
                                     commit(TableElementFactory.updateCell(table, row, col, cell.copy(text = entered)))
                                 }
@@ -306,10 +276,84 @@ private fun LazyTableBody(
 }
 
 @Composable
+private fun TableInspectorHeaderSections(
+    table: TableElement,
+    rows: Int,
+    cols: Int,
+    selR: Int,
+    selC: Int,
+    selCell: com.mobixournal.format.model.TableCell,
+    commit: (Element) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(LANE_SECTION_GAP)) {
+        SectionCard("Layout", first = true) {
+            InspectorPair(
+                left = {
+                    InspectorNumericWell("Cols", cols.toDouble(), min = 1.0, max = 30.0) { value ->
+                        val columns = value.toInt().coerceIn(1, 30)
+                        if (columns != cols) commit(table.resized(columns, rows))
+                    }
+                },
+                right = {
+                    InspectorNumericWell("Rows", rows.toDouble(), min = 1.0, max = 200.0) { value ->
+                        val nextRows = value.toInt().coerceIn(1, 200)
+                        if (nextRows != rows) commit(table.resized(cols, nextRows))
+                    }
+                },
+            )
+            InspectorPair(
+                left = { SwitchRow("Header row", table.headerRow) { on -> commit(table.copy(headerRow = on)) } },
+                right = {
+                    InspectorTonalButton("Distribute", Modifier.fillMaxWidth()) {
+                        commit(table.distributedEvenly())
+                    }
+                },
+            )
+        }
+        SectionCard("Border") {
+            InspectorPair(
+                left = {
+                    InspectorNumericWell("Width", table.borderWidth, suffix = "pt", step = 0.5, min = 0.2) { value ->
+                        if (value > 0 && value != table.borderWidth) commit(table.copy(borderWidth = value))
+                    }
+                },
+                right = {
+                    InspectorColorWell(current = table.borderColor) { colour ->
+                        commit(table.copy(borderColor = colour))
+                    }
+                },
+            )
+        }
+        SectionCard("Cell ${selR + 1},${selC + 1}") {
+            InspectorPair(
+                left = {
+                    InspectorTonalSegment(
+                        options = TableAlign.entries,
+                        selected = selCell.align,
+                        optionLabel = { a -> when (a) { TableAlign.LEFT -> "L"; TableAlign.CENTER -> "C"; TableAlign.RIGHT -> "R" } },
+                    ) { align -> commit(TableElementFactory.updateCell(table, selR, selC, selCell.copy(align = align))) }
+                },
+                right = {
+                    SwitchRow("Bold", selCell.bold) { on ->
+                        commit(TableElementFactory.updateCell(table, selR, selC, selCell.copy(bold = on)))
+                    }
+                },
+            )
+        }
+        GroupHeading(
+            title = "Cells",
+            ink = DesktopTheme.inkSecondary,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = LANE_BODY_INSET),
+        )
+    }
+}
+
+@Composable
 private fun TableMiniGridRow(
     table: TableElement,
     row: Int,
     cols: Int,
+    onFocus: (Int) -> Unit,
     commit: (Element) -> Unit,
 ) {
     Row(
@@ -322,6 +366,7 @@ private fun TableMiniGridRow(
                 value = cell.text,
                 isHeader = table.headerRow && row == 0,
                 modifier = Modifier.weight(1f),
+                onFocus = { onFocus(col) },
                 onCommit = { entered ->
                     if (entered != cell.text) {
                         commit(TableElementFactory.updateCell(table, row, col, cell.copy(text = entered)))
@@ -337,6 +382,7 @@ private fun MiniTableCell(
     value: String,
     isHeader: Boolean,
     modifier: Modifier,
+    onFocus: () -> Unit,
     onCommit: (String) -> Unit,
 ) {
     var text by remember(value) { mutableStateOf(value) }
@@ -366,6 +412,7 @@ private fun MiniTableCell(
             modifier = Modifier.fillMaxWidth().onFocusChanged { focus ->
                 val had = focused
                 focused = focus.isFocused
+                if (focus.isFocused) onFocus()
                 WindowKeys.focusField(owner, focus.isFocused)
                 if (had && !focus.isFocused) onCommit(text)
             },
@@ -435,9 +482,12 @@ private fun SplineBody(
                 }
             },
             right = {
-                InspectorColorWell(current = spline.color) { colour ->
-                    commit(spline.copy(color = colour))
-                }
+                InspectorColorWell(
+                    current = spline.color,
+                    spec = ColorSlotSpec.STROKE_WITH_STYLE,
+                    lineStyle = spline.lineStyle,
+                    onPickLineStyle = { style -> if (style != spline.lineStyle) commit(spline.copy(lineStyle = style)) },
+                ) { colour -> commit(spline.copy(color = colour)) }
             },
         )
         SwitchRow("Closed loop", spline.closed) { closed ->
@@ -483,4 +533,16 @@ internal fun TableElement.resized(columns: Int, rows: Int): TableElement {
         List(newCols.size) { column -> cell(row, column) }
     }
     return copy(colWidths = newCols, rowHeights = newRows, cells = cells)
+}
+
+internal fun TableElement.distributedEvenly(): TableElement {
+    val evenCols = if (colWidths.isEmpty()) colWidths else {
+        val w = (colWidths.sum() / colWidths.size).coerceAtLeast(TableElementFactory.MIN_COL_WIDTH_PT)
+        List(colWidths.size) { w }
+    }
+    val evenRows = if (rowHeights.isEmpty()) rowHeights else {
+        val h = (rowHeights.sum() / rowHeights.size).coerceAtLeast(TableElementFactory.MIN_ROW_HEIGHT_PT)
+        List(rowHeights.size) { h }
+    }
+    return copy(colWidths = evenCols, rowHeights = evenRows)
 }

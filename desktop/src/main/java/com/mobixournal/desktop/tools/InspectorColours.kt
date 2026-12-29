@@ -87,6 +87,8 @@ internal fun InspectorColorWell(
     } else {
         ColorSlotSpec.PEN_INK
     },
+    lineStyle: LineStyle? = null,
+    onPickLineStyle: ((LineStyle) -> Unit)? = null,
     onPick: (Int) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -147,8 +149,8 @@ internal fun InspectorColorWell(
                 onClear = onClear?.let { clear -> { clear(); open = false } },
                 palette = palette,
                 spec = spec,
-                lineStyle = null,
-                onPickLineStyle = null,
+                lineStyle = lineStyle,
+                onPickLineStyle = onPickLineStyle,
                 onPick = { picked -> onPick(picked); open = false },
                 onDismiss = { guard.closed(Unit); open = false },
             )

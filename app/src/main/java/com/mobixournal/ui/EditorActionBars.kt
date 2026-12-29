@@ -104,6 +104,7 @@ fun SelectionActionBar(
     onEditMathBlock: () -> Unit = {},
     canEditText: Boolean = false,
     onEditText: () -> Unit = {},
+    onEditSpline: () -> Unit = {},
     canRecolor: Boolean = hasSelection,
     canRewidth: Boolean = hasSelection,
     isHighlighterOnly: Boolean = false,
@@ -142,7 +143,7 @@ fun SelectionActionBar(
                     canEditMathBlock, onEditMathBlock,
                     canEditText, onEditText,
                     splineSelected, splineCanRemoveNode, splineCanToggleClosed, splineClosed,
-                    onSplineAddNode, onSplineToggleSmooth, onSplineRemoveNode, onSplineToggleClosed,
+                    onEditSpline, onSplineAddNode, onSplineToggleSmooth, onSplineRemoveNode, onSplineToggleClosed,
                 )
                 BarIconButton("Cut", ChromeGlyph.CUT.imageVector(), onCut)
                 BarIconButton("Copy", ChromeGlyph.COPY.imageVector(), onCopy)
@@ -195,6 +196,7 @@ private fun LivingEditActionButtons(
     splineCanRemoveNode: Boolean,
     splineCanToggleClosed: Boolean,
     splineClosed: Boolean,
+    onEditSpline: () -> Unit,
     onSplineAddNode: () -> Unit,
     onSplineToggleSmooth: () -> Unit,
     onSplineRemoveNode: () -> Unit,
@@ -207,6 +209,7 @@ private fun LivingEditActionButtons(
     if (canEditMathBlock) BarIconButton("Edit formula", ChromeGlyph.EDIT.imageVector(), onEditMathBlock)
     if (canEditText) BarIconButton("Edit text", ChromeGlyph.EDIT.imageVector(), onEditText)
     if (splineSelected) {
+        BarIconButton("Edit spline", ChromeGlyph.EDIT.imageVector(), onEditSpline)
         BarIconButton("Add knot", Icons.Outlined.Add, onSplineAddNode)
         BarIconButton("Toggle smooth or sharp corner", Icons.Outlined.Timeline, onSplineToggleSmooth)
         if (splineCanRemoveNode) BarIconButton("Remove selected knot", Icons.Outlined.Remove, onSplineRemoveNode)

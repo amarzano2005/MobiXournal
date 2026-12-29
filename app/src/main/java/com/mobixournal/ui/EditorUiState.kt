@@ -69,8 +69,11 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
     // Dialog / overlay visibility.
     /** Whether the Settings screen is showing. */
     var showSettings by mutableStateOf(false)
-    /** Existing spline currently open in the contextual spline bar, or null. */
+    /** Existing spline currently open in the anchored spline inspector, or null. */
     var editingSpline by mutableStateOf<com.mobixournal.format.model.SplineElement?>(null)
+    /** Bumped each time a spline inspector session opens. */
+    var splineInspectorSession by mutableStateOf(0)
+        private set
     /** Whether the Save As dialog is showing. */
     var showSaveAs by mutableStateOf(false)
     /** Whether the hamburger's **Export As** card is showing — one question, three answers. */
@@ -355,6 +358,13 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
         editingMathBlock = block
     }
 
+    /** Open the anchored spline inspector on [spline] as a fresh session. */
+    fun openSplineInspector(spline: com.mobixournal.format.model.SplineElement, paneIndex: Int = 0) {
+        livingEditorPaneIndex = paneIndex
+        editingSpline = spline
+        splineInspectorSession++
+    }
+
     /** Dismiss open living-element editors (for all panes when [paneIndex] is null, else only that pane). */
     fun dismissLivingEditors(paneIndex: Int? = null) {
         if (paneIndex != null && livingEditorPaneIndex != paneIndex) return
@@ -363,12 +373,13 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
         editingCircuit = null
         editingShape = null
         editingMathBlock = null
+        editingSpline = null
     }
 
     /** True while [paneIndex] hosts any open living-element editor or inline text session. */
     fun isEditingLivingInPane(paneIndex: Int): Boolean =
         ((editingTableCell != null || editingPlot != null || editingCircuit != null ||
-            editingShape != null || editingMathBlock != null) && livingEditorPaneIndex == paneIndex) ||
+            editingShape != null || editingMathBlock != null || editingSpline != null) && livingEditorPaneIndex == paneIndex) ||
             inlineTextSession?.paneIndex == paneIndex
 
     /** The pane the toolbar and overlays drive. */

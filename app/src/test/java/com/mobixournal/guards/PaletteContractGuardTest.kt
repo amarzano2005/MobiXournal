@@ -15,7 +15,6 @@ class PaletteContractGuardTest {
     private val allowedPenPaletteColorsFiles = setOf(
         // Android
         "app/src/main/java/com/mobixournal/ui/ToolbarColorPopup.kt",
-        "app/src/main/java/com/mobixournal/ui/LatexPalette.kt", // default parameter only; callers pass settings.penColors
         // Desktop
         "desktop/src/main/java/com/mobixournal/desktop/ink/DesktopInk.kt",
         "desktop/src/main/java/com/mobixournal/desktop/ink/DesktopInkState.kt",

@@ -215,6 +215,7 @@ fun SelectionActionAnchor(
             }
         },
         splineSelected = caps.canEditSpline,
+        onEditSpline = { surface?.singleSelectedSpline()?.let { ui.openSplineInspector(it, paneIndex) } },
         splineCanRemoveNode = caps.splineCanRemoveNode,
         splineCanToggleClosed = caps.splineCanToggleClosed,
         splineClosed = caps.splineClosed,

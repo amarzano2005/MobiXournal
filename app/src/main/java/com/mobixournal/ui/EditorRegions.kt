@@ -1413,6 +1413,9 @@ fun EditorPaneView(
             DialogPresence(ui.editingCircuit != null && ui.livingEditorPaneIndex == index) {
                 CircuitInspectorAnchor(state, ui, canvasSizePx, Modifier.fillMaxSize(), insetPadding)
             }
+            DialogPresence(ui.editingSpline != null && ui.livingEditorPaneIndex == index) {
+                SplineInspectorAnchor(state, ui, canvasSizePx, Modifier.fillMaxSize(), insetPadding)
+            }
         }
     }
 }

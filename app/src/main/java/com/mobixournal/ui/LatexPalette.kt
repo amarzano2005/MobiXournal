@@ -43,7 +43,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.PenPalette
+import com.mobixournal.design.ColorSlotSpec
 import com.mobixournal.format.model.MathFlavor
 import com.mobixournal.render.LatexRenderer
 import com.mobixournal.render.MATH_SNIPPETS
@@ -174,8 +174,8 @@ fun LatexDialog(
     initial: String = "",
     initialFlavor: MathFlavor = MathFlavor.LATEX,
     initialColor: Int? = null,
-    palette: List<Int> = PenPalette.COLORS,
-    onAddPaletteColor: ((Int) -> Unit)? = null,
+    @Suppress("UNUSED_PARAMETER") palette: List<Int> = emptyList(),
+    @Suppress("UNUSED_PARAMETER") onAddPaletteColor: ((Int) -> Unit)? = null,
     title: String = "Formula",
     confirmLabel: String = "Place",
     onConfirm: (String) -> Unit,
@@ -186,8 +186,6 @@ fun LatexDialog(
     val defaultInk = initialColor ?: MaterialTheme.colorScheme.onSurface.toArgb()
     var flavor by remember { mutableStateOf(initialFlavor) }
     var colorArgb by remember { mutableIntStateOf(defaultInk) }
-    var showColorRow by remember { mutableStateOf(false) }
-    var showCustomPicker by remember { mutableStateOf(false) }
     var activeCategory by remember { mutableStateOf(MathSnippetCategory.CALC) }
     var latexDraft by remember { mutableStateOf(initialDraft(initial, initialFlavor, MathFlavor.LATEX)) }
     var typstDraft by remember { mutableStateOf(initialDraft(initial, initialFlavor, MathFlavor.TYPST)) }
@@ -205,13 +203,11 @@ fun LatexDialog(
     val warning = mathDelimiterWarning(currentValue.text, flavor)
     FloatingDialog(
         onDismissRequest = onDismiss,
-        title = { FormulaDialogHeader(title, flavor, colorArgb, ::switchFlavor) { showColorRow = !showColorRow } },
+        title = { FormulaDialogHeader(title, flavor, colorArgb, ::switchFlavor) { colorArgb = it } },
         text = {
             FormulaDialogBody(
-                currentValue = currentValue, flavor = flavor, colorArgb = colorArgb, palette = palette,
-                showColorRow = showColorRow, activeCategory = activeCategory, warning = warning,
-                onSelectColor = { colorArgb = it; showColorRow = false },
-                onOpenCustomColor = { showColorRow = false; showCustomPicker = true },
+                currentValue = currentValue, flavor = flavor, colorArgb = colorArgb,
+                activeCategory = activeCategory, warning = warning,
                 onUpdateDraft = ::updateDraft, onSelectCategory = { activeCategory = it },
                 onInsertSnippet = { updateDraft(insertMathSnippetInto(currentValue, it, flavor)) },
             )
@@ -224,34 +220,10 @@ fun LatexDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
-    if (showCustomPicker) {
-        FormulaCustomColorDialog(colorArgb, palette, onAddPaletteColor, { colorArgb = it; showCustomPicker = false }) { showCustomPicker = false }
-    }
 }
 
 private fun initialDraft(initial: String, initialFlavor: MathFlavor, target: MathFlavor): TextFieldValue? =
     if (initialFlavor == target) TextFieldValue(initial, TextRange(initial.length)) else null
-
-@Composable
-private fun FormulaCustomColorDialog(
-    initial: Int,
-    palette: List<Int>,
-    onAddPaletteColor: ((Int) -> Unit)?,
-    onPicked: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    CustomColorPickerDialog(
-        initial = initial,
-        palette = palette,
-        showSaveToPalette = onAddPaletteColor != null,
-        onConfirm = onPicked,
-        onConfirmWithSave = { picked, save ->
-            if (save) onAddPaletteColor?.invoke(picked)
-            onPicked(picked)
-        },
-        onDismiss = onDismiss,
-    )
-}
 
 private fun dispatchFormulaConfirm(
     source: String,
@@ -268,18 +240,13 @@ private fun dispatchFormulaConfirm(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FormulaDialogBody(
     currentValue: TextFieldValue,
     flavor: MathFlavor,
     colorArgb: Int,
-    palette: List<Int>,
-    showColorRow: Boolean,
     activeCategory: MathSnippetCategory,
     warning: String?,
-    onSelectColor: (Int) -> Unit,
-    onOpenCustomColor: () -> Unit,
     onUpdateDraft: (TextFieldValue) -> Unit,
     onSelectCategory: (MathSnippetCategory) -> Unit,
     onInsertSnippet: (MathSnippet) -> Unit,
@@ -288,22 +255,6 @@ private fun FormulaDialogBody(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (showColorRow) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                for (swatch in palette) {
-                    ColorSwatchDot(
-                        colorArgb = swatch,
-                        selected = swatch == colorArgb,
-                        onClick = { onSelectColor(swatch) },
-                    )
-                }
-                AddCustomColorDot(onClick = onOpenCustomColor)
-            }
-        }
         FormulaPreviewBox(
             source = currentValue.text,
             flavor = flavor,
@@ -346,7 +297,7 @@ private fun FormulaDialogHeader(
     flavor: MathFlavor,
     colorArgb: Int,
     onSwitchFlavor: (MathFlavor) -> Unit,
-    onToggleColor: () -> Unit,
+    onPickColor: (Int) -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -368,46 +319,12 @@ private fun FormulaDialogHeader(
                 label = { Text(label, style = MaterialTheme.typography.labelSmall) },
             )
         }
-        ColorSwatchDot(
-            colorArgb = colorArgb,
-            selected = false,
-            onClick = onToggleColor,
+        InspectorColorSlot(
+            current = colorArgb,
+            variant = ColorSlotVariant.CompactChip,
+            spec = ColorSlotSpec.PEN_INK,
+            onPick = onPickColor,
         )
-    }
-}
-
-@Composable
-private fun ColorSwatchDot(
-    colorArgb: Int,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val ring = if (selected) {
-        androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-    } else {
-        rememberGlassControlBorder()
-    }
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = Color(colorArgb),
-        border = ring,
-        modifier = Modifier.size(24.dp),
-    ) {}
-}
-
-@Composable
-private fun AddCustomColorDot(onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = Color.Transparent,
-        border = rememberGlassControlBorder(),
-        modifier = Modifier.size(24.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Text("+", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
-        }
     }
 }
 

@@ -25,6 +25,30 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-living-family-parity"
+title = "Bring Desktop living inspectors to 6-family parity"
+description = "Forwarded lineStyle/onPickLineStyle in InspectorColorWell (InspectorColours.kt, 664 lines). Updated ShapeInspector.kt (160 lines) with persisted ParametricShapeElement.aspectLocked, shared ShapeAppearanceSection with Stroke colour/width/LineStyle, and Fill preserving real alpha for live Opacity slider (removed SHAPE_FILL_ALPHA). Added LineStyle to SplineBody and Distribute evenly + active-cell Align/Bold (extracted TableInspectorHeaderSections) in InspectorPanel.kt (547 lines). Added Axes colour and Cartesian/Polar curve kind toggle in PlotInspector.kt (359 lines). DesktopInspectorLaneTest, DesktopSelectionBarTest, DesktopThemeTest, SourceStructureTest, and :desktop:createDistributable all green."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: calm borderless tonal inspector wells and unified InspectorPalettePopover; tokens: DesktopTheme control/accent tokens; glyph: ASPECT_LOCK/ASPECT_UNLOCK chrome glyphs; states: persisted aspectLocked, active-cell tracking, Revert/Done session compatibility; copy: Stroke, Fill, Display, Lock aspect, Distribute, Polar r(θ), Cartesian; parity: brings all six living families into parity with Android"
+
+[[task]]
+id = "android-living-family-parity"
+title = "Add Android Spline inspector and unify LatexPalette colour slot"
+description = "Created SplineInspectorAnchor.kt (176 lines, header-only chrome, rememberLivingEditSession, InspectorColorSlot STROKE_WITH_STYLE, width chips, closed-loop toggle, knot actions). Wired splineInspectorSession, openSplineInspector, dismissLivingEditors, and isEditingLivingInPane in EditorUiState.kt, LivingEditors.kt, EditorRegions.kt, SelectionActionAnchor.kt, and EditorActionBars.kt. Replaced LatexPalette.kt bespoke ColorSwatchDot/AddCustomColorDot/FormulaCustomColorDialog with InspectorColorSlot(CompactChip) in FormulaDialogHeader and removed LatexPalette.kt from PaletteContractGuardTest.kt allowlist. Verified via :app:testGithubDebugUnitTest (1996/1998; only pre-existing PackageStructureTest desktop.tools=61 failed before extracting TableInspectorHeaderSections, then SourceStructureTest and PaletteContractGuardTest both green)."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: FloatingSurface header-only SplineInspectorAnchor and CompactChip popover; tokens: MaterialTheme and glassControlBorder; glyph: Timeline and ChromeGlyph.EDIT; states: Revert disabled when clean, closed-loop enablement, live undo coalescing; copy: Spline, Stroke, Closed loop, Open curve, Add knot, Smooth, Remove; parity: matches Desktop SplineBody controls and unified LatexDialog colour slot"
+
+[[task]]
 id = "android-inspector-header-and-deck"
 title = "Migrate Android inspectors to header-only chrome and deck keyboard"
 description = "Added recordUndo flag to Android replacePlotElement, replaceMathBlock, replaceShapeElement, replaceCircuitElement (DrawingSurfaceSelection.kt) and internal replaceSplineElement (DrawingSurfaceSpline.kt). Created LivingInspectorChrome.kt (LivingInspectorHeader for header-only Edit/Create modes + ComposeLivingEditSession/rememberLivingEditSession). Added UNITS mode with 123|f(x)|Ohm switcher in LivingInspectorKeyboard.kt (643 lines). Migrated ShapeEditorDialog.kt, PlotInspectorAnchor.kt (added PlotShadeState.reset in PlotShadeEditor.kt + Expand to AdvancedFunctionGraphDialog gated by ui.plotPlacement == null in EditorRegions.kt), TableCellEditorDialog.kt (added TableCellEditorState.resetFrom in TableCellEditorModel.kt), and CircuitEditorDialog.kt (unified LivingInspectorKeyboardBar + Stroke colour/width controls) to header-only chrome with zero bottom footers and Revert. Trimmed CircuitInspectorAnchor and PlotInspectorAnchor below 100 lines. :app:testGithubDebugUnitTest: 1997/1998 passed (only pre-existing PackageStructureTest desktop.tools=61 failed)."

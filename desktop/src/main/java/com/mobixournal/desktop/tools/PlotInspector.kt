@@ -23,7 +23,9 @@ import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.LineStyle
 import com.mobixournal.format.model.PlotElement
 import com.mobixournal.format.model.PlotInfoSide
+import com.mobixournal.format.model.PlotKind
 import com.mobixournal.format.model.PlotShading
+import com.mobixournal.design.ColorSlotSpec
 import com.mobixournal.render.PlotCurve
 import com.mobixournal.render.PlotElementFactory
 
@@ -185,6 +187,15 @@ internal fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
             }
         },
     ) {
+        if (curve != null && curve.kind != PlotKind.PARAMETRIC) {
+            InspectorTonalSegment(
+                options = listOf(PlotKind.CARTESIAN, PlotKind.POLAR),
+                selected = curve.kind,
+                optionLabel = { if (it == PlotKind.POLAR) "Polar r(θ)" else "Cartesian" },
+            ) { nextKind ->
+                if (nextKind != curve.kind) commit(updatePlotCurveKind(plot, selectedCurve, nextKind))
+            }
+        }
         PlotEquations(plot, selectedCurve, { selectedCurveIndex = it }, commit)
     }
     SectionCard("Domain") {
@@ -239,6 +250,9 @@ private fun PlotDisplaySection(plot: PlotElement, commit: (Element) -> Unit) {
                 commit(plot.copy(infoSide = side))
             }
         }
+        InspectorColorWell(current = plot.axisColor, spec = ColorSlotSpec.PEN_INK) { colour ->
+            if (colour != plot.axisColor) commit(plot.copy(axisColor = colour))
+        }
         plot.shadeIntegral?.let { shade ->
             InspectorPair(
                 left = {
@@ -276,7 +290,7 @@ private fun PlotEquations(
         val edited = plot.curves[index]
         var formula by remember(plot.id, index, edited.source) { mutableStateOf(edited.source) }
         EquationRow(
-            label = if (index == 0) "f(x)" else "f${index + 1}(x)",
+            label = if (edited.kind == PlotKind.POLAR) "r(θ)" else if (index == 0) "f(x)" else "f${index + 1}(x)",
             source = formula,
             colour = edited.color,
             removable = plot.curves.size > 1,
@@ -304,6 +318,18 @@ private fun PlotEquations(
             },
         )
     }
+}
+
+private fun updatePlotCurveKind(plot: PlotElement, curveIndex: Int, nextKind: PlotKind): PlotElement {
+    if (curveIndex !in plot.curves.indices) return plot
+    val editedCurves = plot.curves.mapIndexed { idx, c ->
+        PlotCurve(c.source, c.color, c.lineStyle, kind = if (idx == curveIndex) nextKind else c.kind, sourceY = c.sourceY)
+    }
+    return PlotElementFactory.applyPlotEdit(
+        original = plot, editedCurves = editedCurves, xMin = plot.xMin, xMax = plot.xMax,
+        showCriticalPoints = plot.showCriticalPoints, includeDerivative = plot.includeDerivative,
+        includeSummary = plot.summaryText != null, shadeIntegral = plot.shadeIntegral, infoSide = plot.infoSide,
+    )
 }
 
 private fun withFlags(
