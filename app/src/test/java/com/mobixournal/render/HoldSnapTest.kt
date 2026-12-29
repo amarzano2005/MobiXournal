@@ -205,6 +205,7 @@ class HoldSnapTest {
     @Test
     fun `haptic tick fires on snap and once per new detent angle with active guide`() {
         var ticks = 0
+        var nowNanos = 1_000_000_000L
         val hapticHold = HoldSnap(
             schedule = clock::schedule,
             unschedule = clock::unschedule,
@@ -212,6 +213,7 @@ class HoldSnapTest {
             inking = { inking },
             stroke = { points },
             onHapticTick = { ticks++ },
+            clockNanos = { nowNanos },
             onSnapped = { repaints++ },
         ).also { it.enabled = true }
 
@@ -227,11 +229,13 @@ class HoldSnapTest {
         assertEquals("tick on entering 45° detent", 2, ticks)
         assertEquals(45, hapticHold.guide(d1.size)?.angleDeg)
 
+        nowNanos += 40_000_000L
         val d2 = d1 + StrokePoint(140.0, 138.0, 1.5)
         hapticHold.advance(d2)
         assertEquals("staying inside 45° must not spam haptics", 2, ticks)
 
-        // Move into 90° detent: one new tick.
+        // Move into 90° detent after stabilizer dwell: one new tick.
+        nowNanos += 150_000_000L
         val d3 = d2 + StrokePoint(2.0, 150.0, 1.5)
         hapticHold.advance(d3)
         assertEquals("tick on entering 90° detent", 3, ticks)

@@ -114,42 +114,79 @@ fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 @Composable
 internal fun ShapeRecognitionControls(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     val enabled = settings.shapeRecognition != ShapeRecognition.OFF
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        if (maxWidth >= 460.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                SnapWhenSelector(
-                    selected = settings.shapeRecognition,
-                    onSelect = { onChange(settings.withShapeRecognition(it)) },
-                    modifier = Modifier.width(IntrinsicSize.Max),
-                )
-                ShapeSensitivitySlider(
-                    value = settings.shapeRecognitionSensitivity,
-                    enabled = enabled,
-                    onChange = { onChange(settings.copy(shapeRecognitionSensitivity = it)) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                SnapWhenSelector(
-                    selected = settings.shapeRecognition,
-                    onSelect = { onChange(settings.withShapeRecognition(it)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                ShapeSensitivitySlider(
-                    value = settings.shapeRecognitionSensitivity,
-                    enabled = enabled,
-                    onChange = { onChange(settings.copy(shapeRecognitionSensitivity = it)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+    val defaults = AppSettings()
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SnapWhenSection(
+            selected = settings.shapeRecognition,
+            onSelect = { onChange(settings.withShapeRecognition(it)) },
+        )
+        SettingsDivider()
+        ShapeSensitivitySlider(
+            value = settings.shapeRecognitionSensitivity,
+            enabled = enabled,
+            onChange = { onChange(settings.copy(shapeRecognitionSensitivity = it)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        )
+        SettingsDivider()
+        ShapeCalibrationRow(settings, onChange)
+        val resetTarget = settings.copy(
+            recognizeShapes = defaults.recognizeShapes,
+            recognizeOnHold = defaults.recognizeOnHold,
+            shapeRecognitionSensitivity = defaults.shapeRecognitionSensitivity,
+            shapeCalibration = defaults.shapeCalibration,
+        )
+        SettingsResetFooter(
+            enabled = resetTarget != settings,
+            onReset = { onChange(resetTarget) },
+        )
+    }
+}
+
+@Composable
+private fun SnapWhenSection(
+    selected: ShapeRecognition,
+    onSelect: (ShapeRecognition) -> Unit,
+) {
+    val hint = when (selected) {
+        ShapeRecognition.OFF -> "Recognition disabled. Freehand strokes stay exactly as drawn."
+        ShapeRecognition.ON_HOLD -> "Hold stylus still for ~300 ms to preview and adjust geometry."
+        ShapeRecognition.ON_LIFT -> "Large shapes and lines (\u2265 40 pt) straighten automatically on lift."
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Snap when",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        SettingsSegmentedControl(
+            options = ShapeRecognition.entries.toList(),
+            selected = selected,
+            label = { it.label },
+            onSelect = onSelect,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            modifier = Modifier.padding(top = 2.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
-    ShapeCalibrationRow(settings, onChange)
 }
 
 internal fun com.mobixournal.render.DrawingSurfaceView.bindShapeCalibration(
@@ -167,54 +204,55 @@ internal fun com.mobixournal.render.DrawingSurfaceView.bindShapeCalibration(
 @Composable
 private fun ShapeCalibrationRow(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     val calibration = ShapeCalibration.decode(settings.shapeCalibration)
+    val adaptedCount = calibration.adaptedClassCount()
+    val isDefault = calibration.isDefault()
+    val pillBg = if (isDefault) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.primaryContainer
+    val pillInk = if (isDefault) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimaryContainer
+    val pillLabel = if (adaptedCount > 0) "$adaptedCount adapted" else "Default"
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "Local calibration",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Surface(shape = RoundedCornerShape(999.dp), color = pillBg) {
+                    Text(
+                        text = pillLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = pillInk,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
             Text(
-                text = "Local calibration",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = if (calibration.isDefault()) {
-                    "All shape classes use balanced defaults."
+                text = if (isDefault) {
+                    "All shape classes use balanced 1.0\u00D7 defaults."
                 } else {
-                    "Adapted locally from your kept ink and undo choices."
+                    "Adapted on this device from kept ink and immediate undo choices."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        TextButton(
+        androidx.compose.material3.OutlinedButton(
             onClick = { onChange(settings.copy(shapeCalibration = "")) },
-            enabled = !calibration.isDefault(),
+            enabled = !isDefault,
+            shape = RoundedCornerShape(9.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
         ) {
-            Text("Reset calibration")
+            Text("Reset calibration", style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
-    }
-}
-
-@Composable
-private fun SnapWhenSelector(
-    selected: ShapeRecognition,
-    onSelect: (ShapeRecognition) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = "Snap when",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        SettingsSegmentedControl(
-            options = ShapeRecognition.entries.toList(),
-            selected = selected,
-            label = { it.label },
-            onSelect = onSelect,
-        )
     }
 }
 
@@ -571,23 +609,37 @@ private fun ShapeSensitivitySlider(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = "Recognition sensitivity",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = String.format(Locale.ROOT, "%.1f×", clamped),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Recognition sensitivity",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "Lower reduces false snaps; higher accepts looser strokes.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Text(
+                    text = String.format(Locale.ROOT, "%.1f\u00D7", clamped),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                )
+            }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         Box(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
             contentAlignment = Alignment.Center,
         ) {
             AppSlider(
@@ -600,6 +652,14 @@ private fun ShapeSensitivitySlider(
                 valueRange = ShapeRecognizer.MIN_SENSITIVITY..ShapeRecognizer.MAX_SENSITIVITY,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("0.6\u00D7 Strict", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("1.0\u00D7 Balanced", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("1.4\u00D7 Loose", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

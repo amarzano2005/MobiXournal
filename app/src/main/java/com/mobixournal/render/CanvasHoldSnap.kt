@@ -57,6 +57,8 @@ internal class HoldSnap(
     private val onHapticTick: () -> Unit = {},
     /** Notify the UI candidate pill whenever the hold candidate list or selection changes. */
     private val onCandidatesChanged: () -> Unit = {},
+    /** Monotonic clock source for temporal guide stabilization (injectable for tests). */
+    private val clockNanos: () -> Long = { System.nanoTime() },
     /** Repaint: what is painted changed. */
     private val onSnapped: () -> Unit,
 ) {
@@ -95,6 +97,11 @@ internal class HoldSnap(
     /** Active angular detent / context snap guide while adjusting post-snap, or null. */
     var snapGuide: ShapeSnapGuide? = null
         private set
+
+    private val guideStabilizer = ShapeGuideStabilizer()
+
+    /** Currently stabilized snap key so [ContextShapeSnap] applies angular/pin hysteresis. */
+    val activeSnapKey: String? get() = guideStabilizer.activeKey
 
     /** Last guide snap key for which [onHapticTick] fired, preventing repeated ticks inside the same detent. */
     private var lastGuideKey: String? = null
@@ -145,8 +152,8 @@ internal class HoldSnap(
             if (hypot(last.x - anchorX, last.y - anchorY) >= ShapeDwell.slopPt(zoom())) {
                 val adjusted = ShapeAdjuster.adjustWithGuide(base, anchorX, anchorY, last.x, last.y, contextSnap())
                 figure = adjusted.figure
-                snapGuide = adjusted.guide
-                val key = adjusted.guide?.snapKey
+                snapGuide = guideStabilizer.update(adjusted.guide, clockNanos())
+                val key = snapGuide?.snapKey
                 if (key != null && key != lastGuideKey) onHapticTick()
                 lastGuideKey = key
                 samples = points.size
@@ -185,8 +192,8 @@ internal class HoldSnap(
             keepInkChosen = false
             baseFigure = snappedRes.figure
             figure = snappedRes.figure
-            snapGuide = snappedRes.guide
-            lastGuideKey = snappedRes.guide?.snapKey
+            snapGuide = guideStabilizer.update(snappedRes.guide, clockNanos())
+            lastGuideKey = snapGuide?.snapKey
             consumedPreviousCount = chosen.consumedPreviousCount
             snapped = true
         }
@@ -207,6 +214,7 @@ internal class HoldSnap(
         figure = null
         baseFigure = null
         snapGuide = null
+        guideStabilizer.reset()
         lastGuideKey = null
         candidates = emptyList()
         selectedCandidateIndex = 0
@@ -285,8 +293,8 @@ internal class HoldSnap(
         // The raw samples stay exactly as drawn; only what is *painted* changes.
         baseFigure = snappedRes.figure
         figure = snappedRes.figure
-        snapGuide = snappedRes.guide
-        lastGuideKey = snappedRes.guide?.snapKey
+        snapGuide = guideStabilizer.update(snappedRes.guide, clockNanos())
+        lastGuideKey = snapGuide?.snapKey
         candidates = match.candidates
         selectedCandidateIndex = 0
         consumedPreviousCount = match.consumedPreviousCount

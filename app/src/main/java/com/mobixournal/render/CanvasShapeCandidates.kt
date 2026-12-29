@@ -180,7 +180,7 @@ internal fun DrawingSurfaceView.buildHoldSnap(): HoldSnap = HoldSnap(
     inking = { tool == Tool.PEN || tool == Tool.HIGHLIGHTER },
     stroke = { ink.current },
     zoom = { zoom },
-    contextSnap = { pageContextSnap(ink.currentPage) },
+    contextSnap = { pageContextSnap(ink.currentPage, activeSnapKey = holdSnap.activeSnapKey) },
     previousElements = {
         pageAt(ink.currentPage)?.let { p -> p.layers.getOrNull(resolvedActiveLayer(p))?.elements }.orEmpty()
     },

@@ -21,6 +21,8 @@ data class ShapeSnapGuide(
     val label: String,
     val angleDeg: Int = -1,
     val snapKey: String = label,
+    val badgeX: Double = x2,
+    val badgeY: Double = y2,
 )
 
 /** Result of a live post-snap adjustment: the updated geometry plus any active detent guide. */

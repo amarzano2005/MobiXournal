@@ -201,6 +201,7 @@ internal fun collectDesktopContextSnap(
     zoom: Float,
     isHold: Boolean = true,
     viewport: Viewport? = null,
+    activeSnapKey: String? = null,
 ): PageContextSnap? {
     val page = runCatching { tab.document.page(pageIndex) }.getOrNull() ?: return null
     val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
@@ -216,7 +217,7 @@ internal fun collectDesktopContextSnap(
         snapToGrid = snapToGrid,
         zoom = zoom,
         isHold = isHold,
-    )
+    ).copy(activeSnapKey = activeSnapKey)
 }
 
 internal fun updateHeldConsumedRefs(tab: DesktopTab, pageIndex: Int, count: Int) {

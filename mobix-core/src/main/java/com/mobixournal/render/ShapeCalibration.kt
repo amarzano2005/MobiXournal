@@ -47,6 +47,9 @@ data class ShapeCalibration(
 
     fun isDefault(): Boolean = counts.values.all { it.isZero }
 
+    /** Number of shape classes with at least one recorded rejection (damped from `1.0×`). */
+    fun adaptedClassCount(): Int = counts.values.count { it.rejected > 0 }
+
     /** Compact deterministic serialization (`"ARC:2,4;LINE:5,0"`). */
     fun encode(): String = counts.entries
         .filter { !it.value.isZero }

@@ -189,7 +189,9 @@ mouse/trackpad and non-packet pens preview hold-to-snap live too), and once befo
   double arrows, curved arrows via similarity transform, L-polylines preserving 90° elbows, circles, and
   rectangles; real viewport `visibleBounds` on both shells; `Automatic` gated to ≥ 60 pt / zoom with 8 pt
   pin radius, proportional pin pull ≤ 25%, and anti-collapse guards); interactive post-snap drag adjustment
-  with 15°/45°/90° detents and live guides (`ShapeAdjuster`, Android `CLOCK_TICK` haptics); **ranked
+  with 15°/45°/90° detents and stabilized guides (`ShapeAdjuster`, `ShapeGuideStabilizer` 120 ms hold,
+  angular hysteresis 4.5° enter / 7.5° exit, pin hysteresis 1.43× exit, badge anchored to the active
+  drawn endpoint via `badgeX`/`badgeY`, cached Android `Paint`/`RectF`, Android `CLOCK_TICK` haptics); **ranked
   multi-hypothesis candidates** (max 4 geometric + `Keep ink`) and live **multi-stroke hold previews**
   with preceding consumed strokes dimmed to ~18% alpha on both shells; compact floating candidate pill
   (`ShapeCandidatesBar` / `DesktopShapeCandidatesBar`, shown only when ≥ 2 competitive geometric

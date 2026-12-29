@@ -142,6 +142,7 @@ internal class PageInkGesture(
     private var dwellSelectedIndex: Int = 0
     private var dwellConsumedPrevious: Int = 0
     private var dwellKeepInk: Boolean = false
+    private val guideStabilizer = com.mobixournal.render.ShapeGuideStabilizer()
 
     /**
      * When the tip last **moved** ([ShapeDwell.SLOP_PT] away from the anchor), on the monotonic clock
@@ -236,7 +237,7 @@ internal class PageInkGesture(
             zoom = view().zoom,
             calibration = tab.shapeCalibration,
         ) ?: return
-        val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom, isHold = true, viewport = view())
+        val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom, isHold = true, viewport = view(), activeSnapKey = guideStabilizer.activeKey)
         val snapped = if (ctx != null) ContextShapeSnap.snap(match.figure, ctx) else com.mobixournal.render.AdjustResult(match.figure, null)
         drawnSamples = samples
         dwellBaseFigure = snapped.figure
@@ -248,7 +249,7 @@ internal class PageInkGesture(
         dwellConsumedPrevious = match.consumedPreviousCount
         dwellKeepInk = false
         updateHeldConsumedRefs(tab, tab.page, match.consumedPreviousCount)
-        shapeSnapGuide?.value = snapped.guide
+        shapeSnapGuide?.value = guideStabilizer.update(snapped.guide, nowNanos)
         replaceDraftWithFigure(snapped.figure, average, samples.last().pointer)
         tab.shapeCandidates.beginHold(match.candidates, 0) { picked -> applyHoldCandidate(picked) }
     }
@@ -263,20 +264,20 @@ internal class PageInkGesture(
             dwellBaseFigure = null
             dwellConsumedPrevious = 0
             updateHeldConsumedRefs(tab, tab.page, 0)
-            shapeSnapGuide?.value = null
+            shapeSnapGuide?.value = null; guideStabilizer.reset()
             draft.clear()
             draft.addAll(drawnSamples)
             return
         }
         val fig = chosen.figure ?: return
-        val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom, isHold = true, viewport = view())
+        val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom, isHold = true, viewport = view(), activeSnapKey = guideStabilizer.activeKey)
         val snapped = if (ctx != null) ContextShapeSnap.snap(fig, ctx) else com.mobixournal.render.AdjustResult(fig, null)
         dwellKeepInk = false
         dwellBaseFigure = snapped.figure
         dwellFigure = snapped.figure
         dwellConsumedPrevious = chosen.consumedPreviousCount
         updateHeldConsumedRefs(tab, tab.page, chosen.consumedPreviousCount)
-        shapeSnapGuide?.value = snapped.guide
+        shapeSnapGuide?.value = guideStabilizer.update(snapped.guide, System.nanoTime())
         val avg = if (drawnSamples.isEmpty()) ink.width.toDouble() else drawnSamples.map { ink.width.toDouble() * it.factor }.average()
         val pointer = drawnSamples.lastOrNull()?.pointer ?: return
         replaceDraftWithFigure(snapped.figure, avg, pointer)
@@ -297,7 +298,7 @@ internal class PageInkGesture(
      * sample away from the stroke the pen is still drawing.
      */
     fun cancel() {
-        drawing = false; dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
+        drawing = false; dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; guideStabilizer.reset(); drawnSamples = emptyList()
         dwellCandidates = emptyList(); dwellSelectedIndex = 0; dwellConsumedPrevious = 0; dwellKeepInk = false
         draft.clear()
         if (bands?.value?.isNotEmpty() == true) bands.value = emptyList()
@@ -419,9 +420,9 @@ internal class PageInkGesture(
             if (!moved) return
             val base = dwellBaseFigure
             if (base != null) {
-                val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, viewport.zoom, isHold = true, viewport = viewport)
+                val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, viewport.zoom, isHold = true, viewport = viewport, activeSnapKey = guideStabilizer.activeKey)
                 val adjusted = ShapeAdjuster.adjustWithGuide(base, dwellAnchorX, dwellAnchorY, tipX, tipY, ctx)
-                dwellFigure = adjusted.figure; shapeSnapGuide?.value = adjusted.guide
+                dwellFigure = adjusted.figure; shapeSnapGuide?.value = guideStabilizer.update(adjusted.guide, System.nanoTime())
                 val width = ink.width.toDouble()
                 val avg = adjusted.figure.points.firstOrNull()?.width ?: width
                 replaceDraftWithFigure(adjusted.figure, avg, pointer)
@@ -492,7 +493,7 @@ internal class PageInkGesture(
         val activeFigure = if (keepInk) null else (dwellFigure ?: onLiftFigure)
         val activeCandidates = if (heldCandidates.isNotEmpty()) heldCandidates else liftCandidates
         val figure = activeFigure?.takeIf { drawnTool == Tool.PEN }
-        dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
+        dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; guideStabilizer.reset(); drawnSamples = emptyList()
         dwellCandidates = emptyList(); dwellSelectedIndex = 0; dwellConsumedPrevious = 0; dwellKeepInk = false
         updateHeldConsumedRefs(tab, tab.page, 0)
         draft.clear()

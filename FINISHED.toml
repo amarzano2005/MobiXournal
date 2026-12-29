@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "snap-guide-stabilization-and-settings-redesign"
+title = "Stabilize snap guide badges with hysteresis and redesign Android Shape recognition settings"
+description = "Added badgeX/badgeY to ShapeSnapGuide (ShapeAdjuster.kt), activeSnapKey plus angular hysteresis (4.5° enter / 7.5° exit) and pin hysteresis (1.43x exit) in ContextShapeSnap.kt, active-endpoint badge anchoring for Parallel/Normal, and pure 120 ms ShapeGuideStabilizer.kt. Wired stabilizer and cached Paint/RectF in Android (CanvasHoldSnap.kt, DrawingSurfaceFigures.kt, CanvasShapeCandidates.kt, AndroidShapeGuides.kt) and Desktop (PageInkShapeCommit.kt, PageInkGesture.kt, DesktopShapeGuides.kt). Added ShapeCalibration.adaptedClassCount(). Split Android CanvasToolsSection into separate Snapping and Shape recognition cards and redesigned FiguresSection.ShapeRecognitionControls with full-width Snap when + dynamic mode hint, sensitivity value chip + tick labels, Local calibration status pill + outlined Reset calibration button, and SettingsResetFooter. Added ShapeGuideStabilizerTest.kt and hysteresis/badge-anchor regression test in ContextShapeSnapTest.kt; updated HoldSnapTest.kt and docs/shape-perfection-engine.md."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: separate M3 SettingsGroup cards for Snapping and Shape recognition; tokens: strictly MaterialTheme.colorScheme roles with zero hardcoded colors; states: dynamic mode hint, dimmed sensitivity row when Off, Default/N adapted status pill, disabled Reset calibration and Reset to defaults when clean; copy: concise English labels and hints matching desktop; parity: identical ShapeGuideStabilizer, hysteresis, and badge anchoring on Android and Desktop; docs: updated docs/shape-perfection-engine.md; tests: ShapeGuideStabilizerTest, ContextShapeSnapTest, HoldSnapTest, SourceStructureTest, DocsGuardTest, DesktopShapeRecognitionTest, DesktopDwellTest, and DesktopShapeFeedbackTest pass"
+
+[[task]]
 id = "desktop-beautify-parity-and-guard-cleanup"
 title = "Fix Desktop beautify settings parity, BG_SELECT/DIMENSION guard maps, and 100-line helper splits"
 description = "Synced DesktopTab.shapeSnapToGrid, shapeRecognitionSensitivity, and shapeDefaultAspectLock from DesktopWorkspace.kt via syncShapePrefs() and passed them into SelectionBeautifier.beautify() in DesktopSelectionCommands.kt. Moved BG_SELECT and DIMENSION from declaredToolGaps to sharedToolEquivalents in CrossShellParityGuardTest.kt and updated DesktopSelectionTest.kt to expect [MARQUEE, LASSO, BG_SELECT]. Ran the real com.mobixournal.guards.SourceStructureTest package and extracted openMathEditor/beautifySelectionWithToast (SelectionActionAnchor.kt), drawDimmedHeldConsumed/draftOutlinePinsOf (PageCanvasOverlay.kt), and handleDialWheel (DesktopWorkspace.kt) so every function is strictly <= 100 lines. Verified CrossShellParityGuardTest, SourceStructureTest, DocsGuardTest, DesktopSelectionTest, DesktopSelectionBarTest, DesktopShapeRecognitionTest, and :desktop:createDistributable."

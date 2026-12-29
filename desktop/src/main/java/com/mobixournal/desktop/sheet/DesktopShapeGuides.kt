@@ -42,11 +42,16 @@ internal fun DrawScope.paintShapeSnapGuide(
         text = guide.label,
         style = DesktopTheme.numeric.copy(color = DesktopTheme.onAccent),
     )
-    val padH = 6.dp.toPx()
-    val padV = 3.dp.toPx()
+    val padH = 7.dp.toPx()
+    val padV = 3.5.dp.toPx()
     val pillW = layout.size.width + padH * 2f
     val pillH = layout.size.height + padV * 2f
-    val topLeft = Offset(p2.x - pillW / 2f, p2.y - pillH - 8.dp.toPx())
+    val bx = (guide.badgeX * scale + ox).toFloat()
+    val by = (guide.badgeY * scale + oy).toFloat()
+    val margin = 6.dp.toPx()
+    val left = (bx - pillW / 2f).coerceIn(margin, (size.width - margin - pillW).coerceAtLeast(margin))
+    val top = (by - pillH - 8.dp.toPx()).coerceIn(margin, (size.height - margin - pillH).coerceAtLeast(margin))
+    val topLeft = Offset(left, top)
     drawRoundRect(
         color = DesktopTheme.accent.copy(alpha = 0.9f),
         topLeft = topLeft,

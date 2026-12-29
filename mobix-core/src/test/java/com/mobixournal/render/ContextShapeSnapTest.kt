@@ -233,4 +233,23 @@ class ContextShapeSnapTest {
         assertEquals(pinX, newTip.x, 0.05)
         assertEquals(pinY, newTip.y, 0.05)
     }
+
+    @Test
+    fun `parallel guide applies hysteresis and anchors badge on drawn line endpoint`() {
+        val ref = ContextSegment(0.0, 50.0, 200.0, 50.0)
+        // Drawn line 6° off parallel: outside enter threshold (4.5°), inside exit threshold (7.5°).
+        val rad = Math.toRadians(6.0)
+        val ex = 100.0 + 140.0 * cos(rad)
+        val ey = 200.0 + 140.0 * sin(rad)
+        val line = RecognisedFigure(FigureKind.LINE, listOf(StrokePoint(100.0, 200.0, width), StrokePoint(ex, ey, width)))
+
+        val cold = ContextShapeSnap.snap(line, PageContextSnap(segments = listOf(ref), activeSnapKey = null))
+        assertNull("6° off must not enter Parallel cold", cold.guide)
+
+        val warm = ContextShapeSnap.snap(line, PageContextSnap(segments = listOf(ref), activeSnapKey = "Parallel"))
+        assertEquals("Parallel", warm.guide?.label)
+        // Badge stays anchored at the drawn line's active endpoint (y ≈ 200), not the reference line (y = 50).
+        assertEquals(200.0, warm.guide!!.badgeY, 0.5)
+        assertEquals(warm.figure.points.last().x, warm.guide!!.badgeX, 0.5)
+    }
 }

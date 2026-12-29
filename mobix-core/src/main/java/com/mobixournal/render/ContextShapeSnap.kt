@@ -42,6 +42,7 @@ data class PageContextSnap(
     val snapToGrid: Boolean = false,
     val zoom: Float = 1.0f,
     val isHold: Boolean = true,
+    val activeSnapKey: String? = null,
 ) {
     companion object {
         private const val MAX_NEIGHBOURS = 128
@@ -165,7 +166,9 @@ object ContextShapeSnap {
     private const val MAX_PIN_PULL_FRACTION = 0.25
     private const val MIN_SURVIVING_LENGTH_FRACTION = 0.50
     private const val MIN_SURVIVING_LENGTH_PT = 10.0
-    private const val ANGLE_TOL_DEG = 5.0
+    private const val ANGLE_ENTER_DEG = 4.5
+    private const val ANGLE_EXIT_DEG = 7.5
+    private const val PIN_EXIT_FACTOR = 1.43
     private const val CONCENTRIC_RADIUS_PT = 16.0
     private const val TANGENT_RADIUS_PT = 10.0
     private const val ALIGN_RADIUS_PT = 12.0
@@ -330,6 +333,7 @@ object ContextShapeSnap {
         if (origLen < minLen) return AdjustResult(figure, null)
 
         val pinR = min(basePinR, origLen * MAX_PIN_PULL_FRACTION)
+        val pinExitR = min(basePinR * PIN_EXIT_FACTOR, origLen * MAX_PIN_PULL_FRACTION)
         val minSurvivingLen = max(MIN_SURVIVING_LENGTH_PT * invZoom, origLen * MIN_SURVIVING_LENGTH_FRACTION)
 
         var sx = origStart.x
@@ -340,18 +344,18 @@ object ContextShapeSnap {
         var endPinned = false
         var guide: ShapeSnapGuide? = null
 
-        nearestPin(sx, sy, ctx.pins, pinR)?.let {
+        nearestPinWithHysteresis(sx, sy, ctx.pins, pinR, pinExitR, ctx.activeSnapKey)?.let {
             sx = it.x; sy = it.y; startPinned = true
-            guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, "Pin:${it.x.toInt()},${it.y.toInt()}")
+            guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, pinKey(it), badgeX = sx, badgeY = sy)
         }
-        nearestPin(
-            ex, ey, ctx.pins, pinR,
+        nearestPinWithHysteresis(
+            ex, ey, ctx.pins, pinR, pinExitR, ctx.activeSnapKey,
             excludeX = if (startPinned) sx else null,
             excludeY = if (startPinned) sy else null,
             excludeRadius = minSurvivingLen,
         )?.let {
             ex = it.x; ey = it.y; endPinned = true
-            guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, "Pin:${it.x.toInt()},${it.y.toInt()}")
+            guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, pinKey(it), badgeX = ex, badgeY = ey)
         }
 
         if (!(startPinned && endPinned)) {
@@ -364,12 +368,16 @@ object ContextShapeSnap {
             val len = hypot(dx, dy)
             if (len > EPS) {
                 val curDeg = Math.toDegrees(atan2(dy, dx))
-                findAngleSnap(curDeg, ctx.segments)?.let { (snappedDeg, reason, seg) ->
+                findAngleSnap(curDeg, ctx.segments, ctx.activeSnapKey)?.let { (snappedDeg, reason, seg) ->
                     val rad = Math.toRadians(snappedDeg)
                     val nx = pivotX + len * cos(rad)
                     val ny = pivotY + len * sin(rad)
                     if (endPinned) { sx = nx; sy = ny } else { ex = nx; ey = ny }
-                    guide = ShapeSnapGuide(seg.x1, seg.y1, seg.x2, seg.y2, reason, snappedDeg.toInt(), reason)
+                    // Anchor badge at the active endpoint of the drawn line instead of jumping onto `seg`.
+                    guide = ShapeSnapGuide(
+                        seg.x1, seg.y1, seg.x2, seg.y2, reason, snappedDeg.toInt(), reason,
+                        badgeX = nx, badgeY = ny,
+                    )
                 }
             }
         }
@@ -551,6 +559,30 @@ object ContextShapeSnap {
         return AdjustResult(figure.copy(points = transformed), guide)
     }
 
+    private fun pinKey(p: Vec2): String = "Pin:${p.x.toInt()},${p.y.toInt()}"
+
+    private fun nearestPinWithHysteresis(
+        x: Double,
+        y: Double,
+        pins: List<Vec2>,
+        enterRadius: Double,
+        exitRadius: Double,
+        activeSnapKey: String?,
+        excludeX: Double? = null,
+        excludeY: Double? = null,
+        excludeRadius: Double = 0.0,
+    ): Vec2? {
+        var best: Vec2? = null
+        var bestD = Double.MAX_VALUE
+        for (p in pins) {
+            if (excludeX != null && excludeY != null && hypot(p.x - excludeX, p.y - excludeY) < excludeRadius) continue
+            val limit = if (activeSnapKey == pinKey(p)) exitRadius else enterRadius
+            val d = hypot(p.x - x, p.y - y)
+            if (d <= limit && d < bestD) { bestD = d; best = p }
+        }
+        return best
+    }
+
     private fun nearestPin(
         x: Double,
         y: Double,
@@ -559,19 +591,14 @@ object ContextShapeSnap {
         excludeX: Double? = null,
         excludeY: Double? = null,
         excludeRadius: Double = 0.0,
-    ): Vec2? {
-        var best: Vec2? = null
-        var bestD = radius
-        for (p in pins) {
-            if (excludeX != null && excludeY != null && hypot(p.x - excludeX, p.y - excludeY) < excludeRadius) continue
-            val d = hypot(p.x - x, p.y - y)
-            if (d <= bestD) { bestD = d; best = p }
-        }
-        return best
-    }
+    ): Vec2? = nearestPinWithHysteresis(x, y, pins, radius, radius, null, excludeX, excludeY, excludeRadius)
 
-    private fun findAngleSnap(curDeg: Double, segments: List<ContextSegment>): Triple<Double, String, ContextSegment>? {
-        var bestDelta = ANGLE_TOL_DEG
+    private fun findAngleSnap(
+        curDeg: Double,
+        segments: List<ContextSegment>,
+        activeSnapKey: String? = null,
+    ): Triple<Double, String, ContextSegment>? {
+        var bestDelta = Double.MAX_VALUE
         var best: Triple<Double, String, ContextSegment>? = null
         for (seg in segments) {
             if (hypot(seg.x2 - seg.x1, seg.y2 - seg.y1) < EPS) continue
@@ -583,8 +610,9 @@ object ContextShapeSnap {
                 (segDeg - 90.0) to "Normal",
             )
             for ((cand, label) in candidates) {
+                val limit = if (activeSnapKey == label) ANGLE_EXIT_DEG else ANGLE_ENTER_DEG
                 val delta = abs(angleDeltaDeg(curDeg, cand))
-                if (delta <= bestDelta) {
+                if (delta <= limit && delta < bestDelta) {
                     bestDelta = delta
                     best = Triple(cand, label, seg)
                 }

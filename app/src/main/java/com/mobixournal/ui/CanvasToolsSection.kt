@@ -26,9 +26,10 @@ import kotlin.math.pow
 @Composable
 fun CanvasToolsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     EditorSection(settings, onChange)
-    SettingsGroup("Snapping & recognition") {
+    SettingsGroup("Snapping") {
         DrawingAidsGrid(settings, onChange)
-        SettingsDivider()
+    }
+    SettingsGroup("Shape recognition") {
         ShapeRecognitionControls(settings, onChange)
     }
     FiguresSection(settings, onChange)

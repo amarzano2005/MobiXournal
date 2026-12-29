@@ -56,7 +56,11 @@ internal fun DrawingSurfaceView.recogniseStroke(raw: List<StrokePoint>): Recogni
 }
 
 /** Collects visible active-layer geometry around the current stroke for context-aware snapping. */
-internal fun DrawingSurfaceView.pageContextSnap(pageIndex: Int, isHold: Boolean = true): PageContextSnap? {
+internal fun DrawingSurfaceView.pageContextSnap(
+    pageIndex: Int,
+    isHold: Boolean = true,
+    activeSnapKey: String? = null,
+): PageContextSnap? {
     val page = pageAt(pageIndex) ?: return null
     val box = layout.boxes.getOrNull(pageIndex)
     val visible = if (box != null && width > 0 && height > 0) {
@@ -74,7 +78,7 @@ internal fun DrawingSurfaceView.pageContextSnap(pageIndex: Int, isHold: Boolean 
         snapToGrid = snapToGrid,
         zoom = zoom,
         isHold = isHold,
-    )
+    ).copy(activeSnapKey = activeSnapKey)
 }
 
 /** Composes two consecutive semicircular arcs into a living `CIRCLE` [ParametricShapeElement]. */
