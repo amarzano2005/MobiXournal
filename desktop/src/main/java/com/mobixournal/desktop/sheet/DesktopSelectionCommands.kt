@@ -460,7 +460,13 @@ internal object DesktopBeautifyNotice {
 internal fun selectionHasBeautifiableStrokes(tab: DesktopTab): Boolean {
     val sel = tab.selection ?: return false
     val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
-    return com.mobixournal.render.SelectionBeautifier.hasBeautifiableStrokes(page, sel.refs)
+    return com.mobixournal.render.SelectionBeautifier.hasBeautifiableStrokes(
+        page = page,
+        refs = sel.refs,
+        sensitivity = tab.shapeRecognitionSensitivity,
+        zoom = tab.viewport.zoom,
+        calibration = tab.shapeCalibration,
+    )
 }
 
 internal fun beautifySelection(tab: DesktopTab, onEdited: (Int) -> Unit = {}): Boolean {

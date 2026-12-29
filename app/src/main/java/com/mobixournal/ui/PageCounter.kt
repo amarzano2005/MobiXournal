@@ -27,6 +27,9 @@ import kotlin.math.roundToInt
 internal fun pageLabel(currentPage: Int, pageCount: Int): String =
     "${(currentPage + 1).coerceAtMost(pageCount)} / $pageCount"
 
+/** True when the document has more than one page and the viewport pill should show `current / total`. */
+internal fun shouldShowPageCounter(pageCount: Int): Boolean = pageCount > 1
+
 /**
  * [zoom] as a whole percentage — `100%`, `125%` — for the canvas's zoom badge.
  */
@@ -105,24 +108,42 @@ fun CompactViewportPill(
         tonalElevation = 0.dp,
         shadowElevation = DesignTokens.CAPSULE_SHADOW_DP.dp,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = pageLabel(currentPage, pageCount),
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.Medium,
-                color = pageInk,
-                modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-            )
+        val showPages = shouldShowPageCounter(pageCount)
+        if (showPages) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = pageLabel(currentPage, pageCount),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Medium,
+                    color = pageInk,
+                    modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(DesignTokens.TOOL_DIVIDER_DOT_SIZE_DP.dp)
+                        .background(ModernTheme.hairlineBorder(dark), CircleShape),
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(topEnd = BADGE_CORNER, bottomEnd = BADGE_CORNER))
+                        .clickable(onClick = onResetZoom)
+                        .padding(start = 6.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = zoomLabel(zoom),
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Medium,
+                        color = zoomInk,
+                    )
+                }
+            }
+        } else {
             Box(
                 modifier = Modifier
-                    .size(DesignTokens.TOOL_DIVIDER_DOT_SIZE_DP.dp)
-                    .background(ModernTheme.hairlineBorder(dark), CircleShape),
-            )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(topEnd = BADGE_CORNER, bottomEnd = BADGE_CORNER))
+                    .clip(shape)
                     .clickable(onClick = onResetZoom)
-                    .padding(start = 6.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

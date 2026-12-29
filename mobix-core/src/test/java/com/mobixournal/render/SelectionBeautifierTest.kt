@@ -101,4 +101,29 @@ class SelectionBeautifierTest {
         assertEquals(200.0, snappedLine.points.last().x, 1.0)
         assertEquals(100.0, snappedLine.points.last().y, 1.0)
     }
+
+    @Test
+    fun `hasBeautifiableStrokes is false for handwriting and true for recognisable shapes`() {
+        val hw1 = penStroke(linePts(40.0, 40.0, 40.0, 62.0, 6))
+        val hw2 = penStroke(linePts(56.0, 40.0, 56.0, 62.0, 6))
+        val hwPage = Page(
+            width = 400.0,
+            height = 300.0,
+            background = Background.Solid(0xFFFFFFFF.toInt(), "plain"),
+            layers = listOf(Layer(elements = listOf(hw1, hw2))),
+        )
+        assertTrue(!SelectionBeautifier.hasBeautifiableStrokes(hwPage, setOf(ElementRef(0, 0), ElementRef(0, 1))))
+
+        val rectPts = linePts(200.0, 100.0, 300.0, 100.0, 8) +
+            linePts(300.0, 100.0, 300.0, 200.0, 8).drop(1) +
+            linePts(300.0, 200.0, 200.0, 200.0, 8).drop(1) +
+            linePts(200.0, 200.0, 200.0, 100.0, 8).drop(1)
+        val rectPage = Page(
+            width = 500.0,
+            height = 400.0,
+            background = Background.Solid(0xFFFFFFFF.toInt(), "plain"),
+            layers = listOf(Layer(elements = listOf(penStroke(rectPts)))),
+        )
+        assertTrue(SelectionBeautifier.hasBeautifiableStrokes(rectPage, setOf(ElementRef(0, 0))))
+    }
 }

@@ -29,6 +29,14 @@ class PageCounterTest {
     }
 
     @Test
+    fun `viewport pill hides page counter for single page documents`() {
+        assertEquals(false, shouldShowPageCounter(0))
+        assertEquals(false, shouldShowPageCounter(1))
+        assertEquals(true, shouldShowPageCounter(2))
+        assertEquals(true, shouldShowPageCounter(12))
+    }
+
+    @Test
     fun `the badges take the edge opposite the rail`() {
         // A left-docked rail (right-handed writing) leaves the right edge free, and the mirror for a
         // left hand. There is no placement setting behind this, so this is the whole contract.

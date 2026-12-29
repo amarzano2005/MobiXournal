@@ -534,11 +534,17 @@ fun DrawingSurfaceView.setSelectionAspectLocked(locked: Boolean) {
     gestures.aspectLocked = locked; render()
 }
 
-/** True when the current selection contains at least one freehand stroke eligible for beautification. */
+/** True when the current selection contains at least one shape that [beautifySelection] will recognise. */
 fun DrawingSurfaceView.selectionHasBeautifiableStrokes(): Boolean {
     val sel = selection ?: return false
     val page = pageAt(sel.pageIndex) ?: return false
-    return SelectionBeautifier.hasBeautifiableStrokes(page, sel.refs)
+    return SelectionBeautifier.hasBeautifiableStrokes(
+        page = page,
+        refs = sel.refs,
+        sensitivity = shapeRecognitionSensitivity,
+        zoom = zoom,
+        calibration = shapeCandidates.calibration,
+    )
 }
 
 /** Retroactively beautifies recognised shapes inside the current selection in one undoable edit. */
