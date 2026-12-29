@@ -151,7 +151,7 @@ sidebar on the other side, not the lighter settings surface. Property groups are
 (`tools/GroupHeading.kt`), so every field is visible, the plot Preview included, and no line in the lane
 promises a fold the Settings page does not have. The lane's footer says what its moment answers: a placement closes on the same edge as
 every dialog's, **Cancel** on the left and **Place** on the right; a text box being typed ends in a primary
-**Done** that writes it; and an element edited live ends in the ordinary **Close**, because its edits are
-written as they are made and a primary Done would promise a save already taken. Fields retain their current numeric validation and undo boundaries. Focused group
+**Done** that writes it; and an element edited live ends in **Revert** and **Done**, coalescing edits into
+one undo step per session. Rule A mutual exclusion and Option 1 single-living style rules are [living-editors.md](living-editors.md)'s. Fields retain their current numeric validation and undo boundaries. Focused group
 headers and resize handles receive navigation keys before global shortcuts; other shortcut keys remain
 available, and disposing a control releases its keyboard ownership. Property fields and buttons use compact corners, boolean rows use square checkboxes, and secondary actions stay unfilled; other window chrome is unchanged.

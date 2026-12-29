@@ -52,15 +52,20 @@ only wire editors, placement, and gestures around them.
      `PlaceKind` and `DialogPresence` (not `LivingSlot`); respect `ToolbarMenu`,
      gesture routing (`DrawingSurfaceInput.kt` / `PdfLongPress.kt`), and one
      selection owner per pane. For the element editor, follow
-     [interface-contract.md](../../../docs/interface-contract.md) §1: use
-     `LivingInspectorAnchor` for contextual/visual inspectors (handles IME and
-     custom-keyboard clamping) or `DialogPresence` + `FloatingDialog` with
-     `verticalScroll` for structured/IME-heavy forms.
+     [living-editors.md](../../../docs/living-editors.md) and
+     [interface-contract.md](../../../docs/interface-contract.md) §1: register
+     the family in `LivingElementRegistry` (`LivingElementSpec.kt`), use
+     `LivingInspectorAnchor` + `LivingInspectorHeader` + `rememberLivingEditSession`
+     (header-only, zero bottom footer) for contextual/visual inspectors or
+     `DialogPresence` + `FloatingDialog` with `verticalScroll` for structured
+     forms, and use `InspectorColorSlot` / `MobixColorPopoverContent` for every
+     colour control.
    - **Desktop (`desktop/AGENTS.md`)**: add `LivingSlot` arms in all 5 files
      (`PendingPlacement.kt`, `LivingSlots.kt`, `LivingGesture.kt`,
      `PlacementPick.kt`, `InspectorPanel.kt`); update `DesktopSelectionBarTest`
-     (`EDIT` availability); use `DesktopDialogFrame` / `DesktopButton` /
-     `DesktopTextField` (watch fixed `30.dp` height on multiline fields).
+     (`EDIT` availability); use `InspectorColorWell` / `InspectorPalettePopover`
+     with `DesktopColorPickerHost`, and follow the `38 dp` `LaneFooter` contract
+     (`Cancel`/`Place` in Create, `Revert`/`Done` in Edit).
 
 7. **Search, clipboard, and merge**
    - Index searchable source lines in `PageTextIndex.kt` and `DocumentSearch.kt`
@@ -80,8 +85,10 @@ only wire editors, placement, and gestures around them.
 
 9. **Interface contract check**
    - Verify all axes in [interface-contract.md](../../../docs/interface-contract.md)
+     and [living-editors.md](../../../docs/living-editors.md)
      (material class, tokens, catalogue glyphs, 5 states, English copy, shell
-     parity) before preparing `--design`.
+     parity, `PaletteContractGuardTest`, `LivingEditorParityGuardTest`) before
+     preparing `--design`.
 
 10. **Final verification**
     - Close through [close-task](../close-task/SKILL.md) using

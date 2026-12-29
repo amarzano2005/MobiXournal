@@ -217,8 +217,8 @@ recessed `SettingsStudioWell` containers (`4 dp` corners, `groupSurface` fill, `
 for interactive visual studios. Live desktop inspectors sit in the calm `276 dp` resizable lane (`INSPECTOR_WIDTH`,
 clamped `240..420 dp`) with flat gridless `SectionCard` headings (`GroupHeading`, zero `DesktopGroupBox` cards),
 borderless `26 dp` tonal wells (`InspectorWell`, scrubbable `InspectorNumericWell`, `InspectorTextWell`,
-`InspectorSelectWell`, `InspectorColorWell`, `InspectorTonalSegment`, `InspectorTonalButton`), zero footer in live
-Edit mode (`Cancel`/`Place` only in Create mode), and theme-adapted plot/math preview wells. Desktop panels and
+`InspectorSelectWell`, `InspectorColorWell`, `InspectorTonalSegment`, `InspectorTonalButton`), a fixed
+`38 dp` footer in both Create (`Cancel`/`Place`) and Edit (`Revert`/`Done`) modes, and theme-adapted plot/math preview wells. Living inspector shells, unified colour slots, and SelectionBar Rule A / Option 1 are [living-editors.md](living-editors.md)'s. Desktop panels and
 unified chrome use gridless tonal seams (`DesktopTheme.seam`, `toolbarSep`, `inspectorWell`,
 `inspectorWellHoverBorder`, `treeGuide`): no dividing rule between the dark title bar and toolbar or between
 Toolbar Row 1 and Row 2, whisper-quiet seams only under Row 2 and above the status bar, and resize-handle lines

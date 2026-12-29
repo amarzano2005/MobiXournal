@@ -109,6 +109,12 @@ change can see what will fail it:
   that a tablet band shades its own closing edge inside itself with no elevation, so no band's shadow can
   land on the band beside it — the header's edge inset where the rail's lane begins and the lane shading
   the edge facing the canvas, so the frame's two arms close on one shadow.
+- **`PaletteContractGuardTest`** (`guards/`) — enforces the unified user-palette contract across both
+  shells: inspectors, dialogs, selection bars, and text formatting flyouts must read the user's live
+  palette instead of hardcoded arrays or unapproved `PenPalette.COLORS` reads.
+- **`LivingEditorParityGuardTest`** (`guards/`) — asserts all six `Element.isLivingEntity` subtypes are
+  registered in `LivingElementRegistry`, all five anchored Android inspectors use
+  `LivingInspectorHeader` and `rememberLivingEditSession`, and both shells wire every family.
 - **`FormatDriftTest`** (`format/`) — the `.xopp` mapping the docs describe against what the writers
   emit, so the format documentation cannot drift from the code.
 - **`DesktopColorParityTest`**, **`RealFileRoundTripTest`**, **`SelectionHandleRadiusTest`** and

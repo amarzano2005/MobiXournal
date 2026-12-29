@@ -19,7 +19,7 @@ home: link to its owner instead of copying it into another instruction or docume
 | Writing workflow and documentation Definition of Done | [docs/writing-docs.md](docs/writing-docs.md) |
 | Documentation impact, README decisions and checks | [docs/doc-governance.md](docs/doc-governance.md) |
 | Capability support by platform | [docs/guide-limitations.md](docs/guide-limitations.md) |
-| Every UI change, including desktop text feedback | [docs/interface-contract.md](docs/interface-contract.md) |
+| Every UI change, including desktop text feedback | [docs/interface-contract.md](docs/interface-contract.md), [docs/living-editors.md](docs/living-editors.md) |
 | Design workflow and the closing declaration | [docs/design-workflow.md](docs/design-workflow.md) |
 | Native format and interchange contract | [docs/mobix-format.md](docs/mobix-format.md), [docs/xopp-bridge.md](docs/xopp-bridge.md) |
 | How a person installs and uses the app | [README.md](README.md) |

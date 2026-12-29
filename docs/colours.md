@@ -203,3 +203,6 @@ The chrome's own colour roles — the bars' `rememberChromeColor()`, the one gla
 `rememberGlassSurfaceColor()`, the floating filler `rememberFloatingSurfaceColor()`, and the recessed
 plates' `rememberToolbarColor()` — are recorded where the rest of the pinned stack is:
 [`stack.md`](stack.md).
+
+The unified user-palette slot contract (`ColorPickerContract.kt`, `ColorPickerHost.kt`,
+`MobixColorSlot.kt`, and `DesktopColorPickerHost.kt`) is [living-editors.md](living-editors.md)'s.

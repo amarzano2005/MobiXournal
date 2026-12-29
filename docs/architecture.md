@@ -40,6 +40,7 @@ it answers — so a change loads one topic instead of the whole architecture.
 | [`mobix-cli.md`](mobix-cli.md) | the independent command-line reader: `inspect`/`list`, the three exit codes, what it refuses | you inspect or script a `.mobix` outside the app, or change `tools/mobix-cli` |
 | [`mobix-elements.md`](mobix-elements.md) | the element schema's four rules and the geometry elements: stroke, text, image, LaTeX | you add or change a geometry element |
 | [`mobix-living-entities.md`](mobix-living-entities.md) | the living entities: table, plot, parametric shape, circuit, math block | you add or change a re-editable element |
+| [`living-editors.md`](living-editors.md) | unified living-element inspectors, colour slots, session undo, and SelectionBar Rule A / Option 1 | you add, change, or review a living-element editor or colour slot on either shell |
 | [`data-path.md`](data-path.md) | opening and saving: the container verdict, the encoder, the in-memory model | you change how a document's bytes are read, written or staged |
 | [`document-session.md`](document-session.md) | the open document: remote staging, the tab session cache, split view | you change what holds a document while it is open |
 | [`rendering.md`](rendering.md) | paint pipeline (vsync pacing), page rasterisation, PNG/SVG export | a change affects repainting, drawing or export |

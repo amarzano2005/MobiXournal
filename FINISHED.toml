@@ -25,6 +25,30 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "living-editors-unified-system"
+title = "Unify living elements, inspectors, SelectionBar, and color system across shells"
+description = "Completed the full cross-shell living-editor and colour-system overhaul across mobix-core, Desktop, and Android: (1) Wave 1 (13c27cbe): ColorPickerContract, LivingElementSpec/Registry, Rule A mutual exclusion and Option 1 SelectionBar rules, unified root colour studios on both shells, PaletteContractGuardTest. (2) Wave 2A (8483d449): LivingEditSession single-undo coalescing, Desktop fixed 38dp footer in both Create (Cancel/Place) and Edit (Revert/Done) modes, Android header-only LivingInspectorHeader across Shape/Plot/Table/Circuit, unified LivingInspectorKeyboardBar (123|f(x)|Ohm), Circuit Stroke controls, Plot Expand. (3) Wave 2B (5369b410): Android SplineInspectorAnchor and LatexPalette unified CompactChip slot, Desktop ShapeInspector Stroke+Fill opacity+persisted aspectLocked, SplineBody LineStyle, Table Distribute+Align/Bold, Plot Axes colour+Cartesian/Polar. (4) Wave 2C: docs/living-editors.md spoke, owner doc updates (architecture.md, AGENTS.md, interface-contract.md, desktop-controls.md, selection-actions.md, colours.md, guards.md, new-living-element skill), LivingEditorParityGuardTest, :desktop:createDistributable, signed release APK MobiXournal-2.7.3.apk (59414148 bytes, fast mode) uploaded to Google Drive."
+status = "finished"
+level = "epic"
+category = "refactor"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "material: unified FloatingSurface/glass popovers, Android header-only chrome, and calm Desktop tonal lane; tokens: shared ColorPickerContract and theme tokens without literal presets; glyph: catalogue ChromeGlyph and Material header controls; states: Revert disabled while clean, Rule A mutual exclusion, Option 1 single-living exclusion, opacity/none/swatch edit; copy: English UI labels across both shells; keyboard: unified Android 123/f(x)/Ohm deck and Desktop field focus/undo; parity: all 6 living families wired on both shells with LivingEditorParityGuardTest; docs: new docs/living-editors.md and owner updates passing DocsGuardTest and DocClaimsTest; tests: mobix-core, Desktop, 9 Android guards, desktop distributable, and signed release APK built and uploaded"
+
+[[task]]
+id = "living-editors-wave2-scope"
+title = "Scope Wave 2: living inspector shells, parity, studios, and docs"
+description = "Broke into Wave 2A (living-edit-session-undo, desktop-inspector-footer-session, android-inspector-header-and-deck, commit 8483d449), Wave 2B (android-living-family-parity, desktop-living-family-parity, commit 5369b410), and Wave 2C documentation and LivingEditorParityGuardTest."
+status = "finished"
+level = "scope"
+category = "feature"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "none: scope broken into Wave 2A, Wave 2B, and Wave 2C deliveries and completed"
+
+[[task]]
 id = "desktop-living-family-parity"
 title = "Bring Desktop living inspectors to 6-family parity"
 description = "Forwarded lineStyle/onPickLineStyle in InspectorColorWell (InspectorColours.kt, 664 lines). Updated ShapeInspector.kt (160 lines) with persisted ParametricShapeElement.aspectLocked, shared ShapeAppearanceSection with Stroke colour/width/LineStyle, and Fill preserving real alpha for live Opacity slider (removed SHAPE_FILL_ALPHA). Added LineStyle to SplineBody and Distribute evenly + active-cell Align/Bold (extracted TableInspectorHeaderSections) in InspectorPanel.kt (547 lines). Added Axes colour and Cartesian/Polar curve kind toggle in PlotInspector.kt (359 lines). DesktopInspectorLaneTest, DesktopSelectionBarTest, DesktopThemeTest, SourceStructureTest, and :desktop:createDistributable all green."
