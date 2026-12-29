@@ -188,7 +188,7 @@ internal fun FloatingSheetPreview(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(4.dp)
-                .size(36.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onRotate),
         ) {
@@ -216,7 +216,7 @@ internal fun StageDimensionsRow(
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             "${unit.print(widthPt)} × ${unit.print(heightPt)} ${unit.label}",
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -242,7 +242,7 @@ internal fun StageDimensionsRow(
                         .clip(CircleShape)
                         .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
                         .clickable(role = Role.RadioButton) { onUnit(candidate) }
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
                     Text(
                         candidate.label,
@@ -266,7 +266,7 @@ internal fun StageTintDots(selectedColor: Int, dark: Boolean, onSelect: (Int) ->
             val active = opaqueSelected == t.argb
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .semantics { contentDescription = "Paper tint ${t.label}" }
                     .clickable(role = Role.RadioButton) { onSelect(t.argb) },
@@ -287,7 +287,7 @@ internal fun StageTintDots(selectedColor: Int, dark: Boolean, onSelect: (Int) ->
         }
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(40.dp)
                 .clip(CircleShape)
                 .semantics { contentDescription = "Custom paper tint" }
                 .clickable(role = Role.Button) { pickingCustom = true },
@@ -397,7 +397,7 @@ private fun CustomFormatInputs(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        UnderlineNumericField("W", widthText, null, { entered ->
+        UnderlineNumericField("Width", widthText, null, { entered ->
             widthText = entered
             entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
                 onChange(settings.copy(defaultPageWidthPt = unit.toPt(v).coerceIn(72.0, 14400.0)))
@@ -405,11 +405,11 @@ private fun CustomFormatInputs(
         }, Modifier.align(Alignment.CenterVertically), onFocusChanged = { widthFocused = it })
         IconButton(
             onClick = { onChange(settings.copy(defaultPageWidthPt = settings.defaultPageHeightPt, defaultPageHeightPt = settings.defaultPageWidthPt)) },
-            modifier = Modifier.align(Alignment.CenterVertically).size(36.dp),
+            modifier = Modifier.align(Alignment.CenterVertically).size(44.dp),
         ) {
             Icon(ChromeGlyph.SWAP_HORIZ.imageVector(), contentDescription = "Swap width and height", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
-        UnderlineNumericField("H", heightText, unit.label, { entered ->
+        UnderlineNumericField("Height", heightText, unit.label, { entered ->
             heightText = entered
             entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
                 onChange(settings.copy(defaultPageHeightPt = unit.toPt(v).coerceIn(72.0, 14400.0)))
@@ -460,7 +460,7 @@ internal fun PaperPatternRow(
                 }
             }
             Text(
-                if (styleValue == "isograph") "Iso" else label,
+                if (styleValue == "isograph") "Isometric" else label,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -589,8 +589,8 @@ private fun QuickResizeControl(
         SmoothExpandVisibility(visible = customStepMode) {
             Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
                 UnderlineNumericField("Step", stepText, "mm", { typed ->
-                    stepText = typed.filter { it.isDigit() || it == '.' }.take(6)
-                    stepText.toDoubleOrNull()?.let { mm ->
+                    stepText = typed.filter { it.isDigit() || it == '.' || it == ',' }.take(6)
+                    stepText.replace(',', '.').toDoubleOrNull()?.let { mm ->
                         onChange(settings.copy(pageSizeStepMm = PageSizeStep.clampMm(mm)))
                     }
                 })
@@ -638,7 +638,7 @@ internal fun StudioPill(
                 },
             )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Text(
             label,
@@ -662,8 +662,8 @@ internal fun UnderlineNumericField(
     var focused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val lineColor = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-    Column(modifier = modifier.width(if (suffix != null) 112.dp else 86.dp)) {
+    val lineColor = if (focused) MaterialTheme.colorScheme.primary else ModernTheme.hairlineBorder(chromeIsDark())
+    Column(modifier = modifier.width(if (suffix != null) 128.dp else 104.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),

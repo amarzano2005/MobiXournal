@@ -260,7 +260,6 @@ private fun BoxScope.ShellModalOverlays(
         onSvg = { exportPages("Export the pages as SVG into a folder") { folder -> ExportRequest.Svg(folder) } },
     )
     FirstRunFormatHost(state.prefs)
-    DesktopUpdatesHost()
     PageRangeHost(state)
     LayerRenameHost(state)
     CloseDialogHost(state)
@@ -268,6 +267,7 @@ private fun BoxScope.ShellModalOverlays(
     GlassPresence(state.prefs.open) {
         SettingsSurface(state.prefs, state.paletteEditor, state.highlighterPaletteEditor, tablet = tablet)
     }
+    DesktopUpdatesHost()
     FigureDialogHost(state)
     com.mobixournal.desktop.math.MathExpandedDialogHost(state)
     DragHoverOverlay(state.isDragHovering)

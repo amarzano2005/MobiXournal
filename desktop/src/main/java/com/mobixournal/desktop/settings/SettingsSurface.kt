@@ -1,9 +1,7 @@
 package com.mobixournal.desktop.settings
 
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
-import com.mobixournal.desktop.glyphs.DesktopSettingsGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
-import com.mobixournal.desktop.glyphs.drawDesktopSettingsGlyph
 import com.mobixournal.desktop.ink.DesktopTablet
 import com.mobixournal.desktop.tools.BandEdge
 import com.mobixournal.desktop.tools.DesktopButton
@@ -84,6 +82,12 @@ internal fun SettingsSurface(
         onDispose { PointerOwnership.release() }
     }
     LaunchedEffect(Unit) { policy.resetPanelOffset() }
+    LaunchedEffect(policy.lastActionNotice) {
+        if (policy.lastActionNotice != null) {
+            kotlinx.coroutines.delay(3500L)
+            policy.clearNotice()
+        }
+    }
     val help = remember { mutableStateOf("") }
     val searchFocus = remember { FocusRequester() }
     val modalFocus = remember { FocusRequester() }
@@ -185,7 +189,7 @@ private fun SettingsModalBody(
             ) {
                 Column(Modifier.widthIn(max = SettingsMetrics.PAGE_MAX_WIDTH).fillMaxWidth()) {
                     if (searching) {
-                        SettingsSearchResults(policy, palette, highlighterPalette, tablet)
+                        SettingsSearchResults(policy, tablet)
                     } else {
                         DesktopSettingPage(policy, palette, highlighterPalette, policy.shownSection, tablet = tablet)
                     }
@@ -217,7 +221,7 @@ private fun PreferencesTitleBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Canvas(Modifier.size(15.dp)) {
-            drawDesktopSettingsGlyph(DesktopSettingsGlyph.APPEARANCE, DesktopTheme.accent)
+            drawDesktopChromeGlyph(DesktopChromeGlyph.SETTINGS, DesktopTheme.accent)
         }
         Spacer(Modifier.width(8.dp))
         Text(
@@ -231,10 +235,9 @@ private fun PreferencesTitleBar(
         DesktopIconButton(
             description = "Close preferences",
             onClick = policy::close,
-            size = 24.dp,
+            size = 28.dp,
             tooltip = "Close",
             shortcut = "Esc",
-            modifier = Modifier.focusProperties { canFocus = false },
         ) {
             Canvas(Modifier.size(12.dp)) {
                 drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
@@ -298,7 +301,9 @@ private fun SettingsIndex(policy: DesktopSettingsState, searchFocus: FocusReques
                     policy.typing = focused
                     if (focused) policy.cancelArmed()
                 },
-                modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
+                modifier = Modifier.fillMaxWidth(),
+                focusRequester = searchFocus,
+                onEscape = policy::close,
             )
         }
         SettingsScrollPane(

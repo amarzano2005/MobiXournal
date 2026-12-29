@@ -1,26 +1,26 @@
 package com.mobixournal.desktop.settings
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.tools.DesktopTextField
-import com.mobixournal.design.ChromeGlyph
 
 /**
- * **The Settings search field**: the window's own field, in the panel's header.
+ * **The Settings search field**: filters sections, controls, and shortcuts across Preferences.
  *
- * It filters sections and settings across the whole panel, including shortcut commands and keys. It was a
- * capsule of its own once — a fill and a bare `BasicTextField` — which on the dark desk drew its `panelField`
- * tone at an alpha the rows behind it still read through, so the one control the reader has to find looked
- * like a hole in the header. It is now [DesktopTextField]: the `panelField` fill with the `borderStrong`
- * hairline, the accent border while it is typed in, the 12 sp text and placeholder, the pointer's text
- * cursor, and a hoverable `×` that names itself *Clear search*.
- *
- * [DesktopTextField] also registers the field with the shell as a **typing** control, so a letter typed here
- * is a letter and not the window's accelerator for a tool.
+ * Uses [DesktopTextField] so focus/border/clear styling match every other window input, registers
+ * itself as a typing control so letters are never read as tool accelerators, and handles `Esc`
+ * locally (clearing non-empty queries before invoking [onEscape]).
  */
 @Composable
 internal fun SettingsSearchField(
@@ -28,25 +28,37 @@ internal fun SettingsSearchField(
     onQuery: (String) -> Unit,
     onFocus: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
+    onEscape: (() -> Unit)? = null,
 ) {
     val clear: (() -> Unit)? = if (query.isEmpty()) null else { { onQuery("") } }
     DesktopTextField(
         value = query,
         onValueChange = onQuery,
         placeholder = "Search settings…",
-        modifier = modifier,
+        modifier = modifier.onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                if (query.isNotEmpty()) {
+                    onQuery("")
+                } else {
+                    onEscape?.invoke()
+                }
+                true
+            } else {
+                false
+            }
+        },
         height = SettingsMetrics.CONTROL_HEIGHT,
         typing = true,
+        focusRequester = focusRequester,
         description = "Search settings",
         onFocusChange = onFocus,
         onClear = clear,
         clearDescription = "Clear search",
         leadingIcon = {
-            // The magnifier wears the accent while it is narrowing something: the field's answer, at rest
-            // and in the panel's own colour.
             Canvas(Modifier.size(14.dp)) {
-                drawChromeGlyph(
-                    ChromeGlyph.SEARCH,
+                drawDesktopChromeGlyph(
+                    DesktopChromeGlyph.SEARCH,
                     if (query.isNotBlank()) DesktopTheme.accent else DesktopTheme.inkMuted,
                 )
             }

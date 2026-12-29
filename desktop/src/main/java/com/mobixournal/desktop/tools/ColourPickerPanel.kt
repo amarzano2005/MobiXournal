@@ -36,6 +36,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
@@ -110,7 +116,7 @@ internal fun ColourPickerPanel(
     ) {
         PickerHeader(title = title, pickAction = pickAction)
         if (palette.isNotEmpty()) {
-            SwatchStripRow("Existing colours", palette, 20) { c -> draft = ColourDraft.fromColour(c) }
+            SwatchStripRow("Existing colors", palette, 20) { c -> draft = ColourDraft.fromColour(c) }
         }
         if (pageColors.isNotEmpty()) {
             SwatchStripRow("On this page", pageColors, 16) { c -> draft = ColourDraft.fromColour(c) }
@@ -139,14 +145,29 @@ internal fun ColourPickerPanel(
 
 @Composable
 private fun ColourHexRow(initial: Int, previewArgb: Int, draft: ColourDraft, onText: (String) -> Unit) {
+    val focusManager = LocalFocusManager.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         SplitColourPreview(oldArgb = initial, newArgb = previewArgb)
         Spacer(Modifier.width(10.dp))
-        DesktopTextField(value = draft.text, onValueChange = onText, error = draft.invalid, modifier = Modifier.weight(1f))
+        DesktopTextField(
+            value = draft.text,
+            onValueChange = onText,
+            error = draft.invalid,
+            modifier = Modifier
+                .weight(1f)
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                        focusManager.clearFocus()
+                        true
+                    } else {
+                        false
+                    }
+                },
+        )
     }
     if (draft.invalid) {
         Spacer(Modifier.height(6.dp))
-        Text("Not a #RRGGBB colour. Showing ${ColourPicker.hex(draft.colour)}.", color = DesktopTheme.danger, style = DesktopTheme.label)
+        Text("Not a #RRGGBB color. Showing ${ColourPicker.hex(draft.colour)}.", color = DesktopTheme.danger, style = DesktopTheme.label)
     }
 }
 

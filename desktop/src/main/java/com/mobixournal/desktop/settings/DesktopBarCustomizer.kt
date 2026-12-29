@@ -30,14 +30,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.tools.DesktopCheckboxRow
+import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.drawBarToolItemGlyph
 
 /**
@@ -56,7 +60,12 @@ internal fun AppearanceBarCustomizerGroup(policy: DesktopSettingsState) {
     SettingsGroup(
         title = "Customize bars",
         trailing = {
-            BarTargetSwitcher(selected = target, onSelect = policy::chooseCustomizerTarget)
+            SettingsSegmentedControl(
+                options = BarCustomTarget.entries,
+                selected = target,
+                optionLabel = { it.label },
+                onSelect = policy::chooseCustomizerTarget,
+            )
         },
         onReset = {
             if (isToolbar) {
@@ -82,38 +91,6 @@ internal fun AppearanceBarCustomizerGroup(policy: DesktopSettingsState) {
 }
 
 @Composable
-private fun BarTargetSwitcher(selected: BarCustomTarget, onSelect: (BarCustomTarget) -> Unit) {
-    Row(
-        Modifier
-            .clip(DesktopTheme.controlShape)
-            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
-            .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.controlShape)
-            .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        BarCustomTarget.entries.forEach { target ->
-            val picked = target == selected
-            Box(
-                Modifier
-                    .height(22.dp)
-                    .clip(DesktopTheme.controlShape)
-                    .background(if (picked) DesktopTheme.activeSlot else Color.Transparent, DesktopTheme.controlShape)
-                    .clickable(role = Role.Tab) { onSelect(target) }
-                    .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = target.label,
-                    color = if (picked) DesktopTheme.accent else DesktopTheme.inkSecondary,
-                    style = DesktopTheme.label,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun BarCustomizerWell(policy: DesktopSettingsState, isToolbar: Boolean) {
     val items = if (isToolbar) policy.toolbar.items else policy.focus.items
     val toolCount = items.count { it != BarToolItem.DIVIDER }
@@ -125,7 +102,7 @@ private fun BarCustomizerWell(policy: DesktopSettingsState, isToolbar: Boolean) 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (isToolbar) "Active toolbar items \u2014 drag to reorder" else "Active Focus deck tools \u2014 drag to reorder",
+                    text = if (isToolbar) "Toolbar items (drag to reorder)" else "Focus deck items (drag to reorder)",
                     color = DesktopTheme.inkSecondary,
                     style = DesktopTheme.label,
                     modifier = Modifier.weight(1f),
@@ -254,13 +231,15 @@ private fun DraggableBarChip(
     val isSep = item == BarToolItem.DIVIDER
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     val bg = when {
         selected -> DesktopTheme.activeSlot
         isSep -> Color.Transparent
         hovered -> DesktopTheme.controlHover
         else -> DesktopTheme.control
     }
-    val borderColor = if (selected) DesktopTheme.accent else DesktopTheme.borderSubtle
+    val borderColor = if (selected || (focused && keyboard)) DesktopTheme.accent else DesktopTheme.borderSubtle
     Box(
         Modifier
             .height(28.dp)
@@ -268,6 +247,8 @@ private fun DraggableBarChip(
             .clip(DesktopTheme.controlShape)
             .background(bg, DesktopTheme.controlShape)
             .border(1.dp, borderColor, DesktopTheme.controlShape)
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = item.label }
             .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
             .pointerInput(Unit) {
                 detectDragGestures(
@@ -323,8 +304,34 @@ private fun SelectedSlotBar(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(item.label, color = DesktopTheme.ink, style = DesktopTheme.label)
-        MiniActionBtn("\u2190", enabled = selectedIdx > 0) { onMove(-1) }
-        MiniActionBtn("\u2192", enabled = selectedIdx < items.lastIndex) { onMove(1) }
+        DesktopIconButton(
+            description = "Move left",
+            onClick = { onMove(-1) },
+            enabled = selectedIdx > 0,
+            size = 28.dp,
+            tooltip = "Move left",
+        ) {
+            Canvas(Modifier.size(12.dp)) {
+                drawDesktopChromeGlyph(
+                    DesktopChromeGlyph.CHEVRON_LEFT,
+                    if (selectedIdx > 0) DesktopTheme.ink else DesktopTheme.inkMuted,
+                )
+            }
+        }
+        DesktopIconButton(
+            description = "Move right",
+            onClick = { onMove(1) },
+            enabled = selectedIdx < items.lastIndex,
+            size = 28.dp,
+            tooltip = "Move right",
+        ) {
+            Canvas(Modifier.size(12.dp)) {
+                drawDesktopChromeGlyph(
+                    DesktopChromeGlyph.CHEVRON_RIGHT,
+                    if (selectedIdx < items.lastIndex) DesktopTheme.ink else DesktopTheme.inkMuted,
+                )
+            }
+        }
         MiniActionBtn("Remove", enabled = true, onClick = onRemove)
         Spacer(Modifier.weight(1f))
         if (isToolbar) {
@@ -337,9 +344,11 @@ private fun SelectedSlotBar(
 private fun MiniActionBtn(label: String, enabled: Boolean, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     Box(
         Modifier
-            .height(23.dp)
+            .height(SettingsMetrics.CONTROL_HEIGHT)
             .clip(DesktopTheme.controlShape)
             .background(
                 when {
@@ -349,7 +358,12 @@ private fun MiniActionBtn(label: String, enabled: Boolean, onClick: () -> Unit) 
                 },
                 DesktopTheme.controlShape,
             )
-            .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.controlShape)
+            .border(
+                1.dp,
+                if (focused && keyboard && enabled) DesktopTheme.accent else DesktopTheme.borderSubtle,
+                DesktopTheme.controlShape,
+            )
+            .onFocusChanged { focused = it.isFocused }
             .clickable(enabled = enabled, interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
@@ -380,7 +394,7 @@ private fun BarToolCatalogGrid(
         }
         categories.forEach { category ->
             val group = BarToolItem.CATALOG_ITEMS.filter { it.category == category }
-            Text(category.label.uppercase(), color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+            Text(category.label, color = DesktopTheme.inkMuted, style = DesktopTheme.eyebrow)
             group.chunked(4).forEach { rowItems ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     rowItems.forEach { item ->
@@ -407,6 +421,8 @@ private fun CatalogItemButton(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     Row(
         modifier
             .height(28.dp)
@@ -421,9 +437,10 @@ private fun CatalogItemButton(
             )
             .border(
                 1.dp,
-                if (active) DesktopTheme.accent else DesktopTheme.borderSubtle,
+                if (active || (focused && keyboard)) DesktopTheme.accent else DesktopTheme.borderSubtle,
                 DesktopTheme.controlShape,
             )
+            .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -452,7 +469,7 @@ private fun CatalogItemButton(
 @Composable
 private fun ToolbarRow1Options(policy: DesktopSettingsState) {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Top action row (Row 1)", color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
+        Text("Top row actions", color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -461,6 +478,7 @@ private fun ToolbarRow1Options(policy: DesktopSettingsState) {
                 DesktopCheckboxRow(
                     label = group.label,
                     checked = policy.toolbar.isActionVisible(group),
+                    fillWidth = false,
                     onChange = {
                         policy.toolbar.toggleActionGroup(group)
                         policy.noteChange("${group.label} updated")
@@ -514,9 +532,9 @@ private fun FocusBehaviorOptions(policy: DesktopSettingsState) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        DesktopCheckboxRow("More tools menu", focus.showMoreMenu, { focus.chooseShowMoreMenu(it) })
-        DesktopCheckboxRow("Undo / Redo", focus.showUndoRedo, { focus.chooseShowUndoRedo(it) })
-        DesktopCheckboxRow("Save button", focus.showSave, { focus.chooseShowSave(it) })
-        DesktopCheckboxRow("Page & zoom HUD", focus.showHud, { focus.chooseShowHud(it) })
+        DesktopCheckboxRow("More tools menu", focus.showMoreMenu, { focus.chooseShowMoreMenu(it) }, fillWidth = false)
+        DesktopCheckboxRow("Undo / Redo", focus.showUndoRedo, { focus.chooseShowUndoRedo(it) }, fillWidth = false)
+        DesktopCheckboxRow("Save button", focus.showSave, { focus.chooseShowSave(it) }, fillWidth = false)
+        DesktopCheckboxRow("Page and zoom overlay", focus.showHud, { focus.chooseShowHud(it) }, fillWidth = false)
     }
 }

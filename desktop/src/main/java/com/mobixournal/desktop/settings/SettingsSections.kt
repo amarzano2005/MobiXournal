@@ -10,6 +10,7 @@ import com.mobixournal.desktop.glyphs.appIcon
 import com.mobixournal.desktop.glyphs.xournalppIcon
 import com.mobixournal.desktop.ink.DesktopTablet
 import com.mobixournal.desktop.ink.FrameMeter
+import com.mobixournal.desktop.shell.DEFAULT_TARGET_HZ
 import com.mobixournal.desktop.shell.TARGET_HZ
 import com.mobixournal.desktop.shell.displayRefreshHz
 import com.mobixournal.desktop.shell.frameLabel
@@ -221,29 +222,30 @@ private fun AppearanceThemeGroup(policy: DesktopSettingsState) {
             SettingsAdaptiveGrid(itemCount = DesktopThemeMode.entries.size, columns = 3, spacing = 10.dp) { idx ->
                 val mode = DesktopThemeMode.entries[idx]
                 val selected = policy.appearance.theme == mode
+                val displayName = when (mode) {
+                    DesktopThemeMode.DARK -> "Classic Dark"
+                    DesktopThemeMode.LIGHT -> "Classic Light"
+                    DesktopThemeMode.SYSTEM -> "System"
+                }
                 SettingsSchematicTile(
                     selected = selected,
                     onClick = {
                         policy.appearance.chooseTheme(mode)
-                        policy.noteChange("Theme set to ${mode.label}")
+                        policy.noteChange("Theme set to $displayName")
                     },
                 ) {
                     ThemePreviewBar(mode)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        when (mode) {
-                            DesktopThemeMode.DARK -> "Classic Dark"
-                            DesktopThemeMode.LIGHT -> "Classic Light"
-                            DesktopThemeMode.SYSTEM -> "System"
-                        },
+                        displayName,
                         color = if (selected) DesktopTheme.accent else DesktopTheme.ink,
                         style = DesktopTheme.heading,
                     )
                     Text(
                         when (mode) {
-                            DesktopThemeMode.DARK -> "Low glare"
-                            DesktopThemeMode.LIGHT -> "Crisp daylight"
-                            DesktopThemeMode.SYSTEM -> "Match Windows"
+                            DesktopThemeMode.DARK -> "Dark interface"
+                            DesktopThemeMode.LIGHT -> "Light interface"
+                            DesktopThemeMode.SYSTEM -> "Follow Windows"
                         },
                         color = DesktopTheme.inkMuted,
                         style = DesktopTheme.label,
@@ -273,18 +275,19 @@ private fun AppearanceToolbarGroup(policy: DesktopSettingsState) {
             SettingsAdaptiveGrid(itemCount = ToolbarLayout.entries.size, columns = 2, spacing = 10.dp) { idx ->
                 val layout = ToolbarLayout.entries[idx]
                 val selected = policy.toolbarLayout == layout
+                val layoutName = if (layout == ToolbarLayout.TWO_ROW) "2-row Classic" else "1-row Compact"
                 SettingsSchematicTile(
                     selected = selected,
                     onClick = {
                         policy.chooseToolbarLayout(layout)
-                        policy.noteChange("Toolbar layout set to ${layout.label}")
+                        policy.noteChange("Toolbar layout set to $layoutName")
                     },
                     modifier = Modifier.height(108.dp),
                 ) {
                     ToolbarLayoutPreview(layout == ToolbarLayout.TWO_ROW)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        if (layout == ToolbarLayout.TWO_ROW) "2-row Classic" else "1-row Compact",
+                        layoutName,
                         color = if (selected) DesktopTheme.accent else DesktopTheme.ink,
                         style = DesktopTheme.heading,
                     )
@@ -309,7 +312,8 @@ private fun AppearanceToolbarGroup(policy: DesktopSettingsState) {
             optionLabel = { if (it == SidebarPolicy.AUTOMATIC) "Auto" else it.label },
             onSelect = {
                 policy.chooseSidebarPolicy(it)
-                policy.noteChange("Pages sidebar set to ${it.label}")
+                val shown = if (it == SidebarPolicy.AUTOMATIC) "Auto" else it.label
+                policy.noteChange("Pages sidebar set to $shown")
             },
         )
         SettingsSegmentedRow(
@@ -331,10 +335,11 @@ private fun AppearanceDisplayGroup(policy: DesktopSettingsState) {
     SettingsGroup(
         title = "Display & diagnostics",
         onReset = {
+            policy.chooseTargetHz(DEFAULT_TARGET_HZ)
             policy.chooseFrameTime(false)
-            policy.noteChange("Display diagnostics restored")
+            policy.noteChange("Display and diagnostics restored")
         },
-        resetEnabled = policy.frameTime,
+        resetEnabled = policy.targetHz != DEFAULT_TARGET_HZ || policy.frameTime,
     ) {
         SettingsChoiceRow(
             label = "Full-screen target rate",
@@ -457,7 +462,7 @@ private fun FilesSettings(policy: DesktopSettingsState) {
                 val cardDescription = if (format == DesktopNewDocumentFormat.MOBIX) {
                     "Native format preserving live plots, tables, shapes, and audio."
                 } else {
-                    "Standard Xournal++ format for universal cross-app compatibility."
+                    "Xournal++ format for cross-app compatibility."
                 }
                 val iconPainter = if (format == DesktopNewDocumentFormat.MOBIX) mobixPainter else xoppPainter
                 SettingsSchematicTile(

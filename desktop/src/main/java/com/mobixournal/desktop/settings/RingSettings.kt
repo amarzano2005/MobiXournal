@@ -6,10 +6,10 @@ import com.mobixournal.desktop.sheet.drawRing
 import com.mobixournal.desktop.shell.ShellCommand
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
-import com.mobixournal.design.PenPalette
 import com.mobixournal.render.RadialHud
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,14 +32,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.mobixournal.desktop.shell.WindowKeys
 import java.util.Locale
 import kotlin.math.hypot
 
@@ -104,7 +114,32 @@ private fun RingCanvasPicker(
     val boardPx = with(density) { RING_BOARD.toPx() }
     val ringRadiusPx = with(density) { (RadialHud.RING_RADIUS_DP * 0.72f).dp.toPx() }
     val slotRadiusPx = with(density) { (RadialHud.SLOT_DIAMETER_DP * 0.76f).dp.toPx() / 2f }
-    Box(Modifier.size(RING_BOARD), contentAlignment = Alignment.Center) {
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusNavigation(owner, false) } }
+    Box(
+        Modifier
+            .size(RING_BOARD)
+            .focusable(faces.isNotEmpty())
+            .onFocusChanged { WindowKeys.focusNavigation(owner, faces.isNotEmpty() && it.isFocused) }
+            .onPreviewKeyEvent { event ->
+                if (faces.isEmpty() || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val current = selected ?: 0
+                when (event.key) {
+                    Key.DirectionRight, Key.DirectionDown -> {
+                        onPick((current + 1) % faces.size); true
+                    }
+                    Key.DirectionLeft, Key.DirectionUp -> {
+                        onPick((current - 1 + faces.size) % faces.size); true
+                    }
+                    else -> false
+                }
+            }
+            .semantics {
+                contentDescription = if (faces.isEmpty()) "Pen-tip ring, empty"
+                else "Pen-tip ring, slot ${(selected ?: 0) + 1} of ${faces.size}"
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         Canvas(
             Modifier
                 .fillMaxSize()
@@ -244,21 +279,10 @@ private fun faceAt(at: Offset, count: Int, cx: Float, cy: Float, ringRadius: Flo
     return null
 }
 
-private val SWATCH_NAMES: Map<Int, String> = mapOf(
-    PenPalette.BLACK to "Black",
-    PenPalette.RED to "Red",
-    PenPalette.GREEN to "Green",
-    PenPalette.BLUE to "Blue",
-    PenPalette.ORANGE to "Orange",
-    PenPalette.YELLOW to "Yellow",
-    PenPalette.MAGENTA to "Magenta",
-    PenPalette.WHITE to "White",
-)
-
 private fun colourLabel(argb: Int): String {
     val hex = String.format(Locale.ROOT, "#%06X", argb and 0xFFFFFF)
-    val name = SWATCH_NAMES[argb]
-    return if (name == null) hex else "$name · $hex"
+    val name = paletteColourName(argb)
+    return if (name.equals(hex, ignoreCase = true)) hex else "$name · $hex"
 }
 
 @Composable
@@ -274,7 +298,7 @@ private fun RingSummonGroup(policy: DesktopSettingsState) {
         ) {
             when {
                 armed -> ShortcutKeyPrompt()
-                key.isEmpty() -> Text("None", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                key.isEmpty() -> Text("Unassigned", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                 else -> ShortcutKeyChip(key)
             }
         }

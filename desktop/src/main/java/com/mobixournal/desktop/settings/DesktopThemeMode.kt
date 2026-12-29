@@ -12,20 +12,6 @@ import com.mobixournal.design.ThemeMode
  */
 typealias DesktopThemeMode = ThemeMode
 
-/**
- * Search aliases for the Appearance row, in the shape the settings index reads (`keywords`).
- *
- * They are the window's words for its own answers — a reader who types "night" or "bright" reaches the
- * row — so they live beside the window's UI rather than in the shared enum, where a shell that does not
- * search with them would carry them for nothing.
- */
-val ThemeMode.keywords: String
-    get() = when (this) {
-        ThemeMode.SYSTEM -> "follow windows desktop light dark automatic"
-        ThemeMode.DARK -> "night black oled dark"
-        ThemeMode.LIGHT -> "day paper white bright light"
-    }
-
 /** Whether this answer paints the light palette right now — `SYSTEM` asks Windows. */
 val ThemeMode.light: Boolean
     get() = when (this) {

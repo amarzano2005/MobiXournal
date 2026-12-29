@@ -1,7 +1,5 @@
 package com.mobixournal.desktop.settings
 
-import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
-import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
@@ -65,8 +63,10 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -131,9 +131,7 @@ internal fun SettingsGroup(
             Box(Modifier.weight(1f)) {
                 GroupHeading(title)
             }
-            if (trailing != null) {
-                trailing()
-            } else if (onReset != null && resetEnabled) {
+            if (onReset != null && resetEnabled) {
                 DesktopTextAction(
                     label = resetLabel,
                     onClick = onReset,
@@ -144,6 +142,9 @@ internal fun SettingsGroup(
                     showUnderline = false,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                 )
+            }
+            if (trailing != null) {
+                trailing()
             }
         }
         if (!summary.isNullOrBlank()) {
@@ -390,14 +391,6 @@ internal fun SettingsCommand(
     }
 }
 
-/** One action descriptor used by Backup actions. */
-internal data class SettingsCommandAction(
-    val label: String,
-    val note: String? = null,
-    val variant: DesktopButtonVariant = DesktopButtonVariant.Secondary,
-    val onClick: () -> Unit,
-)
-
 /** Composition local feeding row descriptions to the Preferences footer help bar. */
 internal val LocalSettingsHelp = compositionLocalOf<MutableState<String>?> { null }
 
@@ -426,56 +419,8 @@ internal fun SettingsAnswer(text: String) {
     )
 }
 
-/** A sentence under a group: what an answer does, or what it deliberately does not. */
-@Composable
-internal fun SettingsNote(text: String) {
-    Spacer(Modifier.height(DesktopSpacing.space2))
-    Text(
-        text,
-        color = DesktopTheme.inkMuted,
-        style = DesktopTheme.label,
-        modifier = Modifier.padding(horizontal = ROW_INSET).widthIn(max = 560.dp),
-    )
-}
-
 /** A row's own horizontal inset inside its group box, shared by its readouts too. */
 internal val ROW_INSET = 4.dp
-
-/** How wide a slider draws inside a row — proportioned for desktop cards. */
-private val SLIDER_WIDTH = 200.dp
-
-/** A choice along a range: 4 dp track, accent fill, crisp knob, and tabular readout. */
-@Composable
-internal fun SettingsSlider(
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    step: Float,
-    format: (Float) -> String,
-    onValue: (Float) -> Unit,
-    width: Dp = SLIDER_WIDTH,
-    snapToStep: Boolean = true,
-    enabled: Boolean = true,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            format(value),
-            color = if (enabled) DesktopTheme.ink else DesktopTheme.inkSecondary,
-            style = DesktopTheme.numeric,
-            maxLines = 1,
-            modifier = Modifier.widthIn(min = 48.dp),
-        )
-        Spacer(Modifier.width(DesktopSpacing.space3))
-        SettingsSliderTrack(
-            value = value,
-            range = range,
-            step = step,
-            snapToStep = snapToStep,
-            enabled = enabled,
-            onValue = onValue,
-            modifier = Modifier.width(width),
-        )
-    }
-}
 
 /** Shared interactive slider track with drag, tap, hover, focus and keyboard stepping. */
 @Composable
@@ -492,7 +437,11 @@ internal fun SettingsSliderTrack(
     var trackPx by remember { mutableStateOf(1f) }
     var focused by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
     val keyboard = LocalKeyboardFocusVisible.current
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusNavigation(owner, false) } }
     fun pickAt(px: Float) {
         val t = (px / trackPx).coerceIn(0f, 1f)
         val raw = range.start + (range.endInclusive - range.start) * t
@@ -506,11 +455,13 @@ internal fun SettingsSliderTrack(
         modifier
             .height(SettingsMetrics.CONTROL_HEIGHT)
             .onSizeChanged { trackPx = it.width.toFloat().coerceAtLeast(1f) }
-            // **No wash around the track.** The pointer's answer is the knob that follows it; a steel halo
-            // around the whole control read as a white selection band across the slider.
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(value, range) }
             .then(if (enabled) Modifier else Modifier.alpha(0.5f).semantics { disabled() })
-            .focusable(enabled)
-            .onFocusChanged { focused = it.isFocused }
+            .focusable(enabled, interactionSource = interactions)
+            .onFocusChanged {
+                focused = it.isFocused
+                WindowKeys.focusNavigation(owner, enabled && it.isFocused)
+            }
             .onPreviewKeyEvent { event ->
                 if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
@@ -548,7 +499,11 @@ internal fun SettingsSliderTrack(
         val accent = DesktopTheme.accent
         val border = DesktopTheme.border
         val bevel = DesktopTheme.bevelHighlight
-        val thumbFill = if (pressed) DesktopTheme.controlPressed else DesktopTheme.control
+        val thumbFill = when {
+            pressed -> DesktopTheme.controlPressed
+            hovered && enabled -> DesktopTheme.controlHover
+            else -> DesktopTheme.control
+        }
         Canvas(Modifier.fillMaxSize()) {
             drawGtkSlider(
                 fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f),
@@ -588,12 +543,6 @@ internal fun SettingsPill(text: String, selected: Boolean, onPick: () -> Unit) {
     )
 }
 
-/** Desktop square 16 dp checkbox; SettingsRow owns the hit target and checked semantics. */
-@Composable
-internal fun SettingsSwitch(on: Boolean) {
-    PropertyCheckmark(on)
-}
-
 /** A textual command uses ink and a narrow underline rather than a filled state layer. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -604,84 +553,6 @@ internal fun SettingsTextAction(
     onClick: () -> Unit,
 ) {
     DesktopTextAction(text, onClick, enabled = enabled, tone = tone)
-
-}
-
-/** Two chevron buttons that move a row up or down by one slot. */
-@Composable
-internal fun SettingsStepButtons(
-    upEnabled: Boolean,
-    downEnabled: Boolean,
-    onUp: () -> Unit,
-    onDown: () -> Unit,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StepButton(DesktopChromeGlyph.CHEVRON_UP, "Move up", upEnabled, onUp)
-        StepButton(DesktopChromeGlyph.CHEVRON_DOWN, "Move down", downEnabled, onDown)
-    }
-}
-
-/** One chevron of [SettingsStepButtons]: Classic GTK3 bevel button with clean disabled state. */
-@Composable
-private fun StepButton(
-    glyph: DesktopChromeGlyph,
-    label: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val click = rememberUpdatedState(onClick)
-    var focused by remember { mutableStateOf(false) }
-    val keyboard = LocalKeyboardFocusVisible.current
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val pressed by interactions.collectIsPressedAsState()
-    val owner = remember { Any() }
-    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
-    val fill = when {
-        !enabled -> DesktopTheme.control.copy(alpha = 0.45f)
-        pressed -> DesktopTheme.controlPressed
-        hovered -> DesktopTheme.controlHover
-        else -> DesktopTheme.control
-    }
-    Box(
-        Modifier
-            .size(SettingsMetrics.CONTROL_HEIGHT)
-            .clip(PropertyControlShape)
-            .background(fill, PropertyControlShape)
-            .border(
-                width = 1.dp,
-                color = if (focused && keyboard && enabled) DesktopTheme.accent else DesktopTheme.border,
-                shape = PropertyControlShape,
-            )
-            .onFocusChanged {
-                focused = it.isFocused
-                WindowKeys.focusControl(owner, it.isFocused)
-            }
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown || !enabled) return@onPreviewKeyEvent false
-                if (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) {
-                    click.value()
-                    true
-                } else {
-                    false
-                }
-            }
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = { click.value() },
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(12.dp)) {
-            drawDesktopChromeGlyph(glyph, if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted)
-        }
-    }
 }
 
 

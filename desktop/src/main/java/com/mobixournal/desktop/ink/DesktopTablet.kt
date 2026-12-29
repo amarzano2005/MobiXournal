@@ -143,11 +143,14 @@ internal class DesktopTablet {
         return stamp
     }
 
+    /** True when a hardware dial or raw input wheel channel has been observed or is ready. */
+    val isDialConnected: Boolean get() = dialHardwareSeen && dialChannel != null
+
     /** Honest status string for `Settings → Input → Wheel & Dial → Dial status`. */
     fun dialStatusSummary(): String = when {
-        dialHardwareSeen && dialChannel != null -> "$dialChannel \u00B7 ${dialActiveMode.label}"
-        dial -> "Windows Wheel ready \u2014 turn dial to detect"
-        wheel != null -> "Raw Input ready \u2014 turn dial to detect"
+        isDialConnected -> "$dialChannel \u00B7 ${dialActiveMode.label}"
+        dial -> "Windows Wheel ready. Turn dial to detect."
+        wheel != null -> "Raw Input ready. Turn dial to detect."
         else -> "Not detected"
     }
 

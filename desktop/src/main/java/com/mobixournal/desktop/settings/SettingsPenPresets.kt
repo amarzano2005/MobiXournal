@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.settings
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.ink.DesktopPenPreset
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
@@ -28,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.ChromeGlyph
 
 /**
  * **Stylus → Pressure: the preset carousel** — the named pairs of the pen's two numbers, as one strip of
@@ -188,8 +188,8 @@ private fun PresetRenameMark(name: String, enabled: Boolean, onRename: () -> Uni
         tooltip = "Rename $name",
     ) {
         Canvas(Modifier.size(12.dp)) {
-            drawChromeGlyph(
-                ChromeGlyph.EDIT,
+            drawDesktopChromeGlyph(
+                DesktopChromeGlyph.EDIT,
                 if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkSecondary.copy(alpha = 0.5f),
             )
         }
@@ -207,6 +207,6 @@ private fun PresetDeleteMark(name: String, onDelete: () -> Unit) {
         size = PRESET_MARK_SIZE,
         tooltip = "Delete $name",
     ) {
-        Canvas(Modifier.size(11.dp)) { drawChromeGlyph(ChromeGlyph.CLOSE, DesktopTheme.danger) }
+        Canvas(Modifier.size(11.dp)) { drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.danger) }
     }
 }

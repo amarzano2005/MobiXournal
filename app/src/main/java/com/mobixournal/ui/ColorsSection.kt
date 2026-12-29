@@ -64,14 +64,19 @@ fun ColorsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     var editing by remember { mutableStateOf<Pair<PaletteTarget, Int>?>(null) }
     var favoriteEditing by remember { mutableStateOf<Pair<EditorTool, Int>?>(null) }
 
-    SettingsGroup("Favourite colours") {
-        SettingsNote("Quick-pick colors displayed in the toolbar color capsule. Tap any swatch to customize.")
+    SettingsGroup("Favorite colors") {
+        SettingsNote("Quick-pick colors shown in the toolbar color capsule. Tap any swatch to customize.")
         FavoritesEditor(settings, onEdit = { tool, index -> favoriteEditing = tool to index })
+        val favDefaults = settings.copy(
+            penFavorites = AppSettings().penFavorites,
+            highlighterFavorites = AppSettings().highlighterFavorites,
+        )
+        SettingsResetFooter(enabled = favDefaults != settings, onReset = { onChange(favDefaults) })
     }
 
     PaletteSectionGroup(
         title = "Pen palette",
-        note = "Color swatches for pen, text, shapes and shortcuts. Drag the handle to reorder; tap to edit or delete.",
+        note = "Color swatches for pen, text, shapes and shortcuts. Drag the handle to reorder, or use the edit and delete buttons.",
         colors = settings.penColors,
         factoryDefault = PEN_COLORS,
         onUpdate = { updated -> onChange(settings.copy(penColors = updated)) },
@@ -85,7 +90,7 @@ fun ColorsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 
     PaletteSectionGroup(
         title = "Highlighter palette",
-        note = "Color swatches for the highlighter tool. Drag the handle to reorder; tap to edit or delete.",
+        note = "Color swatches for the highlighter tool. Drag the handle to reorder, or use the edit and delete buttons.",
         colors = settings.highlighterColors,
         factoryDefault = AppSettings.HIGHLIGHTER_COLORS,
         onUpdate = { updated -> onChange(settings.copy(highlighterColors = updated)) },
@@ -152,7 +157,7 @@ private fun PaletteSectionGroup(
                 shape = SettingsActionShape,
                 contentPadding = SettingsCommandPadding,
             ) {
-                Text("Add colour")
+                Text("Add color")
             }
         }
         SettingsResetFooter(enabled = colors != factoryDefault, onReset = onReset)

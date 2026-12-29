@@ -100,12 +100,14 @@ fun PenPresetsRow(
 
     DialogPresence(showAddDialog) {
         NewPenPresetDialog(
+            initialMinPressure = currentMinPressure,
+            initialMultiplier = currentMultiplier,
             onConfirm = { name ->
                 val newPreset = PenPreset(
                     id = PenPreset.slugId(name) + "-" + System.currentTimeMillis().toString().takeLast(4),
                     name = name,
-                    minimumPressure = PenPreset.FACTORY_DEFAULT_MIN_PRESSURE,
-                    pressureMultiplier = PenPreset.FACTORY_DEFAULT_MULTIPLIER,
+                    minimumPressure = currentMinPressure,
+                    pressureMultiplier = currentMultiplier,
                 )
                 onUpdatePresets(addOrUpdatePenPreset(presets, newPreset), newPreset.id)
                 showAddDialog = false
@@ -244,9 +246,9 @@ private fun PenPresetChip(
             },
     ) {
         Row(
-            modifier = Modifier.padding(start = 10.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
+            modifier = Modifier.padding(start = 12.dp, top = 2.dp, end = 4.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 preset.name,
@@ -254,26 +256,26 @@ private fun PenPresetChip(
                 color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Box(
-                modifier = Modifier.size(22.dp).clip(CircleShape).clickable(onClick = onEdit),
+                modifier = Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onEdit),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Filled.Edit,
                     contentDescription = "Edit ${preset.name}",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(13.dp),
+                    modifier = Modifier.size(14.dp),
                 )
             }
             if (canDelete) {
                 Box(
-                    modifier = Modifier.size(22.dp).clip(CircleShape).clickable(onClick = onDelete),
+                    modifier = Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onDelete),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Outlined.Close,
                         contentDescription = "Delete ${preset.name}",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(13.dp),
+                        modifier = Modifier.size(14.dp),
                     )
                 }
             }
@@ -328,20 +330,24 @@ fun RenamePenPresetDialog(
     )
 }
 
-/** Dialog to name a new preset initialized with default parameters (0.05× / 1.00×). */
+/** Dialog to save a new preset from the current pressure parameters. */
 @Composable
 fun NewPenPresetDialog(
+    initialMinPressure: Float = PenPreset.FACTORY_DEFAULT_MIN_PRESSURE,
+    initialMultiplier: Float = PenPreset.FACTORY_DEFAULT_MULTIPLIER,
     onConfirm: (name: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
+    val minLabel = String.format(java.util.Locale.ROOT, "%.2f×", initialMinPressure)
+    val multLabel = String.format(java.util.Locale.ROOT, "%.2f×", initialMultiplier)
     FloatingDialog(
         onDismissRequest = onDismiss,
         title = { Text("New pen preset", style = MaterialTheme.typography.titleMedium) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Creates a preset with default parameters (0.05× / 1.00×). You can adjust them at any time.",
+                    "Saves the current pressure settings ($minLabel / $multLabel) as a reusable preset.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedTextField(

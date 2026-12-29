@@ -7,24 +7,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,9 +35,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
@@ -68,7 +58,13 @@ internal fun FigureProportionLockControl(
             subtitle = "Initial lock state for newly inserted figures.",
             modifier = Modifier.settingsBlockInset(),
         )
-        LockTabsRow(locked = locked, hairline = hairline, onSelect = onSelect)
+        SettingsSegmentedControl(
+            options = listOf(true, false),
+            selected = locked,
+            label = { if (it) "Locked" else "Unlocked" },
+            onSelect = onSelect,
+            modifier = Modifier.padding(top = 6.dp),
+        )
         Spacer(Modifier.height(12.dp))
         BoxWithConstraints(
             modifier = Modifier
@@ -98,65 +94,6 @@ internal fun FigureProportionLockControl(
 }
 
 @Composable
-private fun LockTabsRow(
-    locked: Boolean,
-    hairline: Color,
-    onSelect: (Boolean) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val tabShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            listOf(true, false).forEach { option ->
-                val active = option == locked
-                val ink = if (active) colors.primary else colors.onSurfaceVariant
-                Column(
-                    modifier = Modifier
-                        .widthIn(min = 48.dp)
-                        .width(IntrinsicSize.Max)
-                        .heightIn(min = 48.dp)
-                        .clip(tabShape)
-                        .selectable(selected = active, role = Role.Tab) { onSelect(option) },
-                    verticalArrangement = Arrangement.Bottom,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (option) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = ink,
-                        )
-                        Text(
-                            text = if (option) "Locked" else "Unlocked",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .height(2.dp)
-                            .fillMaxWidth()
-                            .background(if (active) colors.primary else Color.Transparent),
-                    )
-                }
-            }
-        }
-        HorizontalDivider(color = hairline)
-    }
-}
-
-@Composable
 private fun FigureLockExplanation(locked: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -180,15 +117,13 @@ private fun FigureLockExplanation(locked: Boolean, modifier: Modifier = Modifier
 @Composable
 private fun FigureLockSchematic(locked: Boolean) {
     val colors = MaterialTheme.colorScheme
-    val hairline = ModernTheme.hairlineBorder(chromeIsDark())
     val frameShape = RoundedCornerShape(8.dp)
 
     Box(
         modifier = Modifier
             .size(width = 180.dp, height = 108.dp)
             .clip(frameShape)
-            .background(colors.surface)
-            .border(1.dp, hairline, frameShape),
+            .background(colors.surface),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -204,8 +139,7 @@ private fun FigureLockSchematic(locked: Boolean) {
             modifier = Modifier
                 .size(26.dp)
                 .clip(badgeShape)
-                .background(colors.surfaceContainerLow)
-                .border(1.dp, colors.primary.copy(alpha = 0.45f), badgeShape),
+                .background(colors.surfaceContainerLow),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

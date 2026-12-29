@@ -10,10 +10,10 @@ This page is true for Android **2.7.3** and desktop **1.7.2**.
 
 Open **Settings** (`Ctrl+,` on Windows) and use the search bar at the top to filter by keyword.
 
-- Windows groups settings into **Input**, **Canvas**, **Palette & Ring**, **Appearance & Toolbars**, **Shortcuts**, **Files**, and **About** (press `Ctrl+,` or `F12`).
-- On Android, open **Input** for pressure and gestures and **Appearance & Toolbars** for the theme and toolbars. **Files** contains file defaults, storage, backup, and reset.
+- Windows groups **ten sections** into **Input** (*Stylus & Tablet*, *Wheel & Dial*, *Palette & Ring*), **Workspace** (*Page & Paper*, *Shapes & Navigation*, *Appearance & Layout*, *Shortcuts*), and **System** (*Files & Backup*, *Audio*, *About*). Open it with `Ctrl+,` or `File ▸ Settings`.
+- On Android, open **Input** for pressure and gestures and **Appearance & Toolbars** for the theme, display options, and toolbars. **Files** contains file defaults, storage limits, audio export, backup, and reset.
 - To reorder on Android, drag the handles under **Appearance & Toolbars** or drag color swatches in **Palette & Ring**.
-- **About & bug reports:** use *Check for updates* or *Copy app details* (version, OS, device) before opening a GitHub issue.
+- **About & bug reports:** use *Check for updates* or *Copy diagnostics* (Windows) / *Copy app details* (Android) before opening a GitHub issue.
 
 ## Windows keyboard shortcuts
 
@@ -22,8 +22,8 @@ Open **Settings** (`Ctrl+,` on Windows) and use the search bar at the top to fil
 | Eraser / last tool | `Alt+E` | | Undo / Redo | `Ctrl+Z` / `Ctrl+Shift+Z` |
 | Hand / last tool | `Alt+H` | | Cut / Copy / Paste | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` |
 | Selection / last tool | `Alt+S` | | Duplicate / Delete | `Ctrl+D` / `Delete` |
-| New / Open | `Ctrl+N` / `Ctrl+O` | | Show pages | `Ctrl+B` |
-| Search | `Ctrl+F` | | Settings / Full screen | `Ctrl+,`, `F12` / `F11` |
+| New / Open | `Ctrl+N` / `Ctrl+O` | | Show pages | `F12` |
+| Search | `Ctrl+F` | | Settings / Full screen | `Ctrl+,` / `F11` |
 | Save / Save As | `Ctrl+S` / `Ctrl+Shift+S` | | Pan with pointer | `Space` |
 | Export PDF / Close tab | `Ctrl+E` / `Ctrl+W` | | Next / Prev page | `PageDown`/`Right` / `PageUp`/`Left` |
 | Next / Prev tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` | | Fit page / Fit width | `Ctrl+0` / `Ctrl+1` |
@@ -33,14 +33,14 @@ Open **Settings** (`Ctrl+,` on Windows) and use the search bar at the top to fil
 ## Pen and touch on Android
 
 Under **Input**, the **Pen side button** drawing points to the button used by **While held**
-and **Double-click**. In **Touch & gestures**, the illustrated tiles show how to make each tap.
-The **Double-tap** tile also shows where to tap for page navigation or Focus mode.
+and **Double-click**. In **Touch & gestures**, use the **Canvas double-tap** switch to turn
+edge page-turning and Focus mode double-taps on or off. The illustrated tiles show each gesture.
 
 ## Pen pressure and backups
 
-- **Reset pressure:** choose **Restore to defaults** at the bottom of the pressure controls to restore the minimum pressure and multiplier for the active preset. [How the pen behaves](guide-inking-and-gestures.md)
-- **Restore a subsection:** **Restore to defaults** applies immediately to the controls in its block. A disabled button means those settings are already at their defaults.
-- Use **Backup** on Windows or **Backup & reset** inside **Files** on Android to export or import settings. **Reset all settings…** opens a confirmation dialog and restores app settings on this device when confirmed. Your notebooks stay intact.
+- **Reset pressure:** choose **Restore to defaults** (Android) or **Reset** beside the **Pressure** heading (Windows) to restore the minimum pressure and multiplier. [How the pen behaves](guide-inking-and-gestures.md)
+- **Restore a group:** **Restore to defaults** (Android) and **Reset** (Windows) apply immediately to the controls in that group.
+- Use **Files & Backup** on Windows or **Backup & reset** inside **Files** on Android to export or import settings. **Reset all settings…** opens a confirmation dialog and restores app settings on this device when confirmed. Your notebooks stay intact.
 
 ## How it works
 

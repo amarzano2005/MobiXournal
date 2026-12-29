@@ -1,25 +1,50 @@
 package com.mobixournal.ui
 
 import com.mobixournal.ui.theme.PanelEdgeAir
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
 import java.util.Locale
+
+/** Optional group title requested by Settings search so the page scrolls directly to it. */
+internal val LocalSettingsScrollTarget = compositionLocalOf<String?> { null }
 
 /**
  * The building blocks every settings page is laid out with, so the pages share one look:
@@ -32,31 +57,21 @@ import java.util.Locale
  * Grouping is the page's *order*: related controls sit in one card, and a reader can scan the
  * headers to find the one they want instead of reading every subtitle top to bottom.
  */
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import com.mobixournal.ui.theme.chromeIsDark
-import com.mobixournal.ui.theme.ModernTheme
-
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SettingsGroup(
     title: String,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().padding(bottom = SettingsGroupGap)) {
+    val target = LocalSettingsScrollTarget.current
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(target, title) {
+        if (target != null && target.equals(title, ignoreCase = true)) {
+            requester.bringIntoView()
+        }
+    }
+    Column(modifier.fillMaxWidth().bringIntoViewRequester(requester).padding(bottom = SettingsGroupGap)) {
         SettingsGroupTitle(title)
         SettingsCard(content = content)
     }
@@ -256,8 +271,7 @@ internal fun Modifier.settingsBlockInset(): Modifier {
 @Composable
 fun SettingsDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(vertical = 4.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        color = ModernTheme.hairlineBorder(chromeIsDark()),
     )
 }
 

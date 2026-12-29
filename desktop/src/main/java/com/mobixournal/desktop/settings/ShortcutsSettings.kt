@@ -19,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.shell.ShellCommand
 import com.mobixournal.desktop.tools.DesktopButton
@@ -48,14 +50,16 @@ internal fun ShortcutsSettings(policy: DesktopSettingsState) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SettingsSegmentedControl(
-                options = ShortcutFilterTab.entries,
-                selected = filter,
-                optionLabel = { it.label },
-                onSelect = { filter = it },
-            )
+            Box(Modifier.weight(1f)) {
+                SettingsSegmentedControl(
+                    options = ShortcutFilterTab.entries,
+                    selected = filter,
+                    optionLabel = { it.label },
+                    onSelect = { filter = it },
+                )
+            }
             DesktopButton(
                 label = "Reset all keys",
                 variant = DesktopButtonVariant.DestructiveOutline,
@@ -71,22 +75,33 @@ internal fun ShortcutsSettings(policy: DesktopSettingsState) {
 
         policy.shortcutConflict?.let { lost ->
             val reason = policy.shortcutConflictReason ?: "${lost.label} lost its key."
-            SettingsStudioWell(Modifier.padding(bottom = 12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(reason, color = DesktopTheme.danger, style = DesktopTheme.label, modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(8.dp))
-                    DesktopButton(
-                        label = "Dismiss",
-                        variant = DesktopButtonVariant.Ghost,
-                        minHeight = 24.dp,
-                        style = DesktopTheme.label,
-                        onClick = policy::clearShortcutConflict,
-                    )
-                }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+                    .background(DesktopTheme.groupSurface, DesktopTheme.controlShape)
+                    .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.controlShape)
+                    .drawBehind {
+                        drawLine(
+                            color = DesktopTheme.danger,
+                            start = Offset(1.dp.toPx(), 4.dp.toPx()),
+                            end = Offset(1.dp.toPx(), size.height - 4.dp.toPx()),
+                            strokeWidth = 3.dp.toPx(),
+                        )
+                    }
+                    .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(reason, color = DesktopTheme.danger, style = DesktopTheme.label, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                DesktopButton(
+                    label = "Dismiss",
+                    variant = DesktopButtonVariant.Ghost,
+                    minHeight = 24.dp,
+                    style = DesktopTheme.label,
+                    onClick = policy::clearShortcutConflict,
+                )
             }
         }
 

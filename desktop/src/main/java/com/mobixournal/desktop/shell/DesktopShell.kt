@@ -540,7 +540,8 @@ class DesktopShellState(
             return true
         }
         if (textBox.box != null) return false
-        if (prefs.open) return prefs.onKey(event)
+        if (event.key == Key.Escape && prefs.figures.editingFigure != null) return WindowEscape.keys(this)
+        if (prefs.open) return if (com.mobixournal.desktop.settings.DesktopUpdates.dialog) false else prefs.onKey(event)
         if (event.key == Key.Escape && WindowEscape.keys(this)) return true
         if (com.mobixournal.desktop.settings.DesktopModalGuard.isActive) return false
         if (toolPickerKey(event.key, alt = event.isAltPressed)) {

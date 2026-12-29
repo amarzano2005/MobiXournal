@@ -264,6 +264,10 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         lastActionNotice = message
     }
 
+    fun clearNotice() {
+        lastActionNotice = null
+    }
+
     /** Open the surface, clearing any previous search and resetting drag offset. */
     fun openAt(section: DesktopSettingSection = this.section) {
         this.section = section
@@ -308,13 +312,12 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     /** Show [section] — a row of the index. */
     fun show(section: DesktopSettingSection) {
         this.section = section
+        lastActionNotice = null
     }
 
-    /** Take the search field's text — the field's own answer while it holds the keyboard. */
+    /** Take the search field's text — preserves [section] so clearing search returns where the user started. */
     fun search(text: String) {
         query = text
-        // A section the filter hides cannot stay the answer: the page follows the list.
-        shownSection?.let { section = it }
     }
 
     /** Maps a key press while Preferences is open (`Esc` precedence: reset → preset → search → close). */

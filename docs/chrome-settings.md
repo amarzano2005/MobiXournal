@@ -8,40 +8,35 @@ objects the sections read and write. What the window's own Settings surface look
 [desktop-settings.md](desktop-settings.md)'s, and the chrome the screen is reached from is
 [chrome.md](chrome.md)'s.
 
-## Settings: two shapes, seven dynamic destinations
+## Settings: two shapes, eight dynamic destinations
 
 Choosing Settings from the ☰ menu swaps in `SettingsScreen`, which consolidates the 14 `SettingsSection`
-search topics into **seven dynamic `SettingsDestination`s** (`SettingsDestinations.kt`) grouped under
+search topics into **eight dynamic `SettingsDestination`s** (`SettingsDestinations.kt`) grouped under
 three `SettingsGroupCategory` headings (**Drafting** includes *Input*, *Canvas*, and
 *Palette & Ring*. **Interface** includes *Appearance & Toolbars*, *Focus mode*, and *Shortcuts*. **System** includes *Files* and *About*). `SettingsChrome` paints
 the screen container with `MaterialTheme.colorScheme.surface` (`#161618` slate charcoal in dark mode, `White`
 in light mode — always theme tokens, never `DeskDark` OLED black or absolute literals). Open `SettingsGroup` lists sit
 directly on the backdrop with full-width rows, uppercase muted headers, and inset hairlines (no floating
 card boxes or capsule pills), while tappable door cards and rich visual studios (`SettingsAccentBlock` for
-the live pressure curve + tapered stroke preview, `RailSideDiagram`, and `.mobix` / `.xopp` format cards)
+the live pressure curve + tapered stroke preview, and `.mobix` / `.xopp` format cards)
 use a subtle `12.dp` tonal `MaterialTheme.colorScheme.surfaceContainerLow` panel with a `1.dp` hairline border.
 Binary and ternary selectors (`SettingsSegmentedControl`) use underline tabs. Each tab's underline
 spans its own touch feedback (clipped to an `8.dp` rounded top above the indicator), including when
 a long label makes the tab wider. Action buttons use `SettingsActionShape` (`8.dp`).
 
 Each destination adapts its controls to the active subsection: `PenInputSection` orders its groups as
-**Pressure** (collapsible live `PressureCurvePreview` + sliders when `pressureEnabled` is active),
-**Ink** (4-column/2-column schematic `Stroke precision` tiles with curve sampling previews and animated inline detail/size bars on the selected tile for `Economy`,
+**Pressure** (live `PressureCurvePreview` + presets seeded from current sliders when `pressureEnabled` is active),
+**Ink** (4-column/2-column schematic `Stroke precision` tiles with plain detail/size labels for `Economy`,
 `Balanced`, `High`, and `Maximum`), **Hover** (stylus hover preview), **Pen side button** (2-column held and double-click tiles with
 an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and **Touch & gestures**
-(segmented `Pan only` / `Draw` control and 3-column finger-count tiles), and **Diagnostics** (the **Pen diagnostics** switch that floats the raw stylus log over the canvas); `CanvasToolsSection` groups
-settings into **Page** (`PaperSection` with `A4`, `A5`, `Letter`, `Legal`, and `Custom` tabs — locking standard
-dimension fields while `Custom` unlocks editing — plus compact `Width`, `Height`, and `Step (mm)` inputs),
-**Snapping & recognition** (`Snap to grid` / `Snap rotation`, plus an inline row pairing `Snap when` underline tabs with the `Recognition sensitivity` slider), **Figures** (a `Default proportion lock` underline-tab selector with a live `Locked` / `Unlocked` vertex-editing schematic plus side-by-side
-compact `Triangle` and `Trapezoid` variant rows. A scalene
-figure reads its angles as one chip per angle — `A 40°`, `Left 24°` — beside a compact `Customize` action,
-never as a wrapped sentence), **Table**
-(live `TablePreviewDiagram`, compact `Rows`/`Cols` steppers, and `Header row` toggle), and **Navigation &
+(segmented `Pan only` / `Draw` control, `Canvas double-tap` switch, and 3-column finger-count tiles), and **Diagnostics** (the **Pen diagnostics** switch that floats the raw stylus log over the canvas); `CanvasToolsSection` groups
+settings into **Page** (`PageSheetStudio` with `A4`, `A5`, `Letter`, `Legal`, and `Custom` tabs plus compact `Width`, `Height`, `Step`, and `Default tool`),
+**Snapping & recognition** (`Snap to grid` / `Snap rotation`, plus `Snap when` underline tabs and `Recognition sensitivity`), **Figures** (`Default proportion lock` schematic, `Default figure stroke`, and side-by-side `Triangle` / `Trapezoid` variant rows), **Table**
+(live `TablePreviewDiagram`, compact `Rows`/`Columns` steppers, and `Header row` toggle), and **Navigation &
 momentum** (`Panning sensitivity`, `Momentum`, and 4 visual deceleration curves);
 `PaletteRingSection` combines the interactive **Ring** wheel (`RingSection.kt`) with palette swatches;
-`WorkspaceSection` renders a 3-card visual theme picker, segmented rail-side toggle, and collapsible
-toolbar-button accordion; `FilesDataSection` places icon-prefixed **Audio** and **New documents** switches
-beneath visual .mobix / .xopp cards and finishes with **Backup & reset**. **Export**, **Import** and
+`WorkspaceSection` renders a 3-card visual theme picker, **Display** (`Keep screen on`, `Hide system navigation bar`), segmented rail-side toggle, and collapsible
+toolbar-button accordion; `FilesDataSection` places **New documents** (`.mobix` / `.xopp` cards, `Embed PDF backgrounds`, `Save automatically`), **Audio** (`Save standalone audio recordings`), **Storage** (`Background PDF cache`, `Text import limit`), and **Backup & reset**. **Export**, **Import** and
 **Reset all settings…** use equal-sized tiles that stack when the detail pane is narrow.
 
 Android's first launch, **New documents**, and **Save As** use the same format descriptions and marks.
@@ -55,13 +50,14 @@ between the tiles and the sub-option). Save As offers its background option when
 an imported PDF.
 
 On screens at least `SETTINGS_TWO_PANE_MIN_WIDTH` (600dp) wide (`TwoPaneSettings`), `SettingsSidebar`
-(`SettingsSidebar.kt`) stays visible on the left with `SettingsSearchField` and the seven destinations
+(`SettingsSidebar.kt`) stays visible on the left with `SettingsSearchField` and the eight destinations
 without trailing preview clutter, while `TwoPaneDetailPane` left-aligns its content within an `840.dp` max
 readable width so cards, schematic grids, and buttons stay anchored to the sidebar without stretching across wide tablet displays. Action
 buttons use `SettingsActionBar` with a common left edge and `SettingsActionShape`.
 Narrower screens (`StackedSettings`) show a flat 1-tap grouped index (`GroupedSettingsIndex`) with live
 trailing state (`destinationLiveValue`) and route `SearchResultRows` hits directly to their hosting
-`SettingsDestination` (`toDestination`). System back mirrors the title-bar arrow (destination → search → exit on phones; clear search → exit on tablets).
+`SettingsDestination` (`toDestination`), auto-scrolling to the matching group via `LocalSettingsScrollTarget`
+while preserving the phone index scroll position. Both layouts apply `imePadding()`. System back mirrors the title-bar arrow (destination → search → exit on phones; clear search → exit on tablets).
 
 ## Schematic blocks on tablet
 
@@ -171,7 +167,7 @@ left off with — `lastColor`/`lastWidth`, re-pushed onto a freshly created surf
 its pref key. The **Select** tool adds a rail entry and a floating action bar; its
 mechanics are in [`selection.md`](selection.md#selecting-objects-render).
 
-**The theme is a select in its own card (`AppearanceSection`).** Opening *Appearance* from the grouped index or tablet sidebar displays its `OptionGroup` inside `SettingsGroup("Theme")` (*System*, *Light*, *Dark*) while binding `SettingsSection.APPEARANCE.title` and `SettingsSection.APPEARANCE.summary` so the two shells stay paired (`SettingsCopyParityTest`).
+**The theme is a 3-card picker inside `WorkspaceSection`.** Opening *Appearance & Toolbars* displays Light, Dark, and System cards backed by `mobix-core`'s shared `ThemeMode` enum (`SettingsCopyParityTest`).
 
 **A change takes effect immediately** without prompting for a restart: picking a mode repaints the live window and updates the app's `-night` qualifier (`MobiXournalApp.applyNightMode`), using `mobix-core`'s shared `ThemeMode` enum.
 

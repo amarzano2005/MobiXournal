@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,6 +28,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected as selectedSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.PenPalette
@@ -131,7 +134,7 @@ internal fun ringAnswers(settings: AppSettings): List<HudSlot?> {
  */
 internal fun ringAnswerSection(answer: HudSlot?): String? = when (answer) {
     null -> "Leave it out"
-    is HudSlot.Colour -> "Colours"
+    is HudSlot.Colour -> "Colors"
     is HudSlot.ToolFace -> "Tools"
     is HudSlot.Width -> "Widths"
 }
@@ -181,12 +184,17 @@ private fun RingDrawing(faces: List<HudSlot>, picked: Int, onPick: (Int) -> Unit
                 val centreX = board / 2f + RadialHud.RING_RADIUS_DP.dp * ux
                 val centreY = board / 2f + RadialHud.RING_RADIUS_DP.dp * uy
                 val isPicked = picked == index
+                val slotDescription = "Slot ${index + 1}: ${ringAnswerLabel(face)}"
                 Box(
                     Modifier
                         .offset(x = centreX - slot / 2f, y = centreY - slot / 2f)
                         .size(slot)
                         .clip(CircleShape)
-                        .clickable { onPick(index) }
+                        .semantics {
+                            contentDescription = slotDescription
+                            selectedSemantics = isPicked
+                        }
+                        .clickable(role = Role.RadioButton) { onPick(index) }
                         .background(
                             if (isPicked) MaterialTheme.colorScheme.secondaryContainer
                             else Color.Transparent,

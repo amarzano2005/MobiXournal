@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -43,8 +43,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.StrokePrecision
 import com.mobixournal.ui.theme.ModernTheme
@@ -70,7 +70,7 @@ fun PenInputSection(
     SettingsGroup("Hover") {
         SwitchRow(
             title = "Hover preview",
-            subtitle = "Display pointer position preview when stylus hovers above screen.",
+            subtitle = "Show a pointer dot when the stylus hovers above the screen.",
             checked = settings.showHover,
             onCheckedChange = { onChange(settings.copy(showHover = it)) },
         )
@@ -95,7 +95,7 @@ private fun InkPrecisionGroup(
     SettingsGroup("Ink") {
         ControlHeader(
             title = "Stroke precision",
-            subtitle = "How much digitiser detail freehand strokes keep.",
+            subtitle = "How much digitizer detail freehand strokes keep.",
             modifier = Modifier.settingsBlockInset().padding(bottom = 8.dp),
         )
         val precisions = StrokePrecision.values().toList()
@@ -153,10 +153,10 @@ private data class PrecisionMetrics(
 )
 
 private fun metricsFor(precision: StrokePrecision): PrecisionMetrics = when (precision) {
-    StrokePrecision.ECONOMY -> PrecisionMetrics(1, "0.70 px", 1, "~0.5× pts")
-    StrokePrecision.BALANCED -> PrecisionMetrics(2, "0.35 px", 2, "1.0× pts")
-    StrokePrecision.HIGH -> PrecisionMetrics(3, "0.18 px", 3, "~1.7× pts")
-    StrokePrecision.MAXIMUM -> PrecisionMetrics(4, "0.09 px", 4, "~2.5× pts")
+    StrokePrecision.ECONOMY -> PrecisionMetrics(1, "Light", 1, "Smallest file")
+    StrokePrecision.BALANCED -> PrecisionMetrics(2, "Balanced", 2, "Standard")
+    StrokePrecision.HIGH -> PrecisionMetrics(3, "Fine", 3, "Fine detail")
+    StrokePrecision.MAXIMUM -> PrecisionMetrics(4, "Raw", 4, "Raw capture")
 }
 
 @Composable
@@ -168,7 +168,7 @@ private fun StrokePrecisionMetrics(precision: StrokePrecision) {
             .padding(top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        HorizontalDivider(color = ModernTheme.hairlineBorder(chromeIsDark()).copy(alpha = 0.45f))
         MetricBarRow(
             label = "Detail",
             value = metrics.detailLabel,
@@ -191,7 +191,7 @@ private fun MetricBarRow(
     level: Int,
     fillColor: androidx.compose.ui.graphics.Color,
 ) {
-    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+    val trackColor = ModernTheme.hairlineBorder(chromeIsDark()).copy(alpha = 0.35f)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -289,8 +289,15 @@ private fun TouchInputGroup(
             selected = settings.fingerDraws,
             label = { if (it) "Draw" else "Pan only" },
             onSelect = { onChange(settings.copy(fingerDraws = it)) },
-            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
         )
+        SwitchRow(
+            title = "Canvas double-tap",
+            subtitle = "Double-tap page edges to turn pages or the center to toggle Focus mode.",
+            checked = settings.touchDoubleTapEnabled,
+            onCheckedChange = { onChange(settings.copy(touchDoubleTapEnabled = it)) },
+        )
+        Spacer(Modifier.height(8.dp))
         SettingsAdaptiveGrid(
             itemCount = 3,
             tabletColumns = 3,
@@ -298,7 +305,10 @@ private fun TouchInputGroup(
             modifier = Modifier.padding(bottom = 8.dp),
         ) { idx ->
             when (idx) {
-                0 -> SettingsSchematicTile(onClick = onOpenFocusMode) {
+                0 -> SettingsSchematicTile(
+                    modifier = Modifier.alpha(if (settings.touchDoubleTapEnabled) 1f else 0.5f),
+                    onClick = onOpenFocusMode,
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "Double-tap",
@@ -307,7 +317,7 @@ private fun TouchInputGroup(
                             modifier = Modifier.weight(1f),
                         )
                         Icon(
-                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            ChromeGlyph.CHEVRON_RIGHT.imageVector(),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
@@ -316,7 +326,7 @@ private fun TouchInputGroup(
                     GestureTapIllustration(GestureTap.Double)
                     DoubleTapZonesDiagram()
                     Text(
-                        "Tap to configure Focus mode",
+                        "Configure Focus mode",
                         modifier = Modifier.padding(top = 4.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
@@ -354,7 +364,7 @@ private fun DoubleTapZonesDiagram() {
     val shape = SettingsActionShape
     val rim = ModernTheme.hairlineBorder(chromeIsDark())
     val thickness = DesignTokens.RIM_WIDTH_DP.dp
-    val labels = listOf("‹ Prev", "Focus", "Next ›")
+    val labels = listOf("Prev", "Focus", "Next")
     Row(
         Modifier.fillMaxWidth()
             .height(IntrinsicSize.Min)
@@ -365,15 +375,36 @@ private fun DoubleTapZonesDiagram() {
     ) {
         labels.forEachIndexed { index, label ->
             if (index > 0) VerticalDivider(thickness = thickness, color = rim)
-            Text(
-                text = label,
+            Row(
                 modifier = Modifier.weight(1f).padding(vertical = 4.dp),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                if (index == 0) {
+                    Icon(
+                        ChromeGlyph.CHEVRON_RIGHT.imageVector(),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(12.dp).rotate(180f),
+                    )
+                }
+                Text(
+                    text = label,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                if (index == 2) {
+                    Icon(
+                        ChromeGlyph.CHEVRON_RIGHT.imageVector(),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -420,7 +451,7 @@ private fun PressureGroup(settings: AppSettings, onChange: (AppSettings) -> Unit
                 label = "PressureControls",
             ) { enabled ->
                 if (!enabled) {
-                    SettingsNote("Fixed stroke width is active. Pressure curve controls are hidden.")
+                    Spacer(Modifier.height(0.dp))
                 } else {
                     SettingsAccentBlock {
                     PressureCurvePreview(

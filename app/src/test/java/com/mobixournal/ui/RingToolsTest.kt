@@ -89,7 +89,7 @@ class RingToolsTest {
         val answers = ringAnswers(AppSettings())
         assertEquals(
             "the heads are the ring's three families, then the way off the ring",
-            listOf("Colours", "Tools", "Widths", "Leave it out"),
+            listOf("Colors", "Tools", "Widths", "Leave it out"),
             answers.map { ringAnswerSection(it) }.distinct(),
         )
         assertTrue("the palette opens the list", answers.first() is HudSlot.Colour)

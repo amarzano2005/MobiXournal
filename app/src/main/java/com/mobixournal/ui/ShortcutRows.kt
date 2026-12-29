@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +57,7 @@ internal fun ShortcutFilterBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .selectableGroup()
             .horizontalScroll(rememberScrollState())
             .padding(start = SettingsRowInset, end = SettingsRowInset, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -64,15 +70,17 @@ internal fun ShortcutFilterBar(
             val ink = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             Box(
                 modifier = Modifier
+                    .heightIn(min = 40.dp)
                     .clip(shape)
                     .background(fill)
                     .border(1.dp, border, shape)
-                    .clickable { onSelect(tab) }
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     color = ink,
                     maxLines = 1,
@@ -88,6 +96,7 @@ internal fun DuplicateKeyBanner(duplicateKeys: Set<String>) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = SettingsRowInset)
             .padding(bottom = 16.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f))
@@ -175,10 +184,10 @@ internal fun ShortcutKeyRow(
             overflow = TextOverflow.Ellipsis,
         )
         if (value.isNotEmpty()) {
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(4.dp))
             IconButton(
                 onClick = { onValueChange("") },
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Clear,
@@ -234,7 +243,7 @@ private fun ShortcutKeyCap(value: String, conflict: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = value.ifEmpty { "Set" },
+            text = value.ifEmpty { "None" },
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (empty) FontWeight.Normal else FontWeight.Bold,
             color = ink,

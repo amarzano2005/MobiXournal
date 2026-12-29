@@ -5,7 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -26,8 +26,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.mobixournal.MobiXournalApp
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
+import java.io.IOException
 
 /**
  * Backup and restore settings: export current configuration to a JSON file or import
@@ -49,12 +51,14 @@ fun BackupSection(
     ) { uri ->
         if (uri != null) {
             try {
-                context.contentResolver.openOutputStream(uri)?.use { os ->
+                val stream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IOException("Output stream unavailable")
+                stream.use { os ->
                     os.write(AppSettingsBackup.toJson(settings).toByteArray(Charsets.UTF_8))
                 }
-                showToast("Settings exported successfully")
-            } catch (e: Exception) {
-                showToast("Export failed: ${e.localizedMessage ?: "Unable to save backup file"}")
+                showToast("Settings exported.")
+            } catch (_: Exception) {
+                showToast("Could not save the backup file. Check available storage and try again.")
             }
         }
     }
@@ -66,18 +70,22 @@ fun BackupSection(
             try {
                 val json = context.contentResolver.openInputStream(uri)?.use { stream ->
                     stream.bufferedReader(Charsets.UTF_8).readText()
-                } ?: throw IllegalStateException("Could not open file")
+                } ?: throw IOException("Input stream unavailable")
 
                 when (val check = AppSettingsBackup.validate(json)) {
                     is BackupCheck.Ok -> {
-                        onChange(check.settings.copy(hasSeenOnboarding = settings.hasSeenOnboarding || check.settings.hasSeenOnboarding))
-                        showToast("Settings imported successfully")
+                        val updated = check.settings.copy(
+                            hasSeenOnboarding = settings.hasSeenOnboarding || check.settings.hasSeenOnboarding,
+                        )
+                        onChange(updated)
+                        MobiXournalApp.applyNightMode(context, updated.themeMode)
+                        showToast("Settings imported.")
                     }
                     // Anything that isn't a compatible backup is refused outright, with the reason.
                     else -> showToast(check.message)
                 }
-            } catch (e: Exception) {
-                showToast("Import failed: ${e.localizedMessage ?: "Unable to read backup file"}")
+            } catch (_: Exception) {
+                showToast("Could not read the backup file. Choose a valid MobiXournal settings JSON file.")
             }
         }
     }
@@ -94,14 +102,14 @@ fun BackupSection(
                 0 -> BackupActionTile(
                     title = "Export",
                     subtitle = "Save backup file",
-                    icon = Icons.Outlined.FileDownload,
+                    icon = Icons.Outlined.FileUpload,
                     tint = MaterialTheme.colorScheme.primary,
                     onClick = { exportLauncher.launch("mobixournal-settings.json") },
                 )
                 1 -> BackupActionTile(
                     title = "Import",
                     subtitle = "Restore from file",
-                    icon = Icons.Outlined.FileUpload,
+                    icon = Icons.Outlined.FileDownload,
                     tint = MaterialTheme.colorScheme.primary,
                     onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 )
@@ -110,6 +118,7 @@ fun BackupSection(
                     subtitle = "Restore app defaults",
                     icon = Icons.Outlined.RestartAlt,
                     tint = ModernTheme.danger(chromeIsDark()),
+                    dangerBorder = true,
                     onClick = { confirming = true },
                 )
             }
@@ -119,7 +128,9 @@ fun BackupSection(
             onCancel = { confirming = false },
             onReset = {
                 confirming = false
-                onChange(settings.factoryDefaults())
+                val defaults = settings.factoryDefaults()
+                onChange(defaults)
+                MobiXournalApp.applyNightMode(context, defaults.themeMode)
             },
         )
     }
@@ -131,9 +142,14 @@ private fun BackupActionTile(
     subtitle: String,
     icon: ImageVector,
     tint: Color,
+    dangerBorder: Boolean = false,
     onClick: () -> Unit,
 ) {
-    SettingsSchematicTile(modifier = Modifier.height(72.dp), onClick = onClick) {
+    SettingsSchematicTile(
+        modifier = Modifier.heightIn(min = 72.dp),
+        borderOverride = if (dangerBorder) ModernTheme.danger(chromeIsDark()).copy(alpha = 0.45f) else null,
+        onClick = onClick,
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalAlignment = Alignment.CenterVertically,

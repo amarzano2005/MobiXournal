@@ -337,9 +337,36 @@ class DesktopSettingsTest {
     @Test
     fun `the unified search finds shortcut commands and keys`() {
         val policy = DesktopSettingsState(store())
-        policy.openAt()
+        policy.openAt(DesktopSettingSection.APPEARANCE)
         policy.search("fullscreen")
         assertTrue("Shortcuts matches when a command matches", DesktopSettingSection.SHORTCUTS in policy.sections)
+        policy.search("")
+        assertEquals("clearing search keeps the user's original section", DesktopSettingSection.APPEARANCE, policy.section)
+    }
+
+    @Test
+    fun `matchingSections lights up area titles and newly indexed settings`() {
+        val policy = DesktopSettingsState(store())
+        val inputHits = com.mobixournal.desktop.settings.matchingSections(policy, "Input")
+        assertTrue(DesktopSettingSection.STYLUS in inputHits)
+        assertTrue(DesktopSettingSection.DIAL in inputHits)
+        assertTrue(DesktopSettingSection.PALETTE_RING in inputHits)
+        assertTrue(DesktopSettingSection.APPEARANCE in com.mobixournal.desktop.settings.matchingSections(policy, "focus"))
+        assertTrue(DesktopSettingSection.FILES in com.mobixournal.desktop.settings.matchingSections(policy, "embed pdf"))
+        assertTrue(DesktopSettingSection.FILES in com.mobixournal.desktop.settings.matchingSections(policy, "export"))
+    }
+
+    @Test
+    fun `action notice clears on clearNotice and on section switch`() {
+        val policy = DesktopSettingsState(store())
+        policy.openAt(DesktopSettingSection.STYLUS)
+        policy.noteChange("Updated")
+        assertEquals("Updated", policy.lastActionNotice)
+        policy.clearNotice()
+        assertNull(policy.lastActionNotice)
+        policy.noteChange("Again")
+        policy.show(DesktopSettingSection.AUDIO)
+        assertNull(policy.lastActionNotice)
     }
 
     @Test

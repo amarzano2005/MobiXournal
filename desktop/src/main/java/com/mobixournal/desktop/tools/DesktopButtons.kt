@@ -144,6 +144,7 @@ internal fun DesktopCheckboxRow(
     modifier: Modifier = Modifier,
     note: String? = null,
     enabled: Boolean = true,
+    fillWidth: Boolean = true,
 ) {
     DialogOptionRow(
         label = label,
@@ -152,6 +153,7 @@ internal fun DesktopCheckboxRow(
         enabled = enabled,
         modifier = modifier,
         radio = false,
+        fillWidth = fillWidth,
         onAnswer = { onChange(!checked) },
     )
 }
@@ -165,6 +167,7 @@ internal fun DesktopRadioRow(
     modifier: Modifier = Modifier,
     note: String? = null,
     enabled: Boolean = true,
+    fillWidth: Boolean = true,
 ) {
     DialogOptionRow(
         label = label,
@@ -173,6 +176,7 @@ internal fun DesktopRadioRow(
         enabled = enabled,
         modifier = modifier,
         radio = true,
+        fillWidth = fillWidth,
         onAnswer = onPick,
     )
 }
@@ -185,6 +189,7 @@ private fun DialogOptionRow(
     enabled: Boolean,
     modifier: Modifier,
     radio: Boolean,
+    fillWidth: Boolean,
     onAnswer: () -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -194,7 +199,7 @@ private fun DialogOptionRow(
     val keyboard = LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+    Box(if (fillWidth) modifier.fillMaxWidth() else modifier, contentAlignment = Alignment.CenterStart) {
         Row(
             Modifier
                 .heightIn(min = 28.dp)

@@ -32,14 +32,12 @@ class SettingsCopyParityTest {
     }
 
     @Test
-    fun `the appearance row wears its entry's words`() {
-        // The row moved out of its own page and kept a reworded copy of the title and subtitle, which then
-        // drifted from the entry's. It draws the entry's now; this pins that it still does.
-        val row = File(repoRoot(), "app/src/main/java/com/mobixournal/ui/AppearanceSection.kt").readText()
+    fun `the workspace section renders theme from ThemeMode`() {
+        val workspace = File(repoRoot(), "app/src/main/java/com/mobixournal/ui/WorkspaceSection.kt").readText()
         assertTrue(
-            "the Appearance row carries its own title/subtitle again instead of SettingsSection.APPEARANCE's",
-            row.contains("title = SettingsSection.APPEARANCE.title") &&
-                row.contains("subtitle = SettingsSection.APPEARANCE.summary"),
+            "WorkspaceSection must render Theme using shared ThemeMode entries",
+            workspace.contains("SettingsGroup(\"Theme\")") &&
+                workspace.contains("ThemeMode.entries.forEach"),
         )
     }
 

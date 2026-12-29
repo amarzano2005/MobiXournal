@@ -1,6 +1,8 @@
 package com.mobixournal.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,20 +10,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
 
 /**
- * Editor preferences, in the order a user meets them: the open [PageSheetStudio] for default
- * sheet size, paper ruling, spacing, tint, and quick resize step. Drawing aids live under
- * **Snapping & recognition** via [DrawingAidsGrid], and shape recognition lives under **Figures**.
+ * Editor preferences: the open [PageSheetStudio] for default sheet size, paper ruling, spacing,
+ * tint, and quick resize step, plus the default startup tool.
  */
 @Composable
 fun EditorSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
@@ -41,6 +48,15 @@ fun EditorSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             onChange = onChange,
             canReset = reset != settings,
             onReset = { onChange(reset) },
+        )
+        SettingsDivider()
+        OptionGroup(
+            title = "Default tool",
+            subtitle = "Tool selected when opening a notebook.",
+            options = DEFAULT_TOOL_CHOICES,
+            selected = settings.defaultTool.takeIf { it in DEFAULT_TOOL_CHOICES } ?: EditorTool.PEN,
+            label = { it.label },
+            onSelect = { onChange(settings.copy(defaultTool = it)) },
         )
     }
 }
@@ -80,20 +96,28 @@ private fun DrawingAidTile(
     onCheckedChange: (Boolean) -> Unit,
     glyph: @Composable () -> Unit,
 ) {
-    SettingsSchematicTile(
-        selected = checked,
-        onClick = { onCheckedChange(!checked) },
+    val shape = RoundedCornerShape(12.dp)
+    val dark = chromeIsDark()
+    val border = if (checked) MaterialTheme.colorScheme.primary else ModernTheme.hairlineBorder(dark)
+    val borderWidth = if (checked) 1.5.dp else 1.dp
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(borderWidth, border, shape)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            glyph()
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.width(8.dp))
-            AppSwitch(checked = checked, onCheckedChange = null)
+        glyph()
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Spacer(Modifier.width(8.dp))
+        AppSwitch(checked = checked, onCheckedChange = null)
     }
 }
 

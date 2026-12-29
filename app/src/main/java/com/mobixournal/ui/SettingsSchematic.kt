@@ -16,19 +16,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -39,6 +39,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
 
@@ -94,6 +95,7 @@ internal fun SettingsAdaptiveGrid(
 internal fun SettingsSchematicTile(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    borderOverride: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -104,7 +106,7 @@ internal fun SettingsSchematicTile(
     } else {
         MaterialTheme.colorScheme.surfaceContainerLow
     }
-    val border = if (selected) {
+    val border = borderOverride ?: if (selected) {
         MaterialTheme.colorScheme.primary
     } else {
         ModernTheme.hairlineBorder(dark)
@@ -135,6 +137,7 @@ internal fun <T> SettingsCompactSelect(
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
+    var dismissedAtMs by remember { mutableLongStateOf(0L) }
     var rowWidthPx by remember { mutableStateOf(0) }
     val density = LocalDensity.current
     val placement = remember(density) { SettingsSelectPositionProvider(density) }
@@ -165,7 +168,13 @@ internal fun <T> SettingsCompactSelect(
                 .clip(chipShape)
                 .background(MaterialTheme.colorScheme.surface)
                 .border(1.dp, ModernTheme.hairlineBorder(chromeIsDark()), chipShape)
-                .clickable(role = Role.DropdownList) { open = !open }
+                .clickable(role = Role.DropdownList) {
+                    if (!open && android.os.SystemClock.uptimeMillis() - dismissedAtMs >= SELECT_DISMISS_COOLDOWN_MS) {
+                        open = true
+                    } else if (open) {
+                        open = false
+                    }
+                }
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -180,7 +189,7 @@ internal fun <T> SettingsCompactSelect(
             )
             Spacer(Modifier.width(4.dp))
             Icon(
-                Icons.Outlined.KeyboardArrowDown,
+                ChromeGlyph.CHEVRON_DOWN.imageVector(),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -188,7 +197,10 @@ internal fun <T> SettingsCompactSelect(
         }
         ToolbarMenu(
             expanded = open,
-            onDismissRequest = { open = false },
+            onDismissRequest = {
+                open = false
+                dismissedAtMs = android.os.SystemClock.uptimeMillis()
+            },
             modifier = Modifier.heightIn(max = maxMenuHeight),
             positionProvider = placement,
             contentWidthPx = menuWidth?.let { with(density) { it.roundToPx() } },

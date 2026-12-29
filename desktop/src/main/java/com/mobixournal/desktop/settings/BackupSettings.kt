@@ -82,7 +82,7 @@ internal fun GlobalResetConfirmation(show: Boolean, onCancel: () -> Unit, onRese
                     modifier = Modifier.focusRequester(cancel).focusProperties { next = reset; previous = reset },
                 )
                 DesktopButton(
-                    "Reset all settings", variant = DesktopButtonVariant.Destructive, enabled = show, onClick = onReset,
+                    "Reset all settings", variant = DesktopButtonVariant.DestructiveFilled, enabled = show, onClick = onReset,
                     modifier = Modifier.focusRequester(reset).focusProperties { next = cancel; previous = cancel },
                 )
             },

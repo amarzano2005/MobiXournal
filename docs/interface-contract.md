@@ -131,15 +131,17 @@ the strip's pixels, so a readout that stops being drawn fails the build.
 
 ## Settings reset actions
 
-Place **Restore to defaults** at the foot of the block whose values it restores. It takes effect
-immediately and stays visible and disabled at defaults. Use the outlined danger style. Align subsection
-actions vertically at the content start with matching button padding. About keeps its adaptive action rows.
+**Android** places **Restore to defaults** at the foot of the block whose values it restores. It takes
+effect immediately, stays visible and disabled at defaults, and uses the outlined danger style aligned
+at the content start with matching button padding. **Desktop** renders a right-aligned **Reset** link in
+the flat `GroupHeading` header beside any trailing control, shown only when that group is modified.
+About keeps its adaptive action rows.
 
-In **Backup & reset**, give **Export**, **Import** and **Reset all settings…** equal height in a single
-group. Use one row where it fits and stack the actions at smaller widths. Use danger styling for the
+In **Backup & reset**, **Export**, **Import** and **Reset all settings…** share one group (a single row
+where it fits on Android, stacked at narrow widths; aligned rows on Desktop). Use danger styling for the
 reset and confirm it in the shell's centred dialog, using the floating surface and standard dialog
 footer. The prompt names the app settings on the device and says notebook files stay intact. Label the
-actions **Cancel** and **Reset all settings**, with the reset in danger red.
+actions **Cancel** and **Reset all settings**, with the reset in filled danger red (`DestructiveFilled` on Desktop).
 
 ## 7. Motion
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.PenPalette
@@ -53,6 +55,8 @@ internal fun ColorsSettings(
 
     SettingsGroup(
         title = "Color palettes",
+        onReset = { activePalette.restore(); editing = null },
+        resetEnabled = colours != factoryDefault,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsSegmentedControl(
@@ -67,31 +71,22 @@ internal fun ColorsSettings(
             }
         },
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-                .clip(DesktopTheme.controlShape)
-                .background(DesktopTheme.groupSurface, DesktopTheme.controlShape)
-                .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.controlShape),
-        ) {
-            colours.forEachIndexed { index, colour ->
-                ReorderRow(drag, index, colours.size) {
-                    PaletteSwatchRow(
-                        colour = colour,
-                        canDelete = colours.size > 1,
-                        drag = drag,
-                        index = index,
-                        count = colours.size,
-                        onMove = activePalette.move,
-                        onPick = { activePalette.pick(colour) },
-                        onEdit = { editing = if (editing == index) null else index },
-                        onDelete = { activePalette.remove(index); editing = null },
-                    )
-                }
-                if (editing == index) {
-                    InlinePicker(activePalette, colours, index) { editing = null }
-                }
+        colours.forEachIndexed { index, colour ->
+            ReorderRow(drag, index, colours.size) {
+                PaletteSwatchRow(
+                    colour = colour,
+                    canDelete = colours.size > 1,
+                    drag = drag,
+                    index = index,
+                    count = colours.size,
+                    onMove = activePalette.move,
+                    onPick = { activePalette.pick(colour) },
+                    onEdit = { editing = if (editing == index) null else index },
+                    onDelete = { activePalette.remove(index); editing = null },
+                )
+            }
+            if (editing == index) {
+                InlinePicker(activePalette, colours, index) { editing = null }
             }
         }
         val canAdd = colours.size < PenPalette.MAX_COLORS
@@ -108,17 +103,10 @@ internal fun ColorsSettings(
                 style = DesktopTheme.label,
                 onClick = { editing = colours.size },
             )
-            if (colours != factoryDefault) {
-                DesktopButton(
-                    label = "Reset palette",
-                    variant = DesktopButtonVariant.Ghost,
-                    minHeight = SettingsMetrics.CONTROL_HEIGHT,
-                    style = DesktopTheme.label,
-                    onClick = { activePalette.restore(); editing = null },
-                )
-            }
             Spacer(Modifier.weight(1f))
-            Text("First 3 colors map to keys 1–3.", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+            if (tab == PaletteTab.PEN) {
+                Text("First 3 colors map to keys 1–3.", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+            }
         }
         if (editing == colours.size) {
             InlinePicker(activePalette, colours, colours.size) { editing = null }
@@ -158,12 +146,24 @@ private fun PaletteSwatchRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     Row(
         Modifier
             .fillMaxWidth()
             .height(38.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(if (hovered) DesktopTheme.hoverSlot else Color.Transparent, DesktopTheme.controlShape)
+            .border(
+                1.dp,
+                if (focused && keyboard) DesktopTheme.accent else Color.Transparent,
+                DesktopTheme.controlShape,
+            )
+            .onFocusChanged { focused = it.isFocused }
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactions,
                 indication = null,
                 onClick = onPick,
             )

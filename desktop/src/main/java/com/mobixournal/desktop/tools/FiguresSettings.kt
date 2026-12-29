@@ -60,7 +60,7 @@ private fun FigureRecognitionGroup(policy: DesktopSettingsState) {
         if (policy.figures.recognition != ShapeRecognition.OFF) {
             SettingsFullSliderRow(
                 label = "Recognition sensitivity",
-                note = "Lower is stricter against false positives; 1.0× is balanced.",
+                note = "Lower is stricter; 1.0× is balanced.",
                 value = policy.figures.recognitionSensitivity,
                 range = ShapeRecognizer.MIN_SENSITIVITY..ShapeRecognizer.MAX_SENSITIVITY,
                 step = 0.1f,
@@ -71,7 +71,7 @@ private fun FigureRecognitionGroup(policy: DesktopSettingsState) {
         SettingsRow(
             label = "Local calibration",
             note = if (policy.figures.shapeCalibration.isDefault()) {
-                "All shape classes use balanced defaults."
+                "All shapes use balanced defaults."
             } else {
                 "Adapted locally from your kept ink and undo choices."
             },

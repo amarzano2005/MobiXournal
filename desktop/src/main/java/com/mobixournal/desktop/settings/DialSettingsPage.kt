@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +15,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected as selectedSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,8 +45,8 @@ import java.util.Locale
 @Composable
 internal fun WheelDialSettings(policy: DesktopSettingsState, tablet: DesktopTablet? = null) {
     val dial = policy.dial
-    val statusText = tablet?.dialStatusSummary() ?: "Ready — turn dial to detect"
-    val connected = statusText.contains("connected", ignoreCase = true) || statusText.contains("active", ignoreCase = true)
+    val statusText = tablet?.dialStatusSummary() ?: "Ready. Turn the dial to detect."
+    val connected = tablet?.isDialConnected == true
 
     SettingsStudioWell(Modifier.padding(bottom = 14.dp)) {
         Row(
@@ -72,18 +81,38 @@ private fun DialRadialMenuGroup(policy: DesktopSettingsState, dial: DesktopDialS
         resetEnabled = dial.defaultMode != DialMode.ZOOM,
     ) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 for (mode in DialMode.RADIAL_MENU_MODES) {
                     val active = mode == dial.defaultMode
+                    val interactions = remember { MutableInteractionSource() }
+                    val hovered by interactions.collectIsHoveredAsState()
+                    var focused by remember { mutableStateOf(false) }
+                    val keyboard = LocalKeyboardFocusVisible.current
+                    val bg = when {
+                        active -> DesktopTheme.activeSlot
+                        hovered -> DesktopTheme.controlHover
+                        else -> DesktopTheme.groupSurface
+                    }
+                    val borderColor = when {
+                        focused && keyboard -> DesktopTheme.accent
+                        active -> DesktopTheme.accent
+                        else -> DesktopTheme.borderSubtle
+                    }
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .clip(DesktopTheme.controlShape)
-                            .background(if (active) DesktopTheme.activeSlot else DesktopTheme.groupSurface, DesktopTheme.controlShape)
-                            .border(1.dp, if (active) DesktopTheme.accent else DesktopTheme.borderSubtle, DesktopTheme.controlShape)
+                            .background(bg, DesktopTheme.controlShape)
+                            .border(if (focused && keyboard) 2.dp else 1.dp, borderColor, DesktopTheme.controlShape)
+                            .onFocusChanged { focused = it.isFocused }
+                            .semantics { selectedSemantics = active }
                             .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
+                                interactionSource = interactions,
                                 indication = null,
+                                role = Role.RadioButton,
                                 onClick = {
                                     dial.chooseDefaultMode(mode)
                                     policy.noteChange("Launch default set to ${mode.label}")
@@ -118,7 +147,7 @@ private fun DialRadialMenuGroup(policy: DesktopSettingsState, dial: DesktopDialS
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "Click a tile to choose the launch tool. Changing it never overrides the active Windows radial tool mid-session.",
+                "Default tool at launch, and active mode for wheel controllers.",
                 color = DesktopTheme.inkMuted,
                 style = DesktopTheme.label,
             )
@@ -131,22 +160,11 @@ private fun DialBehaviorGroup(policy: DesktopSettingsState, dial: DesktopDialSta
     SettingsGroup(
         title = "Behavior",
         onReset = {
-            dial.resetToDefaults()
-            policy.noteChange("Wheel & Dial restored to defaults")
+            dial.resetBehaviorToDefaults()
+            policy.noteChange("Dial behavior restored to defaults")
         },
-        resetEnabled = !dial.isDefault,
+        resetEnabled = !dial.isBehaviorDefault,
     ) {
-        SettingsChoiceRow(
-            label = "Default mode (on launch)",
-            note = "Applies when launching the app, and live for Raw Input wheels.",
-            options = DialMode.entries,
-            selected = dial.defaultMode,
-            optionLabel = { it.label },
-            onSelect = {
-                dial.chooseDefaultMode(it)
-                policy.noteChange("Default dial mode saved for next launch")
-            },
-        )
         SettingsChoiceRow(
             label = "Button click",
             note = "Action triggered by a short press on the wheel or dial button.",

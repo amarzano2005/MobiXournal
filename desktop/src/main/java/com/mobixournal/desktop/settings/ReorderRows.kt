@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.settings
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,7 +42,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
 import com.mobixournal.desktop.settings.rememberDesktopReorderGlide
@@ -376,7 +376,7 @@ internal fun DragGrip(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(16.dp)) {
-            drawChromeGlyph(ChromeGlyph.DRAG_HANDLE, DesktopTheme.inkSecondary)
+            drawDesktopChromeGlyph(DesktopChromeGlyph.DRAG_HANDLE, DesktopTheme.inkSecondary)
         }
     }
 }

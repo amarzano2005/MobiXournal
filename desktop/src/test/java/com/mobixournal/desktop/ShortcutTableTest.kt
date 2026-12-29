@@ -95,7 +95,10 @@ class ShortcutTableTest {
         assertEquals("PageDown", ShortcutTable.name(Key.PageDown))
         assertEquals("Space", ShortcutTable.name(Key.Spacebar))
         assertEquals("Esc", ShortcutTable.name(Key.Escape))
-        assertNull("a key the table does not name has no row to bind", ShortcutTable.name(Key.F1))
+        assertEquals("F1", ShortcutTable.name(Key.F1))
+        assertEquals("Home", ShortcutTable.name(Key.MoveHome))
+        assertEquals("9", ShortcutTable.name(Key.Nine))
+        assertNull("a key the table does not name has no row to bind", ShortcutTable.name(Key.ScrollLock))
     }
 
     @Test

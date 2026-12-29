@@ -1,5 +1,6 @@
 package com.mobixournal.ui
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -20,13 +21,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Group
@@ -48,11 +49,14 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.mobixournal.BuildConfig
 import com.mobixournal.R
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ProjectLinks
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 import com.mobixournal.update.AppUpdates
 import com.mobixournal.update.UpdatePhase
 import kotlinx.coroutines.delay
@@ -94,7 +98,11 @@ fun AboutSection() {
     val context = LocalContext.current
     val showToast = LocalShowToast.current
     val open: (String) -> Unit = { url ->
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+            showToast("No browser app is available to open this link.")
+        }
     }
 
     // The sentence under the number is the check's state and the button under it is the command: nothing on
@@ -329,7 +337,7 @@ private fun BuildIdentity(
                                 onClick = onCheck,
                                 enabled = !checking,
                                 shape = SettingsActionShape,
-                                modifier = Modifier.weight(1f).height(40.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                             ) {
                                 Text(if (checking) "Checking…" else "Check for updates")
@@ -363,7 +371,7 @@ private fun BuildIdentityActions(
                 onClick = onCheck,
                 enabled = !checking,
                 shape = SettingsActionShape,
-                modifier = Modifier.height(40.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             ) {
                 Text(if (checking) "Checking…" else "Check for updates")
@@ -388,7 +396,7 @@ private fun StarOnGitHubButton(
         Button(
             onClick = onClick,
             shape = SettingsActionShape,
-            modifier = modifier.height(40.dp),
+            modifier = Modifier.heightIn(min = 48.dp),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
         ) {
             Icon(
@@ -502,6 +510,7 @@ private fun DisclosureRow(
             modifier = Modifier
                 .fullBleedRow(reach)
                 .fillMaxWidth()
+                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
                 .clickable { expanded = !expanded }
                 .padding(horizontal = reach, vertical = settingsCellInset(reach)),
             verticalAlignment = Alignment.CenterVertically,
@@ -528,7 +537,7 @@ private fun DisclosureRow(
                 modifier = Modifier.rotate(if (expanded) 90f else 0f),
             )
         }
-        if (expanded) {
+        SmoothExpandVisibility(visible = expanded) {
             Column(Modifier.fillMaxWidth(), content = content)
         }
     }

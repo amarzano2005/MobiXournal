@@ -2,15 +2,13 @@ package com.mobixournal.ui
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Save
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
  * Unified **Files** section (`Documents` + `Storage` + `Backup`) with visual new-document
- * format cards, cache budget indicator, storage limits, and JSON backup/reset actions.
+ * format cards, storage limits, audio export, and JSON backup/reset actions.
  */
 @Composable
 fun FilesDataSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
@@ -32,7 +30,6 @@ fun FilesDataSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             subtitle = "Writes the document a few seconds after you stop writing (only for named files).",
             checked = settings.autoSave,
             onCheckedChange = { onChange(settings.copy(autoSave = it)) },
-            icon = Icons.Outlined.Save,
         )
     }
     StorageSection(settings, onChange)

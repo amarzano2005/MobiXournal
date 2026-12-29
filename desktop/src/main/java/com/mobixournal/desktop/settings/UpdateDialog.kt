@@ -48,7 +48,7 @@ import com.mobixournal.update.updateProgressLine
  * A download is drawn as a **bar and a number**: determinate with the bytes the server declared, sliding
  * without a percentage when it declared no length. It cannot be walked away from: the frame's scrim is the
  * blocker, and the only answer on the card is **Cancel**, which stops the transfer and puts the offer back.
- * A finished download keeps its MSI, so **Install** asks Windows' installer again instead of downloading it
+ * A finished download keeps its setup installer, so **Install** launches it again instead of downloading it
  * twice, and a failure says so and offers **Try again**. **Skip this version** is the one answer that
  * outlives the start: the build goes into `desktop.properties` and the launch check stops raising it.
  *

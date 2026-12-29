@@ -23,8 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.outlined.TableChart
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +52,9 @@ import com.mobixournal.render.ShapeRecognizer
 import com.mobixournal.render.TrapezoidKind
 import com.mobixournal.render.TriangleKind
 import com.mobixournal.ui.theme.DialogPresence
+import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.SmoothExpandVisibility
+import com.mobixournal.ui.theme.chromeIsDark
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -81,6 +81,15 @@ fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             onSelect = { onChange(settings.copy(defaultFigureAspectLock = it)) },
         )
         Spacer(Modifier.height(12.dp))
+        SettingsDivider()
+        OptionGroup(
+            title = "Default figure stroke",
+            subtitle = "Stroke width used for newly placed figures.",
+            options = PEN_WIDTH_LABELS.indices.toList(),
+            selected = settings.defaultShapeSlot.coerceIn(0, PEN_WIDTH_LABELS.lastIndex),
+            label = { PEN_WIDTH_LABELS[it] },
+            onSelect = { onChange(settings.copy(defaultShapeSlot = it)) },
+        )
         SettingsDivider()
         SettingsAdaptiveGrid(
             itemCount = 2,
@@ -125,10 +134,10 @@ internal fun ShapeRecognitionControls(settings: AppSettings, onChange: (AppSetti
             value = settings.shapeRecognitionSensitivity,
             enabled = enabled,
             onChange = { onChange(settings.copy(shapeRecognitionSensitivity = it)) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
         )
         SettingsDivider()
-        ShapeCalibrationRow(settings, onChange)
+        ShapeCalibrationRow(settings)
         val resetTarget = settings.copy(
             recognizeShapes = defaults.recognizeShapes,
             recognizeOnHold = defaults.recognizeOnHold,
@@ -148,12 +157,12 @@ private fun SnapWhenSection(
     onSelect: (ShapeRecognition) -> Unit,
 ) {
     val hint = when (selected) {
-        ShapeRecognition.OFF -> "Recognition disabled. Freehand strokes stay exactly as drawn."
-        ShapeRecognition.ON_HOLD -> "Hold stylus still for ~300 ms to preview and adjust geometry."
-        ShapeRecognition.ON_LIFT -> "Large shapes and lines (\u2265 40 pt) straighten automatically on lift."
+        ShapeRecognition.OFF -> "Recognition disabled. Freehand strokes stay as drawn."
+        ShapeRecognition.ON_HOLD -> "Hold briefly at the end of a stroke to preview and adjust geometry."
+        ShapeRecognition.ON_LIFT -> "Larger shapes and lines straighten automatically on lift."
     }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
@@ -202,7 +211,7 @@ internal fun com.mobixournal.render.DrawingSurfaceView.bindShapeCalibration(
 }
 
 @Composable
-private fun ShapeCalibrationRow(settings: AppSettings, onChange: (AppSettings) -> Unit) {
+private fun ShapeCalibrationRow(settings: AppSettings) {
     val calibration = ShapeCalibration.decode(settings.shapeCalibration)
     val adaptedCount = calibration.adaptedClassCount()
     val isDefault = calibration.isDefault()
@@ -210,7 +219,7 @@ private fun ShapeCalibrationRow(settings: AppSettings, onChange: (AppSettings) -
     val pillInk = if (isDefault) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimaryContainer
     val pillLabel = if (adaptedCount > 0) "$adaptedCount adapted" else "Default"
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -225,11 +234,11 @@ private fun ShapeCalibrationRow(settings: AppSettings, onChange: (AppSettings) -
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Surface(shape = RoundedCornerShape(999.dp), color = pillBg) {
+                Surface(shape = RoundedCornerShape(6.dp), color = pillBg) {
                     Text(
                         text = pillLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = pillInk,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                     )
@@ -237,21 +246,13 @@ private fun ShapeCalibrationRow(settings: AppSettings, onChange: (AppSettings) -
             }
             Text(
                 text = if (isDefault) {
-                    "All shape classes use balanced 1.0\u00D7 defaults."
+                    "Default sensitivity active."
                 } else {
-                    "Adapted on this device from kept ink and immediate undo choices."
+                    "Adapted on this device from kept ink and undo choices."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-        androidx.compose.material3.OutlinedButton(
-            onClick = { onChange(settings.copy(shapeCalibration = "")) },
-            enabled = !isDefault,
-            shape = RoundedCornerShape(9.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-        ) {
-            Text("Reset calibration", style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
 }
@@ -284,7 +285,7 @@ private fun TableDefaults(settings: AppSettings, onChange: (AppSettings) -> Unit
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Stepper("Rows", settings.tableRows, "rows") { onChange(settings.copy(tableRows = it)) }
-                Stepper("Cols", settings.tableCols, "columns") { onChange(settings.copy(tableCols = it)) }
+                Stepper("Columns", settings.tableCols, "columns") { onChange(settings.copy(tableCols = it)) }
             }
         }
     }
@@ -294,13 +295,12 @@ private fun TableDefaults(settings: AppSettings, onChange: (AppSettings) -> Unit
         subtitle = "Adds a bold row above the grid, under a double line.",
         checked = settings.tableHeader,
         onCheckedChange = { onChange(settings.copy(tableHeader = it)) },
-        icon = Icons.Outlined.TableChart,
     )
 }
 
 @Composable
 private fun TablePreviewDiagram(rows: Int, cols: Int, hasHeader: Boolean) {
-    val lineColor = MaterialTheme.colorScheme.outlineVariant
+    val lineColor = ModernTheme.hairlineBorder(chromeIsDark())
     val headerFill = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
     val accentColor = MaterialTheme.colorScheme.primary
     val displayCols = cols.coerceIn(1, 4)
@@ -353,7 +353,7 @@ private fun TablePreviewDiagram(rows: Int, cols: Int, hasHeader: Boolean) {
         ) {
             Text(
                 text = "$rows × $cols",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -385,20 +385,20 @@ private fun Stepper(
         ) {
             Text(
                 text = "$label: $value",
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             IconButton(
                 onClick = { onValue((value - 1).coerceAtLeast(min)) },
                 enabled = value > min,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(Icons.Filled.Remove, contentDescription = "Fewer $noun", modifier = Modifier.size(16.dp))
             }
             IconButton(
                 onClick = { onValue((value + 1).coerceAtMost(max)) },
                 enabled = value < max,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(Icons.Filled.Add, contentDescription = "More $noun", modifier = Modifier.size(16.dp))
             }
@@ -630,8 +630,8 @@ private fun ShapeSensitivitySlider(
             ) {
                 Text(
                     text = String.format(Locale.ROOT, "%.1f\u00D7", clamped),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Medium,
                     color = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                 )

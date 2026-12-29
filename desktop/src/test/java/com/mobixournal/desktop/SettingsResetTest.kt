@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,9 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.BackupActions
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.GlobalResetConfirmation
-import com.mobixournal.desktop.settings.SettingsCommand
 import com.mobixournal.desktop.settings.SettingsGroup
-import com.mobixournal.desktop.settings.SettingsResetFooter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,28 +29,28 @@ class SettingsResetTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun localResetRunsImmediatelyAndStaysVisibleAtDefaults() {
-        val custom = mutableStateOf(true)
+    fun groupHeaderRendersResetBesideTrailingControlWhenDirty() {
+        val dirty = mutableStateOf(true)
         var resets = 0
         compose.setContent {
             DesktopTheme.Apply {
-                Column {
-                    SettingsCommand("Add divider") {}
-                    SettingsResetFooter(enabled = custom.value) {
+                SettingsGroup(
+                    title = "Customize bars",
+                    trailing = { Text("Main toolbar") },
+                    onReset = {
                         resets++
-                        custom.value = false
-                    }
-                }
+                        dirty.value = false
+                    },
+                    resetEnabled = dirty.value,
+                ) {}
             }
         }
-
-        val restore = compose.onNodeWithText("Restore to defaults")
-        val add = compose.onNodeWithText("Add divider")
-        assertEquals(add.fetchSemanticsNode().boundsInRoot.left, restore.fetchSemanticsNode().boundsInRoot.left, 0.5f)
-        assertTrue(add.fetchSemanticsNode().boundsInRoot.bottom <= restore.fetchSemanticsNode().boundsInRoot.top)
-        restore.performClick().assertIsNotEnabled()
-        compose.onNodeWithText("Cancel").assertDoesNotExist()
+        compose.onNodeWithText("Main toolbar").assertExists()
+        val reset = compose.onNodeWithText("Reset")
+        reset.assertExists().performClick()
         compose.runOnIdle { assertEquals(1, resets) }
+        compose.onNodeWithText("Reset").assertDoesNotExist()
+        compose.onNodeWithText("Main toolbar").assertExists()
     }
 
     @Test

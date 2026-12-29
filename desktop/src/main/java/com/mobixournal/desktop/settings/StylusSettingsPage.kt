@@ -113,6 +113,7 @@ private fun StylusPresetRow(policy: DesktopSettingsState) {
                     options = policy.penPresets,
                     picked = active,
                     optionLabel = { it.name },
+                    enabled = policy.pressureEnabled,
                     onPick = { preset ->
                         policy.applyPenPreset(preset.id)
                         policy.noteChange("Loaded preset “${preset.name}”")
@@ -258,7 +259,7 @@ private fun PressureCurveStudio(policy: DesktopSettingsState) {
                     }
                 }
                 Text(
-                    if (enabled) String.format(Locale.ROOT, "Floor %.2f× · Multiplier %.2f×", minP, mult)
+                    if (enabled) String.format(Locale.ROOT, "Minimum %.2f× · Multiplier %.2f×", minP, mult)
                     else "Uniform stroke width (pressure off)",
                     color = DesktopTheme.inkMuted,
                     style = DesktopTheme.label,
@@ -282,13 +283,14 @@ private fun HardwareStreamGroup(policy: DesktopSettingsState, tablet: DesktopTab
     ) {
         SettingsSegmentedRow(
             label = "Pen stream",
-            note = "Wintab reads direct driver packets; Windows Ink uses pointer input.",
+            note = "Wintab reads tablet drivers directly; Windows Ink uses Windows pen input.",
             options = PenStream.entries,
             selected = policy.penStream,
             optionLabel = { if (it == PenStream.AUTOMATIC) "Auto" else it.label },
             onSelect = {
                 policy.choosePenStream(it)
-                policy.noteChange("Pen stream set to ${it.label}")
+                val shown = if (it == PenStream.AUTOMATIC) "Auto" else it.label
+                policy.noteChange("Pen stream set to $shown")
             },
         )
         SettingsChoiceRow(
@@ -324,7 +326,10 @@ private fun HardwareStreamGroup(policy: DesktopSettingsState, tablet: DesktopTab
                     label = "Reconnect",
                     onClick = {
                         tablet?.reconnect()
-                        policy.noteChange("Tablet reconnected")
+                        val connected = tablet != null && tablet.status.source != com.mobixournal.desktop.ink.PenSource.MOUSE
+                        policy.noteChange(
+                            if (connected) "Tablet reconnected" else "No graphics tablet detected",
+                        )
                     },
                     variant = DesktopButtonVariant.Secondary,
                     enabled = tablet != null,

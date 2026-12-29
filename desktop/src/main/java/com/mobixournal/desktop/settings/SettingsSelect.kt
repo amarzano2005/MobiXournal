@@ -41,6 +41,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -83,6 +84,7 @@ internal fun <T> SettingsChoiceChip(
     options: List<T>,
     picked: T,
     optionLabel: (T) -> String,
+    enabled: Boolean = true,
     onPick: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -101,12 +103,13 @@ internal fun <T> SettingsChoiceChip(
     Box {
         SettingsSelectCapsule(
             text = optionLabel(picked),
-            open = open,
-            onToggle = { open = !open && guard.mayOpen(Unit) },
-            onStep = { delta -> pick.value(nextChoice(options, picked, delta)) },
+            open = open && enabled,
+            enabled = enabled,
+            onToggle = { if (enabled) open = !open && guard.mayOpen(Unit) },
+            onStep = { delta -> if (enabled) pick.value(nextChoice(options, picked, delta)) },
             onSize = { anchor = it },
         )
-        if (open) {
+        if (open && enabled) {
             GlassPopup(
                 popupPositionProvider = provider,
                 onDismissRequest = {
@@ -140,6 +143,7 @@ internal fun <T> SettingsChoiceChip(
 private fun SettingsSelectCapsule(
     text: String,
     open: Boolean,
+    enabled: Boolean = true,
     onToggle: () -> Unit,
     onStep: (Int) -> Unit,
     onSize: (IntSize) -> Unit,
@@ -152,15 +156,17 @@ private fun SettingsSelectCapsule(
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusNavigation(owner, false) } }
     val fill = when {
+        !enabled -> DesktopTheme.control.copy(alpha = 0.45f)
         open || pressed -> DesktopTheme.controlPressed
         hovered -> DesktopTheme.controlHover
         else -> DesktopTheme.control
     }
-    val borderColor = if (focused && keyboard) DesktopTheme.accent else DesktopTheme.border
+    val borderColor = if (focused && keyboard && enabled) DesktopTheme.accent else DesktopTheme.border
     Row(
         Modifier
             .height(SettingsMetrics.CONTROL_HEIGHT)
             .onSizeChanged(onSize)
+            .alpha(if (enabled) 1f else 0.6f)
             .clip(DesktopTheme.controlShape)
             .background(fill, DesktopTheme.controlShape)
             .then(
@@ -172,10 +178,10 @@ private fun SettingsSelectCapsule(
             )
             .onFocusChanged {
                 focused = it.isFocused
-                WindowKeys.focusNavigation(owner, it.isFocused)
+                WindowKeys.focusNavigation(owner, enabled && it.isFocused)
             }
             .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
                     Key.Enter, Key.NumPadEnter, Key.Spacebar -> { onToggle(); true }
                     Key.DirectionLeft, Key.DirectionUp -> { onStep(-1); true }
@@ -184,6 +190,7 @@ private fun SettingsSelectCapsule(
                 }
             }
             .clickable(
+                enabled = enabled,
                 interactionSource = interactions,
                 indication = null,
                 role = Role.DropdownList,

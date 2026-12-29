@@ -86,7 +86,7 @@ internal fun destinationLiveValue(destination: SettingsDestination, settings: Ap
 }
 
 /**
- * Flat 1-tap grouped index of the seven dynamic [SettingsDestination]s for narrow screens.
+ * Flat 1-tap grouped index of the eight dynamic [SettingsDestination]s for narrow screens.
  */
 @Composable
 internal fun GroupedSettingsIndex(
@@ -132,7 +132,7 @@ internal fun GroupedSettingsIndex(
 internal fun SearchResultRows(
     query: String,
     results: List<SettingsSection>,
-    onOpen: (SettingsDestination) -> Unit,
+    onOpen: (SettingsDestination, SettingsSection) -> Unit,
 ) {
     if (results.isEmpty()) {
         Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
@@ -152,7 +152,7 @@ internal fun SearchResultRows(
                 title = title,
                 summary = if (dest.title == title) dest.category.title else dest.title,
                 icon = entry.icon,
-            ) { onOpen(dest) }
+            ) { onOpen(dest, entry) }
             if (index < results.size - 1) {
                 SettingsDivider()
             }

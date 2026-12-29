@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -222,7 +224,6 @@ private fun RailItemRow(
         else -> 0f
     }
     val scale = 1f + (ReorderTokens.VERTICAL_LIFT_SCALE - 1f) * lift
-    val elevation = ReorderTokens.LIFT_ELEVATION_DP * lift
     val accent = MaterialTheme.colorScheme.primary
     val highlightShape = RoundedCornerShape(10.dp)
     val outerInset = if (reach > 0.dp) 4.dp else 0.dp
@@ -311,13 +312,17 @@ private fun RailItemContent(
             Spacer(Modifier.width(10.dp))
             Text("Divider", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             if (onDelete != null) {
-                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Outlined.Close, contentDescription = "Remove divider", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
             }
         } else {
             Text(item.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            AppSwitch(checked = shown, onCheckedChange = onShown)
+            AppSwitch(
+                checked = shown,
+                onCheckedChange = onShown,
+                modifier = Modifier.semantics { contentDescription = "Show ${item.label}" },
+            )
         }
     }
 }

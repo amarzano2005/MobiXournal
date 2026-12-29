@@ -44,6 +44,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected as selectedSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import com.mobixournal.design.ReorderMath
@@ -77,8 +82,8 @@ fun FocusModeSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 
     SettingsGroup("Floating bar") {
         SettingsNote(
-            "Floating bar shown during Focus mode. Drag it to the left or right " +
-                "edge to switch between horizontal and vertical.",
+            "Floating bar shown during Focus mode. Double-tap the center of the canvas, press the Focus mode " +
+                "shortcut, or toggle it in the menu. Drag the bar to the left or right edge to dock.",
         )
         Box(
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
@@ -140,12 +145,6 @@ fun FocusModeSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 picked = 0
                 adding = false
             },
-        )
-    }
-    SettingsGroup("How to enter Focus mode") {
-        SettingsNote(
-            "Double-tap the centre of the canvas with a finger (any tool), press the Focus mode " +
-                "shortcut key, or toggle Focus mode in ☰ → Pen & View. Left and right thirds turn pages.",
         )
     }
 }
@@ -235,7 +234,15 @@ internal fun FocusBarToolChip(
             .clip(shape)
             .background(bgColor)
             .border(borderWidth, borderColor, shape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .semantics {
+                selectedSemantics = isCurrent
+                stateDescription = when {
+                    isCurrent -> "Selected in current slot"
+                    inBar -> "Already in bar"
+                    else -> "Not in bar"
+                }
+            }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 7.dp),
     ) {
         Row(
@@ -445,7 +452,11 @@ private fun FocusBarPreviewSlotBox(
                     if (selected) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, ModernTheme.railSlotShape)
                     else Modifier,
                 )
-                .clickable(onClick = onSelect),
+                .semantics {
+                    contentDescription = kind.label
+                    selectedSemantics = selected
+                }
+                .clickable(role = Role.RadioButton, onClick = onSelect),
             contentAlignment = Alignment.Center,
         ) {
             FocusPreviewSlotGlyph(kind = kind, tint = if (selected) MaterialTheme.colorScheme.primary else ink)
@@ -454,19 +465,26 @@ private fun FocusBarPreviewSlotBox(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(18.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.errorContainer)
-                    .border(0.5.dp, ModernTheme.hairlineBorder(chromeIsDark()), CircleShape)
-                    .clickable(onClick = onRemove),
-                contentAlignment = Alignment.Center,
+                    .clickable(role = Role.Button, onClick = onRemove),
+                contentAlignment = Alignment.TopEnd,
             ) {
-                Icon(
-                    Icons.Outlined.Close,
-                    contentDescription = "Remove slot",
-                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.size(12.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .border(0.5.dp, ModernTheme.hairlineBorder(chromeIsDark()), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = "Remove ${kind.label}",
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
             }
         }
     }

@@ -15,9 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import com.mobixournal.design.ChromeGlyph
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,18 +31,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mobixournal.MobiXournalApp
-import com.mobixournal.ui.theme.DeskDark
-import com.mobixournal.ui.theme.DeskLight
+import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.SmoothExpandVisibility
 import com.mobixournal.ui.theme.chromeIsDark
 
 /**
- * Unified **Workspace** section (`Appearance` + `Toolbar`) with visual 3-card theme picker,
+ * Unified **Appearance & Toolbars** section: visual 3-card theme picker, display toggles,
  * segmented tool-rail side selector, and collapsible toolbar button customization.
  */
 @Composable
@@ -51,7 +55,7 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 
     SettingsGroup("Theme") {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().selectableGroup().padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             ThemeMode.entries.forEach { mode ->
@@ -70,11 +74,43 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
         }
     }
 
+    SettingsGroup("Display") {
+        DisplaySwitches(settings, onChange)
+    }
+
     val selectedSide = if (settings.toolbarPosition == ToolbarPosition.RIGHT) {
         ToolbarPosition.RIGHT
     } else {
         ToolbarPosition.LEFT
     }
+    ToolbarsSettingsGroup(settings, selectedSide, buttonsExpanded, onToggleExpanded = { buttonsExpanded = !buttonsExpanded }, onChange = onChange)
+}
+
+@Composable
+private fun DisplaySwitches(settings: AppSettings, onChange: (AppSettings) -> Unit) {
+    SwitchRow(
+        title = "Keep screen on",
+        subtitle = "Prevent the screen from sleeping while taking notes.",
+        checked = settings.keepScreenOn,
+        onCheckedChange = { onChange(settings.copy(keepScreenOn = it)) },
+    )
+    SettingsDivider()
+    SwitchRow(
+        title = "Hide system navigation bar",
+        subtitle = "Auto-hide Android navigation controls while editing.",
+        checked = settings.hideNavigationBar,
+        onCheckedChange = { onChange(settings.copy(hideNavigationBar = it)) },
+    )
+}
+
+@Composable
+private fun ToolbarsSettingsGroup(
+    settings: AppSettings,
+    selectedSide: ToolbarPosition,
+    buttonsExpanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    onChange: (AppSettings) -> Unit,
+) {
     val visibleRailCount = orderedRailItems(settings.railOrder)
         .filterNot { it.id in PINNED_RAIL_IDS || isDividerId(it.id) }
         .count { it.id !in settings.railHidden }
@@ -86,7 +122,7 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             Column(Modifier.fillMaxWidth().padding(horizontal = reach)) {
                 ControlHeader(
                     title = "Main rail side",
-                    subtitle = "Keep opposite your writing hand (Left for right-handed, Right for left-handed).",
+                    subtitle = "Place opposite your writing hand (Left for right-handed, Right for left-handed).",
                     modifier = Modifier.settingsBlockInset(),
                 )
                 SettingsSegmentedControl(
@@ -94,18 +130,15 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                     selected = selectedSide,
                     label = { it.label },
                     onSelect = { onChange(settings.copy(toolbarPosition = it)) },
-                    modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
-                )
-                RailSideDiagram(
-                    railOnRight = selectedSide == ToolbarPosition.RIGHT,
-                    modifier = Modifier.padding(bottom = 12.dp),
+                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
                 )
                 SettingsDivider()
             }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { buttonsExpanded = !buttonsExpanded }
+                    .semantics { stateDescription = if (buttonsExpanded) "Expanded" else "Collapsed" }
+                    .clickable(onClick = onToggleExpanded)
                     .padding(horizontal = reach, vertical = settingsCellInset(reach)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -117,14 +150,15 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 )
                 Spacer(Modifier.width(12.dp))
                 ControlHeader(
-                    title = "Customise rail & figure buttons",
-                    subtitle = "${visibleRailCount + visibleTopCount} buttons visible. Tap to reorder or hide.",
+                    title = "Customize rail & figure buttons",
+                    subtitle = "${visibleRailCount + visibleTopCount} buttons visible.",
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    imageVector = if (buttonsExpanded) ChromeGlyph.CHEVRON_UP.imageVector() else ChromeGlyph.CHEVRON_DOWN.imageVector(),
+                    imageVector = ChromeGlyph.CHEVRON_RIGHT.imageVector(),
                     contentDescription = if (buttonsExpanded) "Collapse" else "Expand",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.rotate(if (buttonsExpanded) 90f else 0f),
                 )
             }
             SmoothExpandVisibility(visible = buttonsExpanded) {
@@ -173,7 +207,7 @@ private fun ThemePreviewCard(
             .clip(shape)
             .background(fill)
             .border(1.dp, borderColor, shape)
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(10.dp),
     ) {
         ThemeSwatchPreview(mode, dark)
@@ -191,67 +225,22 @@ private fun ThemePreviewCard(
 private fun ThemeSwatchPreview(mode: ThemeMode, dark: Boolean) {
     val swatchShape = RoundedCornerShape(7.dp)
     val border = ModernTheme.hairlineBorder(dark)
+    val lightTone = MaterialTheme.colorScheme.surfaceContainerHighest.takeIf { !dark }
+        ?: MaterialTheme.colorScheme.inverseSurface
+    val darkTone = MaterialTheme.colorScheme.surfaceContainerLowest.takeIf { dark }
+        ?: MaterialTheme.colorScheme.inverseSurface
     when (mode) {
         ThemeMode.LIGHT -> Box(
-            Modifier.fillMaxWidth().height(26.dp).clip(swatchShape).background(DeskLight).border(1.dp, border, swatchShape),
+            Modifier.fillMaxWidth().height(26.dp).clip(swatchShape).background(lightTone).border(1.dp, border, swatchShape),
         )
         ThemeMode.DARK -> Box(
-            Modifier.fillMaxWidth().height(26.dp).clip(swatchShape).background(DeskDark).border(1.dp, border, swatchShape),
+            Modifier.fillMaxWidth().height(26.dp).clip(swatchShape).background(darkTone).border(1.dp, border, swatchShape),
         )
         ThemeMode.SYSTEM -> Row(
             Modifier.fillMaxWidth().height(26.dp).clip(swatchShape).border(1.dp, border, swatchShape),
         ) {
-            Box(Modifier.weight(1f).fillMaxHeight().background(DeskLight))
-            Box(Modifier.weight(1f).fillMaxHeight().background(DeskDark))
+            Box(Modifier.weight(1f).fillMaxHeight().background(lightTone))
+            Box(Modifier.weight(1f).fillMaxHeight().background(darkTone))
         }
-    }
-}
-
-/** Miniature editor layout preview showing the tool rail docked on the chosen side. */
-@Composable
-private fun RailSideDiagram(railOnRight: Boolean, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(8.dp)
-    val border = ModernTheme.hairlineBorder(chromeIsDark())
-    val railStrip: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .width(22.dp)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(4.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.primary))
-            Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)))
-            Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)))
-        }
-    }
-    Row(
-        modifier = modifier
-            .width(220.dp)
-            .height(64.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(1.dp, border, shape)
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (!railOnRight) railStrip()
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(4.dp))
-                .background(MaterialTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Canvas area",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (railOnRight) railStrip()
     }
 }

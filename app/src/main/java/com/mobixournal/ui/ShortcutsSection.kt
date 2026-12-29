@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,8 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.SettingsGlyph
 import com.mobixournal.render.EraserMode
 import com.mobixournal.ui.theme.SmoothExpandVisibility
@@ -94,7 +95,7 @@ fun ShortcutsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
         onChange = onChange,
     )
     if (filtered.legacyTools.isNotEmpty()) {
-        ToolShortcutGroup("Legacy", filtered.legacyTools, duplicateKeys, settings, onChange)
+        ToolShortcutGroup("Other tools", filtered.legacyTools, duplicateKeys, settings, onChange)
     }
     if (filtered.colorRows.isNotEmpty()) {
         ColorShortcutsGroup(filtered.colorRows, duplicateKeys, settings, onChange)
@@ -310,19 +311,21 @@ private fun CollapsibleCircuitsGroup(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
                     .clickable(onClick = onToggle)
                     .padding(horizontal = reach, vertical = settingsCellInset(reach)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ControlHeader(
                     title = "${tools.size} circuit & gate tools",
-                    subtitle = if (boundInFamily > 0) "$boundInFamily bound" else "Tap to expand or collapse",
+                    subtitle = if (boundInFamily > 0) "$boundInFamily bound" else null,
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    imageVector = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                    imageVector = ChromeGlyph.CHEVRON_RIGHT.imageVector(),
                     contentDescription = if (expanded) "Collapse" else "Expand",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.rotate(if (expanded) 90f else 0f),
                 )
             }
             SmoothExpandVisibility(visible = expanded) {

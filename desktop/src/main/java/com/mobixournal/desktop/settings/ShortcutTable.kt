@@ -95,12 +95,12 @@ internal object ShortcutTable {
         entry(ShellCommand.TOGGLE_HAND, "Toggle hand", "Alt+H"),
         entry(ShellCommand.TOGGLE_SELECTION, "Toggle selection", "Alt+S"),
         entry(ShellCommand.NEW, "New notebook", "Ctrl+N"),
-        entry(ShellCommand.OPEN, "Open a document", "Ctrl+O"),
-        entry(ShellCommand.FIND, "Search the document", "Ctrl+F"),
+        entry(ShellCommand.OPEN, "Open document", "Ctrl+O"),
+        entry(ShellCommand.FIND, "Search document", "Ctrl+F"),
         entry(ShellCommand.SAVE, "Save", "Ctrl+S"),
         entry(ShellCommand.SAVE_AS, "Save as", "Ctrl+Shift+S"),
         entry(ShellCommand.EXPORT_PDF, "Export PDF", "Ctrl+E"),
-        entry(ShellCommand.CLOSE_TAB, "Close the tab", "Ctrl+W"),
+        entry(ShellCommand.CLOSE_TAB, "Close tab", "Ctrl+W"),
         entry(ShellCommand.NEXT_TAB, "Next tab", "Ctrl+Tab"),
         entry(ShellCommand.PREVIOUS_TAB, "Previous tab", "Ctrl+Shift+Tab"),
         entry(ShellCommand.UNDO, "Undo", "Ctrl+Z"),
@@ -109,25 +109,25 @@ internal object ShortcutTable {
         entry(ShellCommand.COPY_SELECTION, "Copy", "Ctrl+C"),
         entry(ShellCommand.PASTE_CLIPBOARD, "Paste", "Ctrl+V"),
         entry(ShellCommand.DUPLICATE_SELECTION, "Duplicate", "Ctrl+D"),
-        entry(ShellCommand.DELETE_SELECTION, "Delete the selection", "Delete"),
-        entry(ShellCommand.TOGGLE_SIDEBAR, "Show the pages", "F12"),
+        entry(ShellCommand.DELETE_SELECTION, "Delete selection", "Delete"),
+        entry(ShellCommand.TOGGLE_SIDEBAR, "Show pages", "F12"),
         entry(ShellCommand.OPEN_SETTINGS, "Settings", "Ctrl+,"),
         entry(ShellCommand.TOGGLE_FULLSCREEN, "Full screen", "F11"),
         entry(ShellCommand.TOGGLE_FOCUS_MODE, "Focus mode", "Ctrl+Shift+F"),
         entry(ShellCommand.TOGGLE_SPLIT_VIEW, "Split view", "Ctrl+\\"),
         entry(ShellCommand.MIRROR_TAB_IN_SPLIT, "Mirror active tab in split", "Ctrl+Shift+\\"),
         entry(ShellCommand.SWITCH_SPLIT_PANE, "Switch active split pane", "F6"),
-        entry(ShellCommand.START_PAN, "Pan with the pointer", "Space"),
+        entry(ShellCommand.START_PAN, "Pan with pointer", "Space"),
         // The ring at the pen — the door a mouse has, since the tertiary button already pans.
         entry(ShellCommand.RADIAL_HUD, "Ring at the pen", "Alt+B"),
-        entry(ShellCommand.EYEDROPPER, "Pick colour from page", "I"),
+        entry(ShellCommand.EYEDROPPER, "Pick color from page", "I"),
         entry(ShellCommand.NEXT_PAGE, "Next page", "PageDown"),
         entry(ShellCommand.PREVIOUS_PAGE, "Previous page", "PageUp"),
         entry(ShellCommand.ZOOM_IN, "Zoom in", "Ctrl+="),
         entry(ShellCommand.ZOOM_OUT, "Zoom out", "Ctrl+-"),
-        entry(ShellCommand.FIT_PAGE, "Fit the page", "Ctrl+0"),
-        entry(ShellCommand.FIT_WIDTH, "Fit the width (100%)", "Ctrl+1"),
-        entry(ShellCommand.DISMISS_FAILURE, "Dismiss the notice", "Esc"),
+        entry(ShellCommand.FIT_PAGE, "Fit page", "Ctrl+0"),
+        entry(ShellCommand.FIT_WIDTH, "Fit width (100%)", "Ctrl+1"),
+        entry(ShellCommand.DISMISS_FAILURE, "Dismiss notice", "Esc"),
     )
 
     private fun entry(command: ShellCommand, label: String, key: String) =
@@ -197,13 +197,30 @@ internal object ShortcutTable {
         )
         putAll(letters)
         put(Key.Comma, ",")
+        put(Key.Period, ".")
+        put(Key.Slash, "/")
+        put(Key.Semicolon, ";")
+        put(Key.Apostrophe, "'")
+        put(Key.Grave, "`")
         put(Key.Backslash, "\\")
         put(Key.Tab, "Tab")
+        put(Key.F1, "F1")
+        put(Key.F2, "F2")
+        put(Key.F3, "F3")
+        put(Key.F4, "F4")
+        put(Key.F5, "F5")
         put(Key.F6, "F6")
+        put(Key.F7, "F7")
+        put(Key.F8, "F8")
+        put(Key.F9, "F9")
+        put(Key.F10, "F10")
         put(Key.F11, "F11")
         put(Key.F12, "F12")
         put(Key.Delete, "Delete")
         put(Key.Backspace, "Backspace")
+        put(Key.Insert, "Insert")
+        put(Key.MoveHome, "Home")
+        put(Key.MoveEnd, "End")
         put(Key.Spacebar, "Space")
         put(Key.Escape, "Esc")
         put(Key.PageUp, "PageUp")
@@ -216,6 +233,12 @@ internal object ShortcutTable {
         put(Key.One, "1")
         put(Key.Two, "2")
         put(Key.Three, "3")
+        put(Key.Four, "4")
+        put(Key.Five, "5")
+        put(Key.Six, "6")
+        put(Key.Seven, "7")
+        put(Key.Eight, "8")
+        put(Key.Nine, "9")
         put(Key.Equals, "=")
         put(Key.Minus, "-")
         put(Key.Plus, "+")

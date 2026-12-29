@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  *
  * The releases are the project's, read from the same GitHub document the tablet reads — but the number this
  * window compares is **its own**: the release tag names the Android build, so the window's version is the one
- * the MSI's asset name carries ([UpdateRelease.version]). A tag-only reading would offer a Windows reader
+ * the setup installer's asset name carries ([UpdateRelease.version]). A tag-only reading would offer a Windows reader
  * `v2.0.0` forever, because this shell is at `1.0.x`.
  *
  * The states, the words and the answer each one offers are **not** this file's: they are
@@ -78,7 +78,7 @@ object DesktopUpdates {
     var release by mutableStateOf<UpdateRelease?>(null)
         private set
 
-    /** How much of the MSI has arrived, 0…1. */
+    /** How much of the setup installer has arrived, 0…1. */
     var progress by mutableStateOf(0f)
         private set
 
@@ -86,11 +86,11 @@ object DesktopUpdates {
     var receivedBytes by mutableStateOf(0L)
         private set
 
-    /** The MSI's declared length, or 0 when the server declared none (then the bar is indeterminate). */
+    /** The setup installer's declared length, or 0 when the server declared none (then the bar is indeterminate). */
     var totalBytes by mutableStateOf(0L)
         private set
 
-    /** The MSI already in hand, so the installer can be asked again without a second download. */
+    /** The setup installer already in hand, so it can be launched again without a second download. */
     var downloadedFile by mutableStateOf<File?>(null)
         private set
 
@@ -167,7 +167,7 @@ object DesktopUpdates {
         }
     }
 
-    /** The dialog's **Update now** / **Try again**: download the MSI and start Windows' installer on it. */
+    /** The dialog's **Update now** / **Try again**: download the setup installer and launch it. */
     fun updateNow() {
         val current = release ?: return
         if (phase == UpdatePhase.DOWNLOADING) return
@@ -207,7 +207,7 @@ object DesktopUpdates {
      * The dialog's **Cancel**: stop the download and put the offer back.
      *
      * Closing the body interrupts the blocking read, and [download] deletes its half package itself, so no
-     * truncated MSI is ever kept. Cancelling once the bytes are complete is a no-op, because the phase has
+     * truncated installer is ever kept. Cancelling once the bytes are complete is a no-op, because the phase has
      * already left [UpdatePhase.DOWNLOADING].
      */
     fun cancelDownload() {
@@ -224,7 +224,7 @@ object DesktopUpdates {
         phase = UpdatePhase.AVAILABLE
     }
 
-    /** The dialog's **Install**: ask Windows' installer again for the MSI already in hand. */
+    /** The dialog's **Install**: launch the setup installer already in hand. */
     fun installNow() {
         val file = downloadedFile?.takeIf { it.isFile }
         if (file == null) {
@@ -294,14 +294,14 @@ object DesktopUpdates {
      */
     private fun latest(): UpdateRelease? {
         val body = runCatching { text(UpdateFeed.LATEST, "application/vnd.github+json") }.getOrNull()
-        // A refused request falls back; an answered one is trusted, even when it names no MSI.
+        // A refused request falls back; an answered one is trusted, even when it names no installer asset.
         val parsed = if (body != null) parseRelease(body, UpdatePlatform.DESKTOP) else fallbackLatest()
         return parsed?.takeIf { isNewer(it.version, DESKTOP_VERSION) }
     }
 
     /**
      * The release read without the API: the published-releases feed names the newest tag, and that release's
-     * asset list names the MSI — which is where this window's number comes from.
+     * asset list names the setup installer — which is where this window's number comes from.
      */
     private fun fallbackLatest(): UpdateRelease? {
         val tag = UpdateFallback.tagIn(text(UpdateFallback.ATOM, "application/atom+xml")) ?: return null

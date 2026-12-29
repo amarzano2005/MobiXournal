@@ -64,14 +64,18 @@ internal class DesktopDialStore(
             save()
         }
 
-    fun resetToDefaults() {
-        properties.remove(KEY_DEFAULT_MODE)
+    fun resetBehaviorToDefaults() {
         properties.remove(KEY_CLICK_ACTION)
         properties.remove(KEY_ZOOM_ANCHOR)
         properties.remove(KEY_INVERT_ROTATION)
         properties.remove(KEY_SENSITIVITY)
         properties.remove(KEY_HAPTIC_DETENTS)
         save()
+    }
+
+    fun resetToDefaults() {
+        properties.remove(KEY_DEFAULT_MODE)
+        resetBehaviorToDefaults()
     }
 
     companion object {
@@ -109,13 +113,15 @@ internal class DesktopDialState(private val store: DesktopDialStore) {
     var hapticDetents by mutableStateOf(store.hapticDetents)
         private set
 
-    val isDefault: Boolean
-        get() = defaultMode == DialMode.ZOOM &&
-            clickAction == DialClickAction.FIT_PAGE &&
+    val isBehaviorDefault: Boolean
+        get() = clickAction == DialClickAction.FIT_PAGE &&
             zoomAnchor == DialZoomAnchor.CURSOR &&
             invertRotation == DesktopDialStore.DEFAULT_INVERT_ROTATION &&
             sensitivity == DesktopDialStore.DEFAULT_SENSITIVITY &&
             hapticDetents == DesktopDialStore.DEFAULT_HAPTIC_DETENTS
+
+    val isDefault: Boolean
+        get() = defaultMode == DialMode.ZOOM && isBehaviorDefault
 
     fun asConfig(): DialConfig = DialConfig(
         defaultMode = defaultMode,
@@ -155,6 +161,11 @@ internal class DesktopDialState(private val store: DesktopDialStore) {
     fun chooseHapticDetents(value: Boolean) {
         hapticDetents = value
         store.hapticDetents = value
+    }
+
+    fun resetBehaviorToDefaults() {
+        store.resetBehaviorToDefaults()
+        reload()
     }
 
     fun resetToDefaults() {

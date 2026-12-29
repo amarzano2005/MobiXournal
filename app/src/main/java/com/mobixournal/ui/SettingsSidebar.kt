@@ -49,7 +49,7 @@ import com.mobixournal.ui.theme.chromeIsDark
 import java.util.Locale
 
 /**
- * The settings' permanent wide-screen side menu: a live search field, then the seven consolidated
+ * The settings' permanent wide-screen side menu: a live search field, then the eight consolidated
  * [SettingsDestination]s grouped under their uppercase [SettingsGroupCategory] eyebrows.
  */
 @Composable
@@ -70,7 +70,7 @@ internal fun SettingsSidebar(
     }
 
     Column(modifier = modifier.padding(vertical = 12.dp)) {
-        SettingsSearchField(query, onQuery, modifier = Modifier.padding(horizontal = 16.dp))
+        SettingsSearchField(query, onQuery)
         Spacer(Modifier.height(SettingsSidebarGapAfterField))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (groups.isEmpty()) {
@@ -149,7 +149,7 @@ private fun SidebarDestinationRow(
 }
 
 /**
- * Compact rounded pill search field shared by the tablet sidebar, phone index, and shortcuts list.
+ * Search field with bottom hairline accent shared by the tablet sidebar, phone index, and shortcuts list.
  */
 @Composable
 internal fun SettingsSearchField(
@@ -207,7 +207,7 @@ internal fun SettingsSearchField(
             Spacer(Modifier.width(4.dp))
             IconButton(
                 onClick = { onQuery("") },
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = Icons.Filled.Clear,

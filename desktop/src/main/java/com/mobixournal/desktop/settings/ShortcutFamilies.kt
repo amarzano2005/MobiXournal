@@ -105,9 +105,13 @@ internal object ShortcutFamilies {
         ShellCommand.START_PAN,
         ShellCommand.TOGGLE_FULLSCREEN,
         ShellCommand.TOGGLE_FOCUS_MODE,
+        ShellCommand.TOGGLE_SPLIT_VIEW,
+        ShellCommand.MIRROR_TAB_IN_SPLIT,
+        ShellCommand.SWITCH_SPLIT_PANE,
+        ShellCommand.DISMISS_FAILURE,
     )
 
-    private val PEN = listOf(ShellCommand.RADIAL_HUD, ShellCommand.DISMISS_FAILURE)
+    private val PEN = listOf(ShellCommand.RADIAL_HUD)
 
     /** The three switches a stylus button presses: the row carries its own member, so it leads the page. */
     private val TOGGLES = ShellCommand.entries.filter { it in TOGGLE_COMMANDS }
@@ -131,7 +135,7 @@ internal object ShortcutFamilies {
             Family("Document", commands(DOCUMENT)),
             Family("Editing", commands(EDITING)),
             Family("View and pages", commands(VIEW)),
-            Family("The pen", commands(PEN)),
+            Family("Pen and stylus", commands(PEN)),
             Family("Other", rest),
         ).filter { it.entries.isNotEmpty() }
     }

@@ -24,13 +24,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.render.Momentum
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
@@ -136,6 +137,7 @@ fun <T> OptionGroup(
     onSelect: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    var dismissedAtMs by remember { mutableLongStateOf(0L) }
     var rowWidthPx by remember { mutableStateOf(0) }
     val density = LocalDensity.current
     val placement = remember(density) { SettingsSelectPositionProvider(density) }
@@ -165,11 +167,20 @@ fun <T> OptionGroup(
             value = label(selected),
             icon = icon?.invoke(selected),
             leadingIcon = leadingIcon,
-            onClick = { open = !open },
+            onClick = {
+                if (!open && android.os.SystemClock.uptimeMillis() - dismissedAtMs >= SELECT_DISMISS_COOLDOWN_MS) {
+                    open = true
+                } else if (open) {
+                    open = false
+                }
+            },
             menu = {
                 ToolbarMenu(
                     expanded = open,
-                    onDismissRequest = { open = false },
+                    onDismissRequest = {
+                        open = false
+                        dismissedAtMs = android.os.SystemClock.uptimeMillis()
+                    },
                     modifier = Modifier.heightIn(max = maxMenuHeight),
                     positionProvider = placement,
                     // The list is the row's own width and wears the settings panel's fill: a panel squeezed to its
@@ -288,7 +299,7 @@ private fun OptionTriggerRow(
         Spacer(Modifier.width(12.dp))
         Box {
             Icon(
-                Icons.Outlined.KeyboardArrowDown,
+                ChromeGlyph.CHEVRON_DOWN.imageVector(),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -365,7 +376,12 @@ fun MomentumSlider(value: Float, onChange: (Float) -> Unit) {
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(12.dp))
-        Text(label, modifier = Modifier.width(60.dp), textAlign = TextAlign.End)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            modifier = Modifier.width(60.dp),
+            textAlign = TextAlign.End,
+        )
     }
 }
 
@@ -391,7 +407,12 @@ fun PanSensitivitySlider(value: Float, onChange: (Float) -> Unit) {
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(12.dp))
-        Text(label, modifier = Modifier.width(60.dp), textAlign = TextAlign.End)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            modifier = Modifier.width(60.dp),
+            textAlign = TextAlign.End,
+        )
     }
 }
 
@@ -431,7 +452,12 @@ fun MinimumPressureSlider(
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(12.dp))
-        Text("%.2f×".format(value), modifier = Modifier.width(60.dp), textAlign = TextAlign.End)
+        Text(
+            "%.2f×".format(value),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            modifier = Modifier.width(60.dp),
+            textAlign = TextAlign.End,
+        )
     }
 }
 
@@ -470,9 +496,17 @@ fun PressureMultiplierSlider(
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(12.dp))
-        Text("%.2f×".format(value), modifier = Modifier.width(60.dp), textAlign = TextAlign.End)
+        Text(
+            "%.2f×".format(value),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            modifier = Modifier.width(60.dp),
+            textAlign = TextAlign.End,
+        )
     }
 }
+
+/** Prevents a dropdown trigger from reopening immediately after a dismissal tap. */
+internal const val SELECT_DISMISS_COOLDOWN_MS: Long = 250L
 
  /** Why a pressure-filter control is inert while **Pressure sensitivity** is off: it says what to do. */
      const val PRESSURE_FILTER_OFF_HINT: String = "Inactive: turn on Pressure sensitivity to change this."

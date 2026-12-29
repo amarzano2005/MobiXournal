@@ -14,15 +14,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.mobixournal.design.ChromeGlyph
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -40,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -49,72 +49,37 @@ import com.mobixournal.design.SettingsGlyph
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
 
-/**
- * A macro-area of the settings: the four things the app's preferences are *about*, each owning the
- * [SettingsSection]s that belong to it.
- *
- * On a wide screen the areas are the permanent **side menu** (`SettingsSidebar`) with the selected
- * area's sections beside it; on a narrow one they are the pushed index. Either way an area owns its
- * sections, so the same list drives both shapes.
- *
- * Every area owns at least two sections: an area with a single child is a level of indirection that
- * buys nothing, so a new section is added to the closest existing area instead — unless that child is
- * **inline**, in which case the area draws the page itself and there is no tap to pay for at all.
- */
+/** Macro-area grouping for settings tests and legacy area lookups. */
 enum class SettingsArea(
     val title: String,
     val summary: String,
     val sections: List<SettingsSection>,
-    /** The glyph on the area's row, so a list of five reads at a glance. */
     val icon: ImageVector,
 ) {
-    /** Input devices and the keys that stand in for them: stylus behaviour and shortcuts. */
     INPUT(
         "Input",
         "Stylus pressure, pen side buttons, hover, finger gestures, and keyboard shortcuts.",
         listOf(SettingsSection.STYLUS, SettingsSection.GESTURES, SettingsSection.SHORTCUTS),
         SettingsGlyph.STYLUS.imageVector(),
     ),
-    /** What the drawing tools do and what they draw with: tool behaviour, figures, palette. */
     DRAWING(
         "Drawing",
         "Default tool, snapping, figure sizes and shapes, and the pen palette.",
-        listOf(
-            SettingsSection.EDITOR,
-            SettingsSection.FIGURES,
-            SettingsSection.COLORS,
-            SettingsSection.RING,
-        ),
+        listOf(SettingsSection.EDITOR, SettingsSection.FIGURES, SettingsSection.COLORS, SettingsSection.RING),
         SettingsGlyph.FIGURES.imageVector(),
     ),
-    /** How the app looks and how the canvas is navigated: toolbars, panning, theme. */
     INTERFACE(
         "Interface",
         "Toolbar layout, momentum and panning, theme.",
-        // Appearance after Navigation: the theme is the last thing looked up on this page, and the
-        // two Canvas behaviours read together.
         listOf(SettingsSection.TOOLBAR, SettingsSection.NAVIGATION, SettingsSection.FOCUS_MODE, SettingsSection.APPEARANCE),
         SettingsGlyph.APPEARANCE.imageVector(),
     ),
-    /** What the app writes and keeps: new-document format, storage limits, settings backup. */
     APP(
         "App & data",
         "The format of new documents, storage limits, and settings backup.",
-        listOf(
-            SettingsSection.DOCUMENTS,
-            SettingsSection.STORAGE,
-            SettingsSection.BACKUP,
-        ),
+        listOf(SettingsSection.DOCUMENTS, SettingsSection.STORAGE, SettingsSection.BACKUP),
         SettingsGlyph.STORAGE.imageVector(),
     ),
-    /**
-     * The app as an artefact rather than as a set of choices: which build is in hand, what it owes, and
-     * where to tell the project about a problem or an idea — **one page**, drawn by its only section.
-     *
-     * It is its own area because those questions are asked at a different moment from the ones above —
-     * *which version is this* and *where do I say something about it* are not settings, and a reader
-     * looking for either should not walk through the document format to find them.
-     */
     ABOUT(
         "About",
         "The build in hand, its update check, the credits it owes, and the doors to the project.",
@@ -123,17 +88,7 @@ enum class SettingsArea(
     ),
 }
 
-/**
- * The settings sections: the page of controls for one topic, reached through its [SettingsArea].
- *
- * @property title The section's name, as shown in the side menu's neighbour list and the page bar.
- * @property summary One line saying what the section covers, shown under the title in the list.
- * @property keywords Search aliases, space-separated — the words a user types when they do not know
- *   what the app calls the thing (see [settingsSearchResults]). They are the reason search *finds*
- *   settings rather than filtering titles, so each list carries the everyday names for its controls
- *   (including the near-miss ones: "dark", "wallpaper", "megabytes"…). [SettingsSearchTest] pins a
- *   handful of them to their sections, which is what keeps a list from rotting as its page changes.
- */
+/** Searchable settings sections mapped onto the eight [SettingsDestination] pages. */
 enum class SettingsSection(
     val title: String,
     val summary: String,
@@ -147,22 +102,21 @@ enum class SettingsSection(
      */
     val inline: Boolean = false,
 ) {
-    /** Stylus and finger input settings: pressure curve, pen side buttons, hover, finger drawing. */
     STYLUS(
         "Stylus",
         "Finger drawing, hover preview, pen side button, pressure feel.",
-        "pressure multiplier minimum floor pen side button barrel button double tap hover preview palm rejection " +
-            "finger drawing touch eraser tip stylus pen presets diagnostics thickness stroke precision sampling",
+        "pressure multiplier minimum floor pen side button barrel button double tap double-click while held " +
+            "hover preview palm rejection finger drawing touch eraser whole stroke partial tip stylus pen presets " +
+            "diagnostics thickness stroke precision sampling",
         SettingsGlyph.STYLUS.imageVector(),
     ),
-    /** Editor behaviour: default tool, snapping to grid or angles. */
     EDITOR(
         "Editor",
-        "Default tool and snapping to the grid or to 15° rotations.",
-        "default tool startup snapping snap grid ruling rotation angle degrees layer pages",
+        "Default tool, page paper, and snapping to grid or 15° rotations.",
+        "default tool startup snapping snap grid ruling rotation angle degrees layer pages " +
+            "paper a4 a5 letter legal portrait landscape tint dotted graph ruled page size",
         SettingsGlyph.EDITOR.imageVector(),
     ),
-    /** Toolbar configuration: which buttons appear in the Main and Secondary Toolbars and their order. */
     TOOLBAR(
         "Toolbars",
         "Main Toolbar position and buttons, and Secondary Toolbar (figures) configuration.",
@@ -170,23 +124,21 @@ enum class SettingsSection(
             "reorder rail secondary top bar figures",
         SettingsGlyph.TOOLBAR.imageVector(),
     ),
-    /** Figures: shape recognition, the default figure size and each figure tool's default variant. */
     FIGURES(
         "Figures",
-        "Shape recognition, default figure size, and each figure tool's default variant.",
-        "shape recognition recognize recognizer recogniser figure size width shapes submenu triangle " +
-            "trapezoid scalene angles rectangle ellipse polygon sides arrow table circuit logic guides",
+        "Shape recognition, default figure stroke, tables, and variant defaults.",
+        "shape recognition recognize recognizer recogniser sensitivity calibration proportion aspect lock " +
+            "header row columns figure size width shapes submenu triangle trapezoid scalene angles rectangle " +
+            "ellipse polygon sides arrow table circuit logic guides",
         SettingsGlyph.FIGURES.imageVector(),
     ),
-    /** Colors: the pen palette every colour picker offers. */
     COLORS(
         "Colors",
-        "Add, edit or remove the swatches every colour picker offers.",
+        "Add, edit or remove the swatches every color picker offers.",
         "colour color palette swatch favourite favorite custom hex pen highlighter add remove " +
             "restore default theme",
         SettingsGlyph.COLORS.imageVector(),
     ),
-    /** Ring: the pen-tip HUD — the faces it carries and what each position holds. */
     RING(
         "Ring",
         "Arrange Ring faces at the pen tip.",
@@ -194,36 +146,31 @@ enum class SettingsSection(
             "favourite flick automatic reset",
         SettingsGlyph.RING.imageVector(),
     ),
-    /** Finger gestures: what a still two- and three-finger tap on the canvas does. */
     GESTURES(
         "Finger gestures",
-        "What a still two-finger tap and a still three-finger tap do.",
-        "finger gestures touch two finger tap double tap three triple tap undo redo toggle eraser " +
-            "select full page focus mode hand multitouch multi-touch tap",
+        "What canvas double-tap, two-finger tap, and three-finger tap do.",
+        "finger gestures touch two finger tap double tap double-click three triple tap undo redo toggle eraser " +
+            "select marquee lasso full page focus mode hand multitouch multi-touch tap",
         SettingsGlyph.GESTURES.imageVector(),
     ),
-    /** Keyboard shortcuts: one key per tool and per pen colour. */
     SHORTCUTS(
         "Shortcuts",
-        "One key each to jump straight to a tool or a pen colour.",            "keyboard shortcuts hardware expresskey tablet remote button detect assignment focus mode",
+        "One key each to jump straight to a tool or a pen color.",
+        "keyboard shortcuts hardware expresskey tablet remote button detect assignment focus mode",
         SettingsGlyph.SHORTCUTS.imageVector(),
     ),
-    /** Navigation: momentum scrolling strength and panning sensitivity. */
     NAVIGATION(
         "Navigation",
-        "Momentum scrolling and panning sensitivity.",
-        "momentum scroll scrolling glide inertia pan panning sensitivity speed zoom full page " +
-            "scrollbar",
+        "Momentum scrolling, deceleration, and panning sensitivity.",
+        "momentum scroll scrolling glide inertia deceleration pan panning sensitivity speed zoom full page scrollbar",
         SettingsGlyph.NAVIGATION.imageVector(),
     ),
-    /** Focus mode: customizable floating bar tools and placement. */
     FOCUS_MODE(
         "Focus mode",
         "Customize the Focus mode floating bar and its tools.",
         "focus mode floating bar full page tools dock vertical horizontal",
         SettingsGlyph.FOCUS_MODE.imageVector(),
     ),
-    /** Appearance: which colour scheme the app's chrome is painted with. */
     APPEARANCE(
         "Appearance",
         "The app's theme: light, dark or the system setting.",
@@ -231,49 +178,57 @@ enum class SettingsSection(
         SettingsGlyph.APPEARANCE.imageVector(),
         inline = true,
     ),
-    /**
-     * Documents: the format a new document is written in — the standing answer to the question the
-     * onboarding tour asks once.
-     */
     DOCUMENTS(
         "Documents",
-        "The format a new document is written in.",
+        "The format a new document is written in, auto-save, and embedded PDFs.",
         "document format default format default new document mobix xopp xournal++ desktop " +
-            "interchange file type extension save as living graph table flattened portable",
+            "interchange file type extension save as autosave auto save embed pdf living graph table flattened portable",
         SettingsGlyph.DOCUMENTS.imageVector(),
     ),
-    /** Storage: text import limit and PDF cache budget. */
     STORAGE(
         "Storage",
-        "How big a text file may be imported, and how much cache to keep.",            "storage limit size text import markdown plain text megabytes cache pdf prune disk space",
+        "Standalone audio recordings, text import limit, and PDF cache budget.",
+        "storage limit size text import markdown plain text megabytes cache pdf prune disk space " +
+            "audio recording m4a standalone",
         SettingsGlyph.STORAGE.imageVector(),
     ),
-    /** Backup: export or import settings to and from a JSON file. */
     BACKUP(
         "Backup",
-        "Export or import your settings to and from a JSON file.",            "backup export import json file restore reset settings transfer migrate",
+        "Export or import settings to and from a JSON file, or reset defaults.",
+        "backup export import json file restore reset settings transfer migrate",
         SettingsGlyph.BACKUP.imageVector(),
     ),
-    /**
-     * About: the build in hand, its update check, the credits, the licence and the doors to the project.
-     *
-     * It is [inline] and it is its area's only child: the page *is* the area, so there is no row to tap
-     * before reaching it — see [SettingsArea] and `inlineOnly`.
-     */
     ABOUT(
         "About",
-        "The build in hand, its update check, the credits, the licence, and where to report a problem or suggest an idea.",
-        "about version build number licence license gpl credits xournal nexopp copy details update latest " +
-            "feedback report bug problem issue crash suggest idea feature request github tracker help " +
-            "support contact",
+        "Version, update check, privacy policy, credits, license, and feedback.",
+        "about version build number licence license gpl privacy policy credits xournal nexopp copy details " +
+            "update latest feedback report bug problem issue crash suggest idea feature request github tracker help support contact",
         SettingsGlyph.ABOUT.imageVector(),
         inline = true,
     ),
 }
 
+private fun SettingsSection.scrollGroupTitle(): String = when (this) {
+    SettingsSection.STYLUS -> "Pressure"
+    SettingsSection.GESTURES -> "Touch & gestures"
+    SettingsSection.EDITOR -> "Page"
+    SettingsSection.FIGURES -> "Figures"
+    SettingsSection.NAVIGATION -> "Navigation & momentum"
+    SettingsSection.COLORS -> "Favorite colors"
+    SettingsSection.RING -> "Ring"
+    SettingsSection.APPEARANCE -> "Theme"
+    SettingsSection.TOOLBAR -> "Toolbars"
+    SettingsSection.FOCUS_MODE -> "Floating bar"
+    SettingsSection.SHORTCUTS -> "Tool toggles"
+    SettingsSection.DOCUMENTS -> "New documents"
+    SettingsSection.STORAGE -> "Storage"
+    SettingsSection.BACKUP -> "Backup & reset"
+    SettingsSection.ABOUT -> "About"
+}
+
 /**
  * Settings screen: on wide screens ([SETTINGS_TWO_PANE_MIN_WIDTH] and above) a permanent sidebar
- * lists the seven dynamic [SettingsDestination]s grouped under their [SettingsGroupCategory]
+ * lists the eight dynamic [SettingsDestination]s grouped under their [SettingsGroupCategory]
  * eyebrows beside the active destination; on narrower screens a flat 1-tap grouped index opens any
  * destination directly. Both shapes share live keyword search via [settingsSearchResults].
  */
@@ -410,6 +365,7 @@ private fun TwoPaneDetailPane(
     Column(
         modifier = modifier
             .settingsViewport(viewport)
+            .imePadding()
             .verticalScroll(viewport.state)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.Start,
@@ -492,37 +448,57 @@ private fun StackedSettings(
             }
         },
     ) { padding ->
-        val viewport = rememberSettingsScrollViewport()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(vertical = 8.dp)
-                .settingsViewport(viewport)
-                .verticalScroll(viewport.state),
-        ) {
-            CompositionLocalProvider(LocalSettingsScrollViewport provides viewport) {
-                SettingsTransitionHost(
-                    target = destination,
-                    onSwap = { viewport.state.scrollTo(0) },
-                ) { openDest ->
-                    if (openDest != null) {
-                        Column(Modifier.fillMaxWidth()) {
-                            DestinationBody(openDest, settings, onChange, penDiagnostics, onPenDiagnostics) { onDestination(it) }
+        var scrollTarget by remember { mutableStateOf<String?>(null) }
+        val indexScroll = rememberScrollState()
+        val detailViewport = rememberSettingsScrollViewport()
+        SettingsTransitionHost(
+            target = destination,
+            onSwap = { if (destination != null && scrollTarget == null) detailViewport.state.scrollTo(0) },
+        ) { openDest ->
+            if (openDest != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .imePadding()
+                        .padding(vertical = 8.dp)
+                        .settingsViewport(detailViewport)
+                        .verticalScroll(detailViewport.state),
+                ) {
+                    CompositionLocalProvider(
+                        LocalSettingsScrollViewport provides detailViewport,
+                        LocalSettingsScrollTarget provides scrollTarget,
+                    ) {
+                        DestinationBody(openDest, settings, onChange, penDiagnostics, onPenDiagnostics) {
+                            scrollTarget = null
+                            onDestination(it)
+                        }
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .imePadding()
+                        .padding(vertical = 8.dp)
+                        .verticalScroll(indexScroll),
+                ) {
+                    SettingsSearchField(
+                        query = query,
+                        onQuery = onQuery,
+                        modifier = Modifier.padding(bottom = 16.dp),
+                    )
+                    if (query.isNotEmpty()) {
+                        SearchResultRows(query, results) { dest, section ->
+                            scrollTarget = section.scrollGroupTitle()
+                            onDestination(dest)
                         }
                     } else {
-                        Column(Modifier.fillMaxWidth()) {
-                            SettingsSearchField(
-                                query = query,
-                                onQuery = onQuery,
-                                modifier = Modifier.padding(bottom = 16.dp),
-                            )
-                            if (query.isNotEmpty()) {
-                                SearchResultRows(query, results) { onDestination(it) }
-                            } else {
-                                GroupedSettingsIndex(settings = settings, onOpenDestination = { onDestination(it) })
-                            }
-                        }
+                        GroupedSettingsIndex(settings = settings, onOpenDestination = {
+                            scrollTarget = null
+                            onDestination(it)
+                        })
                     }
                 }
             }
@@ -576,17 +552,17 @@ private fun SettingsChrome(title: String, onBack: () -> Unit, body: @Composable 
                     navigationIcon = {
                         Box(
                             modifier = Modifier
-                                .padding(start = 8.dp, end = 4.dp)
-                                .size(36.dp)
+                                .padding(start = 4.dp)
+                                .size(48.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable(onClick = onBack),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                imageVector = ChromeGlyph.CHEVRON_RIGHT.imageVector(),
                                 contentDescription = "Back",
                                 tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(20.dp).rotate(180f),
                             )
                         }
                     },

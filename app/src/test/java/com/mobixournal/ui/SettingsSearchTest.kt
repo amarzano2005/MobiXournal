@@ -52,6 +52,13 @@ class SettingsSearchTest {
         // The format of a new document is asked about by its own name (the app's) and the desktop's.
         assertTrue(SettingsSection.DOCUMENTS in settingsSearchResults("mobix"))
         assertTrue(SettingsSection.DOCUMENTS in settingsSearchResults("default format"))
+        // Newly restored/indexed keywords across live settings.
+        assertTrue(SettingsSection.STORAGE in settingsSearchResults("audio"))
+        assertTrue(SettingsSection.EDITOR in settingsSearchResults("a4"))
+        assertTrue(SettingsSection.DOCUMENTS in settingsSearchResults("autosave"))
+        assertTrue(SettingsSection.FIGURES in settingsSearchResults("proportion"))
+        assertTrue(SettingsSection.STYLUS in settingsSearchResults("double-click"))
+        assertTrue(SettingsSection.GESTURES in settingsSearchResults("marquee"))
     }
 
     @Test

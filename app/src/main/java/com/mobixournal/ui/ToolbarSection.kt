@@ -5,34 +5,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-/**
- * Toolbar layout: where the Main Toolbar is docked, and which buttons the Main and Secondary
- * toolbars show in what order. The Secondary Toolbar is always on screen — there is no switch to hide
- * it; emptying it is done by switching its buttons off.
- *
- * There is **one layout**: the vertical rail plus the STEM row in the top bar. The rail offers
- * writing tools only, so there is no "hide the duplicates" shortcut to offer either.
- */
-@Composable
-fun ToolbarSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsGroup("Main Toolbar") {
-        OptionGroup(
-            title = "Position",
-            subtitle = "Keep it opposite your writing hand: Left for right-handed, Right for left-handed.",
-            options = listOf(ToolbarPosition.LEFT, ToolbarPosition.RIGHT),
-            selected = if (settings.toolbarPosition == ToolbarPosition.RIGHT) ToolbarPosition.RIGHT else ToolbarPosition.LEFT,
-            label = { it.label },
-            onSelect = { onChange(settings.copy(toolbarPosition = it)) },
-        )
-    }
-    SettingsGroup("Main Toolbar buttons") {
-        MainToolbarButtons(settings, onChange)
-    }
-    SettingsGroup("Secondary Toolbar buttons") {
-        SecondaryToolbarButtons(settings, onChange)
-    }
-}
-
 /** The Main Toolbar's reorderable button list, with user-editable dividers. */
 @Composable
 internal fun MainToolbarButtons(settings: AppSettings, onChange: (AppSettings) -> Unit) {

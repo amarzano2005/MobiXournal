@@ -33,7 +33,7 @@ internal fun NavigationSettings(policy: DesktopSettingsState) {
         )
         SettingsFullSliderRow(
             label = "Wheel & dial zoom step",
-            note = "Rate per Ctrl+wheel notch or dial detent. Default: 12%.",
+            note = "Rate per Ctrl+wheel notch or dial detent.",
             value = nav.zoomStepWheel,
             range = DesktopNavigationStore.ZOOM_WHEEL_MIN..DesktopNavigationStore.ZOOM_WHEEL_MAX,
             step = DesktopNavigationStore.ZOOM_WHEEL_STEP,
@@ -42,26 +42,26 @@ internal fun NavigationSettings(policy: DesktopSettingsState) {
         )
         SettingsFullSliderRow(
             label = "Keyboard zoom step",
-            note = "Step size for Ctrl++ and Ctrl+- shortcuts. Default: 25%.",
+            note = "Step size for Ctrl+= and Ctrl+- shortcuts.",
             value = nav.zoomStepKeyboard,
             range = DesktopNavigationStore.ZOOM_KEYBOARD_MIN..DesktopNavigationStore.ZOOM_KEYBOARD_MAX,
             step = DesktopNavigationStore.ZOOM_KEYBOARD_STEP,
-            format = { String.format(Locale.ROOT, "+%d%%", ((it - 1f) * 100).roundToInt()) },
+            format = { String.format(Locale.ROOT, "%d%%", ((it - 1f) * 100).roundToInt()) },
             onValue = nav::chooseZoomStepKeyboard,
         )
         SettingsCheckRow(
             label = "Smooth scrolling",
-            note = "Interpolate wheel and key scroll jumps with gentle damping.",
+            note = "Smooth out wheel and keyboard scrolling.",
             checked = nav.smoothScroll,
             onChange = nav::chooseSmoothScroll,
         )
         SettingsFullSliderRow(
             label = "Scroll distance",
-            note = "Vertical distance scrolled per mouse wheel notch. Default: 64 dp.",
+            note = "Vertical distance scrolled per mouse wheel notch.",
             value = nav.scrollStepDp,
             range = DesktopNavigationStore.SCROLL_STEP_MIN..DesktopNavigationStore.SCROLL_STEP_MAX,
             step = DesktopNavigationStore.SCROLL_STEP_STEP,
-            format = { String.format(Locale.ROOT, "%d dp", it.roundToInt()) },
+            format = { String.format(Locale.ROOT, "%d px", it.roundToInt()) },
             onValue = nav::chooseScrollStepDp,
         )
         if (nav.smoothScroll) {

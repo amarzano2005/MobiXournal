@@ -37,6 +37,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -67,6 +68,7 @@ internal fun DesktopSpinBox(
 ) {
     var draft by remember(value, decimals) { mutableStateOf(formatSpinValue(value, decimals)) }
     var focused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
     val owner = remember { Any() }
     DisposableEffect(owner) {
         onDispose {
@@ -113,6 +115,11 @@ internal fun DesktopSpinBox(
                 when (event.key) {
                     Key.DirectionUp -> { stepBy(step); true }
                     Key.DirectionDown -> { stepBy(-step); true }
+                    Key.Escape -> {
+                        draft = formatSpinValue(value, decimals)
+                        focusManager.clearFocus()
+                        true
+                    }
                     else -> false
                 }
             }

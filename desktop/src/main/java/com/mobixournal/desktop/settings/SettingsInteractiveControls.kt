@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,21 +19,35 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected as selectedSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mobixournal.desktop.shell.WindowKeys
 
 /**
  * Recessed GTK segmented control well for 2–4 short mutually exclusive choices.
@@ -44,41 +59,78 @@ internal fun <T> SettingsSegmentedControl(
     optionLabel: (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
+    val keyboard = LocalKeyboardFocusVisible.current
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusNavigation(owner, false) } }
     Row(
         modifier = modifier
             .height(SettingsMetrics.CONTROL_HEIGHT)
+            .alpha(if (enabled) 1f else 0.5f)
             .clip(DesktopTheme.controlShape)
             .background(DesktopTheme.panelField, DesktopTheme.controlShape)
             .border(1.dp, DesktopTheme.border, DesktopTheme.controlShape)
-            .padding(2.dp),
+            .padding(2.dp)
+            .selectableGroup()
+            .onPreviewKeyEvent { event ->
+                if (!enabled || options.isEmpty() || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val idx = options.indexOf(selected).coerceAtLeast(0)
+                when (event.key) {
+                    Key.DirectionLeft -> {
+                        val next = (idx - 1 + options.size) % options.size
+                        onSelect(options[next]); true
+                    }
+                    Key.DirectionRight -> {
+                        val next = (idx + 1) % options.size
+                        onSelect(options[next]); true
+                    }
+                    else -> false
+                }
+            },
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (option in options) {
             val active = option == selected
+            val interactions = remember { MutableInteractionSource() }
+            val hovered by interactions.collectIsHoveredAsState()
+            var focused by remember { mutableStateOf(false) }
             Box(
                 modifier = Modifier
                     .height(22.dp)
                     .clip(DesktopTheme.controlShape)
                     .then(
-                        if (active) {
-                            Modifier
+                        when {
+                            active -> Modifier
                                 .background(DesktopTheme.control, DesktopTheme.controlShape)
                                 .gtkBevelBorder(
-                                    border = DesktopTheme.border,
+                                    border = if (focused && keyboard && enabled) DesktopTheme.accent else DesktopTheme.border,
                                     bevelHighlight = DesktopTheme.bevelHighlight,
                                     cornerRadius = DesktopTheme.controlRadius,
                                 )
-                        } else {
-                            Modifier
+                            hovered && enabled -> Modifier
+                                .background(DesktopTheme.hoverSlot, DesktopTheme.controlShape)
+                                .border(
+                                    1.dp,
+                                    if (focused && keyboard && enabled) DesktopTheme.accent else Color.Transparent,
+                                    DesktopTheme.controlShape,
+                                )
+                            focused && keyboard && enabled -> Modifier
+                                .border(1.dp, DesktopTheme.accent, DesktopTheme.controlShape)
+                            else -> Modifier
                         },
                     )
+                    .onFocusChanged {
+                        focused = it.isFocused
+                        WindowKeys.focusNavigation(owner, enabled && it.isFocused)
+                    }
                     .semantics { selectedSemantics = active }
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        enabled = enabled,
+                        interactionSource = interactions,
                         indication = null,
-                        role = Role.RadioButton,
+                        role = Role.Tab,
                         onClick = { onSelect(option) },
                     )
                     .padding(horizontal = 10.dp),
@@ -159,85 +211,138 @@ internal fun SettingsFullSliderRow(
     snapToStep: Boolean = true,
     enabled: Boolean = true,
 ) {
+    val searchQuery = LocalSettingsSearchQuery.current
+    val searchHit = remember(searchQuery, label, note) {
+        if (searchQuery.isBlank()) {
+            false
+        } else {
+            val haystack = "$label ${note.orEmpty()}".lowercase()
+            searchQuery.trim().lowercase().split(Regex("\\s+")).all { it in haystack }
+        }
+    }
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
+            .background(
+                if (searchHit) DesktopTheme.activeSlot.copy(alpha = 0.35f) else Color.Transparent,
+                PropertyControlShape,
+            )
+            .drawBehind {
+                if (searchHit) {
+                    drawLine(
+                        DesktopTheme.accent,
+                        Offset(2.dp.toPx(), 8.dp.toPx()),
+                        Offset(2.dp.toPx(), size.height - 8.dp.toPx()),
+                        strokeWidth = 2.dp.toPx(),
+                    )
+                }
+            }
             .reportHelp(note)
             .padding(horizontal = ROW_INSET, vertical = DesktopSpacing.space3),
     ) {
         val readout = format(value)
         if (maxWidth >= 420.dp) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
-                    if (!note.isNullOrBlank()) {
-                        Spacer(Modifier.height(DesktopSpacing.space1))
-                        Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-                    }
-                }
-                Spacer(Modifier.width(DesktopSpacing.space4))
-                Row(
-                    modifier = Modifier.width(226.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SettingsSliderTrack(
-                        value = value,
-                        range = range,
-                        step = step,
-                        snapToStep = snapToStep,
-                        enabled = enabled,
-                        onValue = onValue,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(DesktopSpacing.space2))
-                    Box(
-                        modifier = Modifier
-                            .width(58.dp)
-                            .height(26.dp)
-                            .clip(DesktopTheme.controlShape)
-                            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
-                            .border(1.dp, DesktopTheme.border, DesktopTheme.controlShape)
-                            .padding(horizontal = 7.dp),
-                        contentAlignment = Alignment.CenterEnd,
-                    ) {
-                        Text(
-                            readout,
-                            color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted,
-                            style = DesktopTheme.numeric,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+            SliderRowWide(label, note, readout, value, range, step, snapToStep, enabled, onValue)
         } else {
-            Column(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
-                        if (!note.isNullOrBlank()) {
-                            Spacer(Modifier.height(DesktopSpacing.space1))
-                            Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-                        }
-                    }
-                    Spacer(Modifier.width(DesktopSpacing.space3))
-                    Text(
-                        readout,
-                        color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted,
-                        style = DesktopTheme.numeric,
-                        maxLines = 1,
-                    )
-                }
-                Spacer(Modifier.height(DesktopSpacing.space2))
-                SettingsSliderTrack(
-                    value = value,
-                    range = range,
-                    step = step,
-                    snapToStep = snapToStep,
-                    enabled = enabled,
-                    onValue = onValue,
+            SliderRowStacked(label, note, readout, value, range, step, snapToStep, enabled, onValue)
+        }
+    }
+}
+
+@Composable
+private fun SliderRowWide(
+    label: String,
+    note: String?,
+    readout: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    step: Float,
+    snapToStep: Boolean,
+    enabled: Boolean,
+    onValue: (Float) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
+            if (!note.isNullOrBlank()) {
+                Spacer(Modifier.height(DesktopSpacing.space1))
+                Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+            }
+        }
+        Spacer(Modifier.width(DesktopSpacing.space4))
+        Row(
+            modifier = Modifier.width(226.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SettingsSliderTrack(
+                value = value,
+                range = range,
+                step = step,
+                snapToStep = snapToStep,
+                enabled = enabled,
+                onValue = onValue,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(DesktopSpacing.space2))
+            Box(
+                modifier = Modifier
+                    .width(58.dp)
+                    .height(26.dp)
+                    .clip(DesktopTheme.controlShape)
+                    .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+                    .border(1.dp, DesktopTheme.border, DesktopTheme.controlShape)
+                    .padding(horizontal = 7.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Text(
+                    readout,
+                    color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted,
+                    style = DesktopTheme.numeric,
+                    maxLines = 1,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SliderRowStacked(
+    label: String,
+    note: String?,
+    readout: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    step: Float,
+    snapToStep: Boolean,
+    enabled: Boolean,
+    onValue: (Float) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
+                if (!note.isNullOrBlank()) {
+                    Spacer(Modifier.height(DesktopSpacing.space1))
+                    Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                }
+            }
+            Spacer(Modifier.width(DesktopSpacing.space3))
+            Text(
+                readout,
+                color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted,
+                style = DesktopTheme.numeric,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.height(DesktopSpacing.space2))
+        SettingsSliderTrack(
+            value = value,
+            range = range,
+            step = step,
+            snapToStep = snapToStep,
+            enabled = enabled,
+            onValue = onValue,
+        )
     }
 }
 
@@ -285,23 +390,34 @@ internal fun SettingsSchematicTile(
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    role: Role = Role.RadioButton,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     val fill = if (selected) DesktopTheme.controlHover else DesktopTheme.panelField
-    val rim = if (selected) DesktopTheme.accent else DesktopTheme.borderSubtle
+    val rim = when {
+        focused && keyboard -> DesktopTheme.accent
+        selected -> DesktopTheme.accent
+        else -> DesktopTheme.borderSubtle
+    }
     val base = modifier
         .fillMaxWidth()
         .clip(DesktopTheme.surfaceShape)
         .background(fill)
-        .border(1.dp, rim, DesktopTheme.surfaceShape)
+        .border(if (focused && keyboard) 2.dp else 1.dp, rim, DesktopTheme.surfaceShape)
         .then(if (onClick != null && !selected) Modifier.hoverFill(DesktopTheme.surfaceShape) else Modifier)
         .then(
             if (onClick != null) {
-                Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onClick,
-                )
+                Modifier
+                    .onFocusChanged { focused = it.isFocused }
+                    .semantics { if (role == Role.RadioButton) selectedSemantics = selected }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = role,
+                        onClick = onClick,
+                    )
             } else {
                 Modifier
             },

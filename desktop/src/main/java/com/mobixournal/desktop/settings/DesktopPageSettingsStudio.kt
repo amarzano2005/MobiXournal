@@ -42,13 +42,17 @@ internal fun DefaultSheetSettingsStudio(policy: DesktopSettingsState) {
         d.style == PageSetupSpecs.DEFAULT_STYLE &&
         abs(d.rulingMm - PageSetupSpecs.DEFAULT_RULING_MM) < 0.05 &&
         d.colorArgb == PageSetupSpecs.DEFAULT_COLOR &&
-        abs(d.stepMm - PageSizeStep.DEFAULT_MM) < 0.05 &&
         unit == PageSizeUnit.MM
+    val stepModified = abs(d.stepMm - PageSizeStep.DEFAULT_MM) >= 0.05
 
     SettingsGroup(
         title = "Default new page",
         onReset = {
+            val savedStep = d.stepMm
             d.reset()
+            if (abs(savedStep - PageSizeStep.DEFAULT_MM) >= 0.05) {
+                d.pickStepMm(savedStep)
+            }
             policy.pickPageSizeUnit(PageSizeUnit.MM)
             pickingTint = false
             customMode = false
@@ -71,7 +75,14 @@ internal fun DefaultSheetSettingsStudio(policy: DesktopSettingsState) {
         }
     }
 
-    SettingsGroup(title = "Page resizing") {
+    SettingsGroup(
+        title = "Page resizing",
+        onReset = {
+            d.pickStepMm(PageSizeStep.DEFAULT_MM)
+            policy.noteChange("Quick-size step restored")
+        },
+        resetEnabled = stepModified,
+    ) {
         SettingsRow(
             label = "Quick-size step",
             note = "Increment used by the Page menu width and height +/- buttons.",
