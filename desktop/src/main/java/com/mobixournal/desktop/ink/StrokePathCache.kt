@@ -94,6 +94,7 @@ internal object StrokePathCache {
     /** A stroke is a figure when explicitly marked or when it has constant width and zero telemetry dtMs. */
     internal fun isFigure(stroke: Stroke): Boolean {
         if (FigurePins.isFigureStroke(stroke)) return true
+        if (stroke.tool == Tool.HIGHLIGHTER) return false
         if (stroke.uniformWidth && stroke.points.isNotEmpty() && stroke.points.all { it.dtMs == 0 }) {
             return true
         }

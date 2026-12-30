@@ -507,4 +507,27 @@ class DesktopShapeRecognitionTest {
             tab.document.close()
         }
     }
+
+    @Test
+    fun onLiftRecognitionSkipsHighlighterStrokes() {
+        val (tab, _) = fixture(recognizeShapes = true)
+        try {
+            val samples = (0..12).map { i ->
+                val x = 80.0 + i * 16.0
+                val y = 220.0 + if (i % 2 == 0) 0.0 else 1.0
+                InkSample(x, y, 1f, pointer(x.toFloat(), y.toFloat(), InkPointerPhase.MOVE, 1_000L + i * 10L))
+            }
+            val candidates = com.mobixournal.desktop.sheet.classifyOnLiftOnTab(
+                tab = tab,
+                drawnTool = com.mobixournal.format.model.Tool.HIGHLIGHTER,
+                samples = samples,
+                ink = DesktopInk(width = 12f),
+                recognitionSensitivity = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
+                zoom = 1f,
+            )
+            assertTrue("highlighter must not auto-recognise on lift", candidates.isEmpty())
+        } finally {
+            tab.document.close()
+        }
+    }
 }

@@ -142,7 +142,6 @@ internal fun DrawingSurfaceView.paint() {
         drawRadialHud(canvas)
     } finally {
         holder.unlockCanvasAndPost(canvas)
-        lowLatency.onMainFramePosted()
         if (!firstFrameNotified && layout.boxes.isNotEmpty()) { firstFrameNotified = true; onFirstFrameDrawn?.invoke() }
         reportFrame(System.nanoTime() - frameStarted)
     }

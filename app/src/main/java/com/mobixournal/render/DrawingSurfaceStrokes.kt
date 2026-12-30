@@ -66,7 +66,7 @@ internal fun DrawingSurfaceView.startStrokeFrom(start: InkPointer) {
         }
         // Hold-to-snap starts counting from where the tip first landed.
         holdSnap.start(ink.current)
-        onLowLatencyStrokeStart(box)
+        onLowLatencyStrokeStart()
     }
 }
 
@@ -387,15 +387,16 @@ internal fun DrawingSurfaceView.commitCurrent() {
         return
     }
     // Lift-off ends any pending hold, and a stroke the hold already snapped stays snapped.
-    val raw = ink.current ?: run { holdSnap.reset(); lowLatency.cancelFront(); return }
+    val raw = ink.current ?: run { holdSnap.reset(); lowLatency.clearPrediction(); return }
     ink.current = null
-    lowLatency.deferDismissUntilPaint()
+    lowLatency.clearPrediction()
     val wasShaping = shapeDraft.active
     shapeDraft.finish()
     val keepInk = holdSnap.wasKeepInkChosen(raw.size)
     val heldMatch = holdSnap.takeMatch(raw.size)
     val heldFigure = heldMatch?.figure
     val beforeDoc = session.baseline
+    if (!wasShaping && tool == Tool.HIGHLIGHTER && heldFigure == null && commitMagneticHighlighter(raw)) return
     var figure: RecognisedFigure? = null
     if (!wasShaping) shapeCandidates.flushPendingAcceptance(edits)
 
@@ -430,7 +431,6 @@ internal fun DrawingSurfaceView.commitCurrent() {
         render(); return
     }
     val finalPts = if (wasShaping) magnetised(pts, true) else InkGeometry.ensureDotPoints(magnetised(pts, false), tool)
-    if (!wasShaping && tool == Tool.HIGHLIGHTER && commitMagneticHighlighter(finalPts)) return
     if (finalPts.size >= 2) {
         if (!wasShaping && !keepInk && raw.size >= 2 && tool == Tool.PEN && recognizeShapes) {
             if ((figure == null || figure.kind == FigureKind.LINE) && tryCommitMultiStrokePolygon(ink.currentPage, raw)) {
@@ -498,7 +498,7 @@ private fun DrawingSurfaceView.discardShaping() {
     ink.current = null
     ink.currentStrokes = null
     shapeDraft.finish()
-    holdSnap.reset(); lowLatency.cancelFront()
+    holdSnap.reset(); lowLatency.clearPrediction()
     render()
 }
 
@@ -511,7 +511,7 @@ private fun DrawingSurfaceView.commitInsertionShapes(): Boolean {
         ink.current = null
         ink.currentStrokes = null
         shapeDraft.finish()
-        holdSnap.reset(); lowLatency.cancelFront()
+        holdSnap.reset(); lowLatency.clearPrediction()
         commitTableInsertion()
         return true
     }
@@ -520,7 +520,7 @@ private fun DrawingSurfaceView.commitInsertionShapes(): Boolean {
         ink.current = null
         ink.currentStrokes = null
         shapeDraft.finish()
-        holdSnap.reset(); lowLatency.cancelFront()
+        holdSnap.reset(); lowLatency.clearPrediction()
         commitCircuitInsertion(kind)
         return true
     }

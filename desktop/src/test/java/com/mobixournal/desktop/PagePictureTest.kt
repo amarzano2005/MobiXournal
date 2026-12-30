@@ -830,6 +830,47 @@ class PagePictureTest {
         }
     }
 
+    @Test
+    fun `surface cache keys context identity by native pointer and rebuilds when pointer changes`() {
+        var ctxPtr = 1001L
+        val cache = com.mobixournal.desktop.sheet.PageSurfaceCache { null to ctxPtr }
+        val target = org.jetbrains.skia.Surface.makeRasterN32Premul(64, 64)
+        var replays = 0
+        try {
+            fun drawFrame() {
+                cache.drawOrReplay(
+                    native = target.canvas,
+                    viewW = 64,
+                    viewH = 64,
+                    offsetX = 0f,
+                    offsetY = 0f,
+                    zoom = 1f,
+                    records = 1,
+                    chunkRecords = 0,
+                    tails = emptyList(),
+                    allowOffscreen = true,
+                    replayAll = { replays++ },
+                )
+            }
+            drawFrame()
+            assertEquals("first frame waits to settle", 0, cache.builds)
+            drawFrame()
+            assertEquals("second frame builds cached surface", 1, cache.builds)
+            drawFrame()
+            assertEquals("same native pointer reuses cached surface", 1, cache.builds)
+            assertEquals("same native pointer blits twice", 2, cache.blits)
+            assertEquals(2, replays)
+
+            ctxPtr = 2002L
+            drawFrame()
+            assertEquals("changed native pointer rebuilds surface", 2, cache.builds)
+            assertEquals(3, replays)
+        } finally {
+            cache.close()
+            target.close()
+        }
+    }
+
     /** One frame of a scene, as ARGB pixels. */
     private fun headless(width: Int, height: Int, content: @androidx.compose.runtime.Composable () -> Unit): IntArray {
         val scene = ImageComposeScene(width, height, Density(1f)) { content() }

@@ -114,6 +114,23 @@ class StrokePathCacheTest {
         assertTrue(withPoly.polyline != null)
     }
 
+    @Test
+    fun `freehand highlighter with zero dtMs is not classified as a figure`() {
+        val hl = Stroke(
+            Tool.HIGHLIGHTER, 0x7FFFFF00, "round",
+            listOf(
+                StrokePoint(10.0, 20.0, 12.0, dtMs = 0),
+                StrokePoint(30.0, 24.0, 12.0, dtMs = 0),
+                StrokePoint(50.0, 20.0, 12.0, dtMs = 0),
+            ),
+            uniformWidth = true,
+        )
+        assertEquals(false, StrokePathCache.isFigure(hl))
+
+        val markedFigure = hl.copy(extraAttrs = com.mobixournal.render.FigurePins.FIGURE_ATTRS)
+        assertTrue(StrokePathCache.isFigure(markedFigure))
+    }
+
     private companion object {
         /** The identity a draft lives in — the canvas's own state list, in the window. */
         val DRAFT = Any()

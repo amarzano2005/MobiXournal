@@ -424,7 +424,7 @@ private fun DrawingSurfaceView.settleInterruptedMutations() {
 /** Drop any in-progress draw/erase/place/band/move without committing (a stylus is taking over). */
 internal fun DrawingSurfaceView.abandonInProgress() {
     dismissRadialHud(commit = false)
-    scroll.stopAutoScroll(); holdSnap.reset(); lowLatency.cancelFront()
+    scroll.stopAutoScroll(); holdSnap.reset(); lowLatency.clearPrediction()
     settleInterruptedMutations()
     ink.current = null; ink.currentStrokes = null; shapeDraft.finish(); erasing = false; placing = false
     scroll.active = false; textSelecting = false; textHandleDrag.grab = null
@@ -441,7 +441,7 @@ internal fun DrawingSurfaceView.cancelGesture() {
     val wasPinching = scroll.pinching
     val wasScrolling = scroll.active
     dismissRadialHud(commit = false)
-    momentum.stop(); scroll.stopAutoScroll(); holdSnap.reset(); lowLatency.cancelFront()
+    momentum.stop(); scroll.stopAutoScroll(); holdSnap.reset(); lowLatency.clearPrediction()
     guideDrag.end(null)
     ink.current = null; ink.currentStrokes = null; shapeDraft.finish(); splineDraft.cancelDrag()
     scroll.active = false; erasing = false; placing = false
@@ -495,7 +495,7 @@ internal fun DrawingSurfaceView.beginScroll(event: MotionEvent) {
     val hadVisualDraft = ink.inProgress || gestures.banding || backgroundSelecting ||
         vspace.active || splineDraft.draggingGesture
     if (erasing || gestures.transforming || vspace.active) settleInterruptedMutations() else session.abort()
-    scroll.stopAutoScroll(); holdSnap.reset(); lowLatency.cancelFront()
+    scroll.stopAutoScroll(); holdSnap.reset(); lowLatency.clearPrediction()
     ink.current = null; ink.currentStrokes = null; shapeDraft.finish(); splineDraft.cancelDrag()
     erasing = false
     lastErasePtX = Double.NaN; lastErasePtY = Double.NaN; lastErasePage = -1; placing = false; backgroundSelecting = false

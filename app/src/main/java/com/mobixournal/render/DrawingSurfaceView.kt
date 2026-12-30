@@ -1341,7 +1341,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         pendingGuide?.let { pendingGuide = null; placeGuide(it) }
         paint()
     }
-    override fun surfaceDestroyed(holder: SurfaceHolder) { firstFrameNotified = false; momentum.stop(); lowLatency.cancelFront() }
+    override fun surfaceDestroyed(holder: SurfaceHolder) { firstFrameNotified = false; momentum.stop(); lowLatency.clearPrediction() }
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)

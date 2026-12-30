@@ -5,11 +5,11 @@ import com.mobixournal.format.model.Tool
 import kotlin.math.hypot
 
 /**
- * Pure filtering, eligibility and handoff rules for Android low-latency pen rendering.
+ * Pure filtering and segment rules for Android visual-only stylus prediction.
  *
- * Predicted tip points are visual-only: they never enter the stored stroke or undo history, and
- * are capped in both step distance and total reach so a sharp reversal cannot overshoot across the
- * sheet. Keeping this logic Android-free lets [PredictedInkFilterTest] pin every rule on the JVM.
+ * Predicted tip points never enter the stored stroke or undo history, and are clamped in both step
+ * distance and total reach so a sharp reversal cannot overshoot across the sheet. Keeping this
+ * logic Android-free lets [PredictedInkFilterTest] pin every rule on the JVM.
  */
 internal object PredictedInkFilter {
     const val MAX_POINTS = 4
@@ -60,28 +60,6 @@ internal object PredictedInkFilter {
     }
 
     /**
-     * True when the live stroke may paint on the transparent front-buffered overlay.
-     *
-     * Highlighters require `BlendMode.MULTIPLY` against the underlying page pixels, translucent pen
-     * strokes cannot split across passes without alpha stacking at the join, and shape/spline/hold
-     * previews draw guides directly on the main surface.
-     */
-    fun canUseFrontBuffer(
-        tool: Tool,
-        colorArgb: Int,
-        shapeActive: Boolean,
-        splineMode: Boolean,
-        holdSnapped: Boolean,
-        rendererReady: Boolean,
-    ): Boolean =
-        rendererReady &&
-            tool == Tool.PEN &&
-            (colorArgb ushr 24) == 0xFF &&
-            !shapeActive &&
-            !splineMode &&
-            !holdSnapped
-
-    /**
      * Split a live stroke into the real segment (expanding a stationary tap into a visible dot) and
      * the predicted continuation anchored at the last real sample.
      */
@@ -100,48 +78,5 @@ internal object PredictedInkFilter {
             emptyList()
         }
         return drawReal to drawTail
-    }
-}
-
-/**
- * Tracks ownership of the front-buffered overlay across stroke start, commit and main-surface
- * paint so a committed stroke never blinks out before the main buffer displays it, and a fast
- * second stroke never gets cleared by the first stroke's delayed paint callback.
- */
-internal class LowLatencyHandoffState {
-    var frontActive: Boolean = false
-        private set
-    var pendingDismissAfterPaint: Boolean = false
-        private set
-
-    /** Return true if a stale front-buffered layer must be cancelled immediately. */
-    fun onStrokeStart(useFront: Boolean): Boolean {
-        val wasShowing = frontActive || pendingDismissAfterPaint
-        frontActive = useFront
-        pendingDismissAfterPaint = false
-        return !useFront && wasShowing
-    }
-
-    /** Defer hiding the front buffer until the main surface posts a frame carrying the committed stroke. */
-    fun onCommitStroke(): Boolean {
-        if (!frontActive) return false
-        frontActive = false
-        pendingDismissAfterPaint = true
-        return true
-    }
-
-    /** Return true when the main surface just posted the frame replacing a committed front stroke. */
-    fun onMainFramePosted(): Boolean {
-        if (!pendingDismissAfterPaint || frontActive) return false
-        pendingDismissAfterPaint = false
-        return true
-    }
-
-    /** Immediately drop front-buffer ownership (cancel, abort, hold-snap takeover, or teardown). */
-    fun onCancelFront(): Boolean {
-        if (!frontActive && !pendingDismissAfterPaint) return false
-        frontActive = false
-        pendingDismissAfterPaint = false
-        return true
     }
 }

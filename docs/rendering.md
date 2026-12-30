@@ -246,12 +246,13 @@ cannot open a document; PDFBox continues to own vector export (`DesktopPdfPainte
 extraction. `PageBackdrop` draws cached stand-in tiles across zoom buckets, prefetches a 1-cell ring
 (4 tiles/frame under 75% cache), and defers new PDF work during wheel/dial zoom bursts (120 ms idle settle).
 Desktop `PagePicture` owns a viewport-sized offscreen Skia surface cache (`PageSurfaceCache`): it uses a GPU
-render target when a live `DirectContext` owns the canvas (software raster fallback in headless tests),
-waits for 2 identical frames to settle so zoom bursts and mid-drag edits replay directly without allocation
-thrash, stamps newly appended tails onto the existing surface without re-rendering the base, and composites
-the interactive PDF underlay inside the surface (keyed on `backdrop.version`) so `BlendMode.Multiply`
-highlighters stay GPU-cached and stamp incrementally on lift (bypassing offscreen caching only when a caller
-skips the PDF underlay without supplying `externalUnderlay`).
+render target when a live `DirectContext` owns the canvas (keyed by native `_ptr` because Skiko wraps each
+`recordingContext` call in a new `RefCnt` object, closed immediately after use; software raster fallback in
+headless tests), waits for 2 identical frames to settle so zoom bursts and mid-drag edits replay directly
+without allocation thrash, stamps newly appended tails onto the existing surface without re-rendering the
+base, and composites the interactive PDF underlay inside the surface (keyed on `backdrop.version`) so
+`BlendMode.Multiply` highlighters stay GPU-cached and stamp incrementally on lift (bypassing offscreen
+caching only when a caller skips the PDF underlay without supplying `externalUnderlay`).
 Both desktop caches are asked from **two lanes** — the canvas on the window's thread and the page list's
 thumbnails on their own — so only their maps are guarded: a stroke's outline is built and a page's
 backdrop raster is rendered *outside* the lock, or a background thumbnail would hold the monitor for a
@@ -273,4 +274,4 @@ Backend path assembly/submission and the desktop bounds walk remain linear in st
 incremental geometry computation, not a claim of constant-time rendering for arbitrarily long ink.
 On Android, `ElementRenderer` lays out plain and rich text at a zoom-invariant canonical scale (`TEXT_LAYOUT_SCALE = 4f`) with `SUBPIXEL_TEXT_FLAG | LINEAR_TEXT_FLAG | HINTING_OFF`, `RelativeSizeSpan`, and identity-cached `StaticLayout`s drawn via `canvas.scale`, `BackgroundRenderer` draws whole-page PDF/pixmap backdrops at exact float bounds so text and ink never wobble during zoom, and `InlineTextBoxOverlay` suppresses `ViewportReportThrottle` (`setInlineTextOverlayActive`) so pan/pinch updates stay locked to the page frame-by-frame.
 
-For live stylus ink on Android, `CanvasLowLatencyInk` pairs `androidx.input:input-motionprediction` (`MotionEventPredictor`) with an API 29+ `CanvasFrontBufferedRenderer` overlay (`androidx.graphics:graphics-core`). Predicted tip points pass through `PredictedInkFilter` (bounded in step/reach, count-capped, guide-projected) and are visual-only — never stored in the document or undo history. Opaque freehand pen strokes render directly onto the transparent front buffer, keyed on a per-stroke `draftKey` so `IncrementalTaper` stays incremental, and `LowLatencyHandoffState` keeps the front layer visible until the main surface posts the frame carrying the committed stroke (`onMainFramePosted`). Highlighters (`BlendMode.MULTIPLY`), translucent pen ink, shapes, splines, hold-to-snap previews, and API 26–28 devices fall back to the main surface while keeping the predicted tip unified for translucent/multiply ink so alpha never stacks at the join.
+For live stylus ink on Android, `CanvasLowLatencyInk` pairs `androidx.input:input-motionprediction` (`MotionEventPredictor`) with `PredictedInkFilter` (bounded in step/reach, count-capped, guide-projected) directly on `DrawingSurfaceView`'s single hardware-accelerated surface. Predicted tip points are visual-only — never stored in the document or undo history — and rendering on the main surface keeps commit atomic with zero cross-layer blink or HWC toggle (translucent/multiply ink draws real + predicted points in one pass so alpha never stacks at the join). Automatic `ON_LIFT` shape recognition runs only on `Tool.PEN` in both shells (`HoldSnap` still supports intentional holds), magnetic PDF highlighting on Android runs on raw highlighter points before simplification, and Desktop `StrokePathCache.isFigure` leaves freehand highlighters smoothed.

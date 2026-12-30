@@ -3,7 +3,6 @@ package com.mobixournal.render
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Tool
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -95,19 +94,6 @@ class PredictedInkFilterTest {
     }
 
     @Test
-    fun canUseFrontBufferOnlyForOpaqueFreehandPen() {
-        val opaqueBlack = 0xFF000000.toInt()
-        val translucentBlack = 0x80000000.toInt()
-        assertTrue(PredictedInkFilter.canUseFrontBuffer(Tool.PEN, opaqueBlack, false, false, false, true))
-        assertFalse(PredictedInkFilter.canUseFrontBuffer(Tool.HIGHLIGHTER, opaqueBlack, false, false, false, true))
-        assertFalse(PredictedInkFilter.canUseFrontBuffer(Tool.PEN, translucentBlack, false, false, false, true))
-        assertFalse(PredictedInkFilter.canUseFrontBuffer(Tool.PEN, opaqueBlack, true, false, false, true))
-        assertFalse(PredictedInkFilter.canUseFrontBuffer(Tool.PEN, opaqueBlack, false, true, false, true))
-        assertFalse(PredictedInkFilter.canUseFrontBuffer(Tool.PEN, opaqueBlack, false, false, true, true))
-        assertFalse(PredictedInkFilter.canUseFrontBuffer(Tool.PEN, opaqueBlack, false, false, false, false))
-    }
-
-    @Test
     fun buildRenderSegmentsExpandsDotAndAnchorsPredictedTail() {
         val single = listOf(StrokePoint(5.0, 6.0, 2.0))
         val (dotReal, dotTail) = PredictedInkFilter.buildRenderSegments(single, emptyList(), Tool.PEN)
@@ -121,36 +107,5 @@ class PredictedInkFilterTest {
         assertEquals(2, tail.size)
         assertEquals(line.last(), tail.first())
         assertEquals(predicted.last(), tail.last())
-    }
-
-    @Test
-    fun handoffStateDefersDismissalAndProtectsRapidSecondStroke() {
-        val state = LowLatencyHandoffState()
-        assertFalse(state.onStrokeStart(useFront = true))
-        assertTrue(state.frontActive)
-        assertTrue(state.onCommitStroke())
-        assertFalse(state.frontActive)
-        assertTrue(state.pendingDismissAfterPaint)
-        assertTrue(state.onMainFramePosted())
-        assertFalse(state.pendingDismissAfterPaint)
-        assertFalse(state.onMainFramePosted())
-
-        // Rapid second stroke arrives before the first stroke's main frame posts.
-        assertFalse(state.onStrokeStart(useFront = true))
-        assertTrue(state.onCommitStroke())
-        assertFalse(state.onStrokeStart(useFront = true))
-        assertFalse(state.onMainFramePosted())
-        assertTrue(state.frontActive)
-
-        // Switching to a non-front-buffered tool cancels the stale overlay immediately.
-        assertTrue(state.onStrokeStart(useFront = false))
-        assertFalse(state.frontActive)
-        assertFalse(state.pendingDismissAfterPaint)
-
-        // Mid-stroke cancel drops ownership at once.
-        assertFalse(state.onStrokeStart(useFront = true))
-        assertTrue(state.onCancelFront())
-        assertFalse(state.frontActive)
-        assertFalse(state.onCancelFront())
     }
 }

@@ -31,13 +31,12 @@ fun DrawingSurfaceView.selectionIsHighlighterOnly(): Boolean {
  *
  * The recogniser gets the **raw** samples, not the thinned ones: another implementation of the same
  * algorithm feeds it the whole recorded stroke, and thinning first would hide exactly the dense
- * detail its piecewise line fit reads to find corners. The highlighter is included because desktop
- * Xournal++ gives it the same recogniser — whether the result is *kept* as a figure is
- * [commitRecognisedFigure]'s decision, not this one's.
+ * detail its piecewise line fit reads to find corners. Automatic `ON_LIFT` recognition runs only on
+ * [Tool.PEN] so freehand highlighter bands are never warped on lift (`HoldSnap` still supports
+ * explicit holds, and [MagneticHighlighter] handles PDF text lines separately).
  */
 internal fun DrawingSurfaceView.recogniseStroke(raw: List<StrokePoint>): RecognisedFigure? {
-    val recognisable = tool == Tool.PEN || tool == Tool.HIGHLIGHTER
-    if (!recognizeShapes || !recognisable || raw.isEmpty()) return null
+    if (!recognizeShapes || tool != Tool.PEN || raw.isEmpty()) return null
     val activeElements = pageAt(ink.currentPage)?.let { p ->
         p.layers.getOrNull(resolvedActiveLayer(p))?.elements
     }.orEmpty()

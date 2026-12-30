@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-post-stroke-refresh-and-highlighter"
+title = "Fix post-stroke refresh on desktop and Android and highlighter lift distortion"
+description = "Fixed three post-stroke regressions. Desktop PageSurfaceCache.kt now keys DirectContext identity by Skiko native _ptr (instead of wrapper === identity, which missed every frame on real GPU hardware because recordingContext allocates a new RefCnt wrapper each call) and closes the wrapper in finally. Android CanvasLowLatencyInk.kt and PredictedInkFilter.kt drop the separate CanvasFrontBufferedRenderer overlay and unused androidx.graphics:graphics-core dependency, keeping MotionEventPredictor visual-only prediction directly on DrawingSurfaceView's single surface for atomic zero-blink commits. Disabled automatic ON_LIFT shape recognition for Tool.HIGHLIGHTER in DrawingSurfaceFigures.kt and PageInkShapeCommit.kt (preserving HoldSnap and MagneticHighlighter), moved Android commitMagneticHighlighter(raw) before simplification/recognition in DrawingSurfaceStrokes.kt, and updated Desktop StrokePathCache.isFigure to return false for freehand Tool.HIGHLIGHTER strokes so they remain smoothed after lift. Updated docs/rendering.md and added tests in PagePictureTest, StrokePathCacheTest, and DesktopShapeRecognitionTest (updating PredictedInkFilterTest). Verified via :app:testGithubDebugUnitTest (targeted + guards), :app:compileGithubDebugAndroidTestKotlin, :desktop:test (PagePictureTest, StrokePathCacheTest, DesktopShapeRecognitionTest), :desktop:createDistributable -PdesktopOnly, and scripts/release-apk.sh --fast (MobiXournal-2.7.3.apk, 60389253 bytes). No emulator run was requested."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-30
+completed = 2026-12-30
+tags = []
+design = "none: rendering cache and stylus commit fixes with no UI chrome or control changes"
+
+[[task]]
 id = "android-low-latency-pen-ink"
 title = "Android low-latency pen-to-glass with MotionEventPredictor and CanvasFrontBufferedRenderer"
 description = "Added androidx.input:input-motionprediction:1.0.1 and androidx.graphics:graphics-core:1.0.4 in gradle/libs.versions.toml and app/build.gradle.kts. Added optional draftKey to StrokePainter.draw so IncrementalTaper remains incremental across shallow-copied front-buffer frames. Created pure PredictedInkFilter.kt (step/reach/count clamping, guide projection, front-buffer eligibility, LowLatencyHandoffState) and CanvasLowLatencyInk.kt (MotionEventPredictor visual-only tail plus API 29+ CanvasFrontBufferedRenderer overlay with transparent multi-buffer clear and post-unlockCanvasAndPost flicker-free dismissal). Wired into DrawingSurfaceView, DrawingSurfacePaint, DrawingSurfaceStrokes, DrawingSurfaceInput, CanvasPdfText, and CanvasShapeCandidates without increasing DrawingSurfaceView mutable members or canvas file count. Added PredictedInkFilterTest (7 tests) and updated docs/rendering.md. Verified via :app:testGithubDebugUnitTest (79/81 passed, only the 2 pre-existing PackageStructureTest failures on main), :app:compileGithubDebugAndroidTestKotlin, :desktop:createDistributable -PdesktopOnly, and scripts/release-apk.sh --fast (MobiXournal-2.7.3.apk, 61290776 bytes). No emulator run was requested."

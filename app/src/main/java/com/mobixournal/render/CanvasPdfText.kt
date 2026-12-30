@@ -130,7 +130,7 @@ internal fun DrawingSurfaceView.abortLiveInteractions(
     if (stopMomentum) momentum.stop()
     scroll.stopAutoScroll()
     holdSnap.reset()
-    lowLatency.cancelFront()
+    lowLatency.clearPrediction()
     cancelPdfTextPress()
     cancelSelectionDrag()
     taps.cancelHand()
@@ -191,7 +191,7 @@ internal fun DrawingSurfaceView.teardownSurface() {
     setPdfSource(null)
     closeImageSourceIfInitialized()
     inkCache.close()
-    lowLatency.release()
+    lowLatency.clearPrediction()
     elementRenderer.close()
 }
 

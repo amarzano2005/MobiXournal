@@ -24,11 +24,16 @@ import java.lang.reflect.Method
  * Skiko's `get_owner$skiko` owner surface), and falls back to a raster surface for software/headless
  * rendering (such as `ImageComposeScene` in tests).
  */
-internal class PageSurfaceCache {
+internal class PageSurfaceCache(
+    private val resolveContext: (Canvas) -> Pair<DirectContext?, Long> = { canvas ->
+        val ctx = liveDirectContext(canvas)
+        ctx to nativePtr(ctx)
+    },
+) {
 
     private var surface: Surface? = null
     private var snapshot: Image? = null
-    private var surfaceCtx: DirectContext? = null
+    private var surfaceCtxPtr: Long = 0L
     private var surfaceW = 0
     private var surfaceH = 0
     private var surfaceOx = Float.NaN
@@ -76,46 +81,50 @@ internal class PageSurfaceCache {
             return
         }
 
-        val ctx = liveDirectContext(native)
-        trackStability(viewW, viewH, offsetX, offsetY, zoom, records, chunkRecords, underlayVersion)
-        if (tryServeCached(native, ctx, viewW, viewH, offsetX, offsetY, zoom, records, chunkRecords, underlayVersion, tails)) {
-            return
-        }
+        val (ctx, ctxPtr) = resolveContext(native)
+        try {
+            trackStability(viewW, viewH, offsetX, offsetY, zoom, records, chunkRecords, underlayVersion)
+            if (tryServeCached(native, ctxPtr, viewW, viewH, offsetX, offsetY, zoom, records, chunkRecords, underlayVersion, tails)) {
+                return
+            }
 
-        // Wait for 2 identical frames before allocating/rebuilding so wheel/zoom bursts replay directly.
-        if (stableFrames < SETTLE_FRAMES) {
-            replayAll(native)
-            return
-        }
+            // Wait for 2 identical frames before allocating/rebuilding so wheel/zoom bursts replay directly.
+            if (stableFrames < SETTLE_FRAMES) {
+                replayAll(native)
+                return
+            }
 
-        val target = ensureSurface(ctx, viewW, viewH)
-        if (target == null) {
-            invalidate()
-            replayAll(native)
-            return
-        }
-        val sc = target.canvas
-        sc.save()
-        sc.resetMatrix()
-        sc.clear(0x00000000)
-        replayAll(sc)
-        sc.restore()
+            val target = ensureSurface(ctx, ctxPtr, viewW, viewH)
+            if (target == null) {
+                invalidate()
+                replayAll(native)
+                return
+            }
+            val sc = target.canvas
+            sc.save()
+            sc.resetMatrix()
+            sc.clear(0x00000000)
+            replayAll(sc)
+            sc.restore()
 
-        surfaceOx = offsetX
-        surfaceOy = offsetY
-        surfaceZoom = zoom
-        surfaceRecords = records
-        surfaceChunkRecords = chunkRecords
-        surfaceUnderlayVersion = underlayVersion
-        surfaceValid = true
-        builds++
-        refreshSnapshot(target, tails)
-        val img = snapshot
-        if (img != null) {
-            native.drawImage(img, 0f, 0f)
-            blits++
-        } else {
-            replayAll(native)
+            surfaceOx = offsetX
+            surfaceOy = offsetY
+            surfaceZoom = zoom
+            surfaceRecords = records
+            surfaceChunkRecords = chunkRecords
+            surfaceUnderlayVersion = underlayVersion
+            surfaceValid = true
+            builds++
+            refreshSnapshot(target, tails)
+            val img = snapshot
+            if (img != null) {
+                native.drawImage(img, 0f, 0f)
+                blits++
+            } else {
+                replayAll(native)
+            }
+        } finally {
+            ctx?.close()
         }
     }
 
@@ -139,12 +148,12 @@ internal class PageSurfaceCache {
     }
 
     private fun tryServeCached(
-        native: Canvas, ctx: DirectContext?, viewW: Int, viewH: Int,
+        native: Canvas, ctxPtr: Long, viewW: Int, viewH: Int,
         offsetX: Float, offsetY: Float, zoom: Float,
         records: Int, chunkRecords: Int, underlayVersion: Int,
         tails: List<Picture>,
     ): Boolean {
-        val matchesBase = surfaceValid && surface != null && surfaceCtx === ctx &&
+        val matchesBase = surfaceValid && surface != null && surfaceCtxPtr == ctxPtr &&
             surfaceW == viewW && surfaceH == viewH &&
             surfaceOx == offsetX && surfaceOy == offsetY && surfaceZoom == zoom &&
             surfaceRecords == records && surfaceChunkRecords == chunkRecords &&
@@ -180,7 +189,7 @@ internal class PageSurfaceCache {
         invalidate()
         surface?.close()
         surface = null
-        surfaceCtx = null
+        surfaceCtxPtr = 0L
         surfaceW = 0
         surfaceH = 0
         stableFrames = 0
@@ -214,16 +223,16 @@ internal class PageSurfaceCache {
         cachedLastTail = tails.lastOrNull()
     }
 
-    private fun ensureSurface(ctx: DirectContext?, width: Int, height: Int): Surface? {
+    private fun ensureSurface(ctx: DirectContext?, ctxPtr: Long, width: Int, height: Int): Surface? {
         val current = surface
-        if (current != null && surfaceCtx === ctx && surfaceW == width && surfaceH == height) {
+        if (current != null && surfaceCtxPtr == ctxPtr && surfaceW == width && surfaceH == height) {
             return current
         }
         snapshot?.close()
         snapshot = null
         current?.close()
         surface = null
-        surfaceCtx = null
+        surfaceCtxPtr = 0L
         val created = runCatching {
             val info = ImageInfo.makeN32Premul(width, height)
             if (ctx != null) {
@@ -233,7 +242,7 @@ internal class PageSurfaceCache {
             }
         }.getOrNull() ?: return null
         surface = created
-        surfaceCtx = ctx
+        surfaceCtxPtr = ctxPtr
         surfaceW = width
         surfaceH = height
         return created
@@ -247,15 +256,6 @@ internal class PageSurfaceCache {
         return mat[0] == 1f && mat[4] == 1f && mat[1] == 0f && mat[3] == 0f
     }
 
-    private fun liveDirectContext(native: Canvas): DirectContext? {
-        val getter = ownerGetter ?: return null
-        val owner = runCatching { getter.invoke(native) }.getOrNull() ?: return null
-        val ownerSurface = owner as? Surface ?: return null
-        if (ownerSurface.isClosed) return null
-        val ctx = runCatching { ownerSurface.recordingContext }.getOrNull() ?: return null
-        return if (ctx.isClosed) null else ctx
-    }
-
     private companion object {
         const val SETTLE_FRAMES = 2
         const val MAX_SURFACE_PIXELS = 4096L * 4096L
@@ -263,6 +263,28 @@ internal class PageSurfaceCache {
         val ownerGetter: Method? = runCatching {
             Canvas::class.java.getMethod("get_owner\$skiko")
         }.getOrNull()
+
+        val ptrGetter: Method? = runCatching {
+            org.jetbrains.skia.impl.Native::class.java.getMethod("get_ptr\$skiko")
+        }.getOrNull()
+
+        fun liveDirectContext(native: Canvas): DirectContext? {
+            val getter = ownerGetter ?: return null
+            val owner = runCatching { getter.invoke(native) }.getOrNull() ?: return null
+            val ownerSurface = owner as? Surface ?: return null
+            if (ownerSurface.isClosed) return null
+            val ctx = runCatching { ownerSurface.recordingContext }.getOrNull() ?: return null
+            if (ctx.isClosed) {
+                ctx.close()
+                return null
+            }
+            return ctx
+        }
+
+        fun nativePtr(ctx: DirectContext?): Long {
+            if (ctx == null) return 0L
+            return runCatching { ptrGetter?.invoke(ctx) as? Long }.getOrNull() ?: 0L
+        }
     }
 }
 
