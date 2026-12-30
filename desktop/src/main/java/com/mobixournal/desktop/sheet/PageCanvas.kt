@@ -230,12 +230,12 @@ private fun Modifier.textDragCursor(text: TextBoxUi, state: TextDragCursorState)
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun Modifier.hoverTracking(pointer: PenPointer, followMouse: () -> Boolean): Modifier =
     onPointerEvent(PointerEventType.Enter) { event ->
-        if (followMouse()) pointer.hover.value = event.changes.firstOrNull()?.position
+        if (followMouse()) pointer.updateHover(event.changes.firstOrNull()?.position)
     }
         .onPointerEvent(PointerEventType.Move) { event ->
-            if (followMouse()) pointer.hover.value = event.changes.firstOrNull()?.position
+            if (followMouse()) pointer.updateHover(event.changes.firstOrNull()?.position)
         }
-        .onPointerEvent(PointerEventType.Exit) { pointer.hover.value = null }
+        .onPointerEvent(PointerEventType.Exit) { pointer.updateHover(null) }
 
 /**
  * A page's size and the viewport in force for it, in the window it is being shown in.

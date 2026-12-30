@@ -62,6 +62,14 @@ internal class PenPointer {
     /** The side a scroll last ran into, for the flash that says so (`EdgeBump`). */
     val edge = EdgeBumpState()
     val hover = mutableStateOf<Offset?>(null)
+    var onHoverChanged: ((Offset) -> Unit)? = null
+
+    fun updateHover(at: Offset?) {
+        if (hover.value != at) {
+            hover.value = at
+            if (at != null) onHoverChanged?.invoke(at)
+        }
+    }
     val atNanos = mutableStateOf(0L)
     val grabLine = mutableStateOf<Double?>(null)
 

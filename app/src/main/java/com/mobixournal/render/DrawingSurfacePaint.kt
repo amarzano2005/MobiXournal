@@ -332,16 +332,10 @@ internal fun DrawingSurfaceView.drawBookmarkFlag(canvas: Canvas, box: PageBox) {
 private val bookmarkFlag = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 private val bookmarkFlagRect = RectF()
 
-/**
- * Paint one page's ink. The [InkCache] handles it as a single blit whenever it can; a gesture
- * that rewrites the page every frame (drag/resize/rotate/erase) would only thrash the raster, so
- * those fall through to submitting elements directly — as does any page too large to cache.
- */
+/** Paint one page's ink via [InkCache] (with incremental delta overlay on lift), falling back directly. */
 internal fun DrawingSurfaceView.drawPageElements(canvas: Canvas, box: PageBox) {
     val hidden = hiddenLayersFor(box)
-    // A recording playing back paints its page at the playhead instead of blitting the cache: the cached
-    // bitmap holds the recording's strokes as finished, and no blit can un-draw one that is still being
-    // written ([DrawingSurfaceKaraoke] — one page drawn directly, and only while a clip sounds).
+    // Karaoke playback paints the page directly at the playhead since cached bitmaps hold finished ink.
     val karaoke = karaokeState
     if (karaoke != null && box.page.carriesRecording(karaoke.audioFile)) {
         drawKaraokePage(canvas, box, karaoke, hidden)
@@ -354,7 +348,14 @@ internal fun DrawingSurfaceView.drawPageElements(canvas: Canvas, box: PageBox) {
     }
     val scrolling = scroll.active || momentum.isFlinging || viewport.chromeAnimating
     if (elementRenderer.hiddenTextElement == null && inkCacheUsable &&
-        inkCache.draw(canvas, box, scrollX, scrollY, hidden, preferStandIn = scrolling, skipRasterize = deferRaster())
+        inkCache.draw(
+            canvas, box, scrollX, scrollY, hidden, preferStandIn = scrolling, skipRasterize = deferRaster(),
+        ) { delta ->
+            PageRenderer.drawElementList(
+                canvas, delta, box.scale, box.leftPx - scrollX, box.topPx - scrollY,
+                strokePainter, elementRenderer, visibleBounds(box),
+            )
+        }
     ) return
     PageRenderer.drawElements(
         canvas, box.page, box.scale, box.leftPx - scrollX, box.topPx - scrollY,
@@ -362,11 +363,7 @@ internal fun DrawingSurfaceView.drawPageElements(canvas: Canvas, box: PageBox) {
     )
 }
 
-/**
- * The viewport in this page's local pt space, so [PageRenderer] can drop elements that can't be
- * on screen. At high zoom a page spans many screens, where almost every stroke is off-screen and
- * submitting it costs thousands of canvas calls Skia would only clip away.
- */
+/** The viewport in this page's local pt space, so [PageRenderer] skips off-screen elements. */
 internal fun DrawingSurfaceView.visibleBounds(box: PageBox): Bounds? {
     if (box.scale <= 0f) return null
     val s = box.scale.toDouble()

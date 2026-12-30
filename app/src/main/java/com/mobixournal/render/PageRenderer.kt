@@ -49,22 +49,33 @@ object PageRenderer {
     ) {
         page.layers.forEachIndexed { li, layer ->
             if (li in hiddenLayers) return@forEachIndexed
-            for (element in layer.elements) {
-                // A living entity is a recipe, and what goes on the canvas is its compiled ink
-                // ([LivingInk]) — the very ink the `.xopp`, PDF and SVG exports write, so the screen and
-                // the file cannot disagree about what a table or a plot looks like. It draws as several
-                // pieces, each culled on its own, so a table half off the viewport is not skipped.
-                if (element.isLivingEntity) {
-                    drawPieces(
-                        canvas, LivingInk.of(element, elements).elements, scale, offsetX, offsetY,
-                        strokes, elements, visible, strokeOverride,
-                    )
-                    continue
-                }
-                // Only the drawing thread passes a viewport, so the identity cache stays single-threaded.
-                if (visible != null && !boundsOf(element).intersects(visible)) continue
-                draw(canvas, element, scale, offsetX, offsetY, strokes, elements, strokeOverride)
+            drawElementList(canvas, layer.elements, scale, offsetX, offsetY, strokes, elements, visible, strokeOverride)
+        }
+    }
+
+    /** Draw an ordered list of elements (used by full-page renders and [InkCache] incremental stamps). */
+    fun drawElementList(
+        canvas: Canvas,
+        list: List<Element>,
+        scale: Float,
+        offsetX: Float,
+        offsetY: Float,
+        strokes: StrokePainter,
+        renderer: ElementRenderer,
+        visible: Bounds? = null,
+        strokeOverride: ((Stroke) -> Boolean)? = null,
+    ) {
+        for (element in list) {
+            if (element.isLivingEntity) {
+                drawPieces(
+                    canvas, LivingInk.of(element, renderer).elements, scale, offsetX, offsetY,
+                    strokes, renderer, visible, strokeOverride,
+                )
+                continue
             }
+            // Only the drawing thread passes a viewport, so the identity cache stays single-threaded.
+            if (visible != null && !boundsOf(element).intersects(visible)) continue
+            draw(canvas, element, scale, offsetX, offsetY, strokes, renderer, strokeOverride)
         }
     }
 

@@ -19,51 +19,13 @@ import org.jetbrains.skia.PictureRecorder
 import org.jetbrains.skia.Rect
 
 /**
- * The page, **recorded once** as a Skia picture and replayed while a stroke is drawn.
+ * Records a page as Skia pictures (underlay + chunked layers + per-lift tails) at document scale
+ * (`1 pt = density px`) so frames replay cached commands under the viewport matrix instead of
+ * recompiling living entities, measuring text, and building stroke paths per frame.
  *
- * The cost that this removes is Kotlin's, not Skia's. `drawPageContent` recompiles every living entity
- * through `LivingInk`, measures every text box, and builds a `Path` (or a whole taper outline) for each
- * of `udiff.xopp`'s four thousand strokes — four thousand allocations *per frame*, repeated at 60 or
- * 120 frames a second for ink that did not change. Recording the same calls into a picture runs all of
- * that once; a frame then replays the picture, which Skia renders on the GPU.
- *
- * This is deliberately **not** a bitmap. The first attempt rasterised the page into an offscreen image
- * and blitted it, which put every path through Skia's **software** rasteriser instead of the window's
- * GPU surface: the watchdog measured ~780 ms per rebuild on a dense sheet. A picture keeps the drawing
- * instructions, so the replay happens where the window's canvas is — on the GPU.
- *
- * Invalidated by exactly what changes the pixels: the page (an edit), the window's density, a layer
- * switched off, the paper, or another backdrop. **The viewport does not invalidate it**: the page is
- * recorded at document scale (1 pt = `density` px) and replayed under the canvas's own matrix, so a
- * scroll is a translate and a zoom is a scale — both replays, with no re-record at all
- * (`desktop-dirty-rect-pacing-for-scrolling-and-zooming`). Recording per viewport made every frame of a
- * wheel or pinch pay the full Kotlin paint again, which on `udiff.xopp` was the 3.8 ms a dense page
- * costs.
- *
- * Scaling a *picture* is not resampling: the commands are vectors, so Skia replays them under the total
- * matrix and a glyph or a path is rasterised at the device scale the window actually has. Nothing is
- * softened by the transform — the pixels are the ones the direct paint produces, and `PagePictureTest`
- * measures the difference rather than assuming it.
- *
- * ## Two pictures, because a stroke is drawn one at a time
- *
- * A re-record on every edit is the wrong price for writing: the pen lifts once per letter, and each lift
- * used to throw the sheet away and build it again (3–7 ms on a dense page — a dropped frame every
- * stroke, `desktop-stroke-latency`). So the page is kept as a **base** picture plus **tails**: the base
- * holds everything as of the last full record, and each tail holds the elements **one lift appended on
- * the top of the page's top layer** — one picture per append, in the page's own order.
- *
- * One picture per lift, not one picture re-recorded from the whole run: replaying a run from the base at
- * every lift made the cost of a lift grow with the length of the writing burst (48 strokes of freehand is
- * thousands of segments to re-record), which is exactly the stutter a writer feels between two letters of
- * the same word. A lift now records the one element it added, and painting replays base plus one picture
- * per stroke — the GPU's own work, with no Kotlin paint at all.
- *
- * A run that grows past [MAX_TAIL_ELEMENTS] folds back into a base, so a long writing run re-records once
- * every few pages of handwriting instead of recording an ever longer tail on every lift.
- *
- * A stroke being drawn does **not** invalidate either picture: that stroke is painted over them
- * (`PageCanvas`'s drafts).
+ * Invalidated only when content, density, layer visibility, paper, or backdrop changes — scrolling
+ * and zooming are transforms, and live drafts paint over the picture. Appended top-layer strokes
+ * record into incremental tails (up to [MAX_TAIL_ELEMENTS]) before folding back into chunks.
  */
 internal class PagePicture {
 
@@ -169,6 +131,8 @@ internal class PagePicture {
         skip: Element? = null,
         skipPdfUnderlay: Boolean = false,
         skipRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
+        externalUnderlay: (DrawScope.() -> Unit)? = null,
+        externalUnderlayVersion: Int = 0,
     ) {
         val externalPdf = skipPdfUnderlay && page.background is Background.Pdf
         val wanted = Key(
@@ -196,14 +160,26 @@ internal class PagePicture {
             val oy = viewport.offsetY * density
             val viewW = kotlin.math.ceil(target.size.width).toInt()
             val viewH = kotlin.math.ceil(target.size.height).toInt()
-            val allowOffscreen = !(externalPdf && hasMultiplyInk)
+            val allowOffscreen = !(externalPdf && externalUnderlay == null && hasMultiplyInk)
             val tailPics = if (tails.isEmpty()) emptyList() else tails.map { it.picture }
             surfaceCache.drawOrReplay(
                 native = canvas.nativeCanvas, viewW = viewW, viewH = viewH,
                 offsetX = ox, offsetY = oy, zoom = zoom,
                 records = records, chunkRecords = chunkRecords,
                 tails = tailPics, allowOffscreen = allowOffscreen,
-            ) { dest -> replayInto(dest, ox, oy, zoom) }
+                underlayVersion = if (externalUnderlay != null) externalUnderlayVersion else -1,
+            ) { dest ->
+                if (externalUnderlay != null) {
+                    CanvasDrawScope().draw(
+                        density = Density(density),
+                        layoutDirection = target.layoutDirection,
+                        canvas = dest.asComposeCanvas(),
+                        size = target.size,
+                        block = externalUnderlay,
+                    )
+                }
+                replayInto(dest, ox, oy, zoom)
+            }
         }
         replays++
     }

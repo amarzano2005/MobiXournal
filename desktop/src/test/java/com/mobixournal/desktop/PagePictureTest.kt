@@ -708,6 +708,128 @@ class PagePictureTest {
         assertTrue(!com.mobixournal.desktop.sheet.pageHasMultiplyInk(p, emptySet(), hl, emptySet()))
     }
 
+    @Test
+    fun `pdf page with multiply highlighter stays cached in surface cache and refreshes on underlay version`() {
+        val basePen = Stroke(
+            points = listOf(StrokePoint(20.0, 60.0, 3.0), StrokePoint(320.0, 60.0, 3.0)),
+            color = 0xFF102030.toInt(),
+            tool = Tool.PEN,
+            capStyle = "round",
+            uniformWidth = true,
+        )
+        val yellowHl = Stroke(
+            points = listOf(StrokePoint(40.0, 60.0, 18.0), StrokePoint(300.0, 60.0, 18.0)),
+            color = 0x7FFFFF00,
+            tool = Tool.HIGHLIGHTER,
+            capStyle = "round",
+            uniformWidth = true,
+        )
+        val topPen = Stroke(
+            points = listOf(StrokePoint(120.0, 30.0, 3.0), StrokePoint(120.0, 95.0, 3.0)),
+            color = 0xFFD02020.toInt(),
+            tool = Tool.PEN,
+            capStyle = "round",
+            uniformWidth = true,
+        )
+        val initial = Page(
+            width = width.toDouble(),
+            height = height.toDouble(),
+            background = Background.Pdf(filename = "sample.pdf", pageNo = 1, domain = "attach"),
+            layers = listOf(Layer(listOf(basePen, yellowHl, topPen), "Layer 1")),
+        )
+        val drawUnderlay: androidx.compose.ui.graphics.drawscope.DrawScope.(Int) -> Unit = { ver ->
+            drawRect(Color.White, size = androidx.compose.ui.geometry.Size(width.toFloat(), height.toFloat()))
+            // Dark bars simulating PDF text/vector content that multiply highlighters must preserve.
+            drawRect(
+                color = if (ver == 0) Color(0xFF111111) else Color(0xFF224488),
+                topLeft = Offset(70f, 52f),
+                size = androidx.compose.ui.geometry.Size(180f, 16f),
+            )
+        }
+        val picture = PagePicture()
+        val shot = mutableStateOf(initial)
+        val underlayVer = mutableStateOf(0)
+        val tick = mutableStateOf(0)
+        val scene = ImageComposeScene(width, height, Density(1f)) {
+            val measurer = rememberTextMeasurer()
+            Canvas(Modifier.fillMaxSize()) {
+                tick.value
+                val ver = underlayVer.value
+                picture.draw(
+                    this, shot.value, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer,
+                    skipPdfUnderlay = true,
+                    externalUnderlay = { drawUnderlay(ver) },
+                    externalUnderlayVersion = ver,
+                )
+            }
+        }
+        try {
+            // Frame 1 settles; frame 2 builds the offscreen surface with underlay + ink; frame 3 blits.
+            frame(scene)
+            assertEquals(0, picture.surfaceBuilds)
+            tick.value = 1
+            val cached = frame(scene)
+            assertEquals("PDF page with multiply highlighter must stay cached", 1, picture.surfaceBuilds)
+            assertEquals(1, picture.surfaceBlits)
+            tick.value = 2
+            frame(scene)
+            assertEquals(1, picture.surfaceBuilds)
+            assertEquals(2, picture.surfaceBlits)
+
+            val directInitial = headless(width, height) {
+                val measurer = rememberTextMeasurer()
+                Canvas(Modifier.fillMaxSize()) {
+                    drawUnderlay(0)
+                    drawPageContent(initial, 1f, measurer, skipPdfUnderlay = true)
+                }
+            }
+            assertTrue("cached PDF + multiply matches direct paint", cached.contentEquals(directInitial))
+
+            // Append a second multiply highlighter -> stamped incrementally onto the existing surface.
+            val extraHl = Stroke(
+                points = listOf(StrokePoint(80.0, 56.0, 14.0), StrokePoint(260.0, 64.0, 14.0)),
+                color = 0x7F00FF88,
+                tool = Tool.HIGHLIGHTER,
+                capStyle = "round",
+                uniformWidth = true,
+            )
+            val grown = initial.copy(
+                layers = listOf(Layer(initial.layers[0].elements + extraHl, "Layer 1")),
+            )
+            shot.value = grown
+            val appended = frame(scene)
+            assertEquals("appended highlighter stamps without surface rebuild", 1, picture.surfaceBuilds)
+            assertEquals(3, picture.surfaceBlits)
+            val directGrown = headless(width, height) {
+                val measurer = rememberTextMeasurer()
+                Canvas(Modifier.fillMaxSize()) {
+                    drawUnderlay(0)
+                    drawPageContent(grown, 1f, measurer, skipPdfUnderlay = true)
+                }
+            }
+            assertTrue("stamped multiply highlighter matches direct paint", appended.contentEquals(directGrown))
+
+            // Bumping externalUnderlayVersion refreshes surface without re-recording PagePicture ink.
+            underlayVer.value = 1
+            frame(scene)
+            assertEquals("underlay change waits one settle frame", 1, picture.surfaceBuilds)
+            tick.value = 3
+            val refreshed = frame(scene)
+            assertEquals("underlay version bump rebuilds offscreen surface", 2, picture.surfaceBuilds)
+            assertEquals("underlay refresh does not re-record vector ink", 1, picture.records)
+            val directRefreshed = headless(width, height) {
+                val measurer = rememberTextMeasurer()
+                Canvas(Modifier.fillMaxSize()) {
+                    drawUnderlay(1)
+                    drawPageContent(grown, 1f, measurer, skipPdfUnderlay = true)
+                }
+            }
+            assertTrue("refreshed PDF underlay matches direct paint", refreshed.contentEquals(directRefreshed))
+        } finally {
+            scene.close()
+        }
+    }
+
     /** One frame of a scene, as ARGB pixels. */
     private fun headless(width: Int, height: Int, content: @androidx.compose.runtime.Composable () -> Unit): IntArray {
         val scene = ImageComposeScene(width, height, Density(1f)) { content() }

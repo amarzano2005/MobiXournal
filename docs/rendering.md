@@ -235,14 +235,20 @@ Android `StrokePainter` caches unit-scale committed paths via `AndroidStrokePath
 `StrokeLod.simplifyForScale` applies only to committed low-zoom renders (Android `< 1.0×`, Desktop
 `< 0.75×`), keeping live drafts and `>= 2.0×` views exact without mutating stored stroke points.
 Android `InkCache` schedules visible non-prefetch jobs first (`InkCachePolicy`), keeps a 2-page margin
-(`INK_RETAIN_MARGIN = 2`), and both shells prefetch adjacent `.mobix` pages asynchronously. Desktop
+(`INK_RETAIN_MARGIN = 2`), and both shells prefetch adjacent `.mobix` pages asynchronously. On append-only
+lifts (evaluated by `InkCachePolicy.appendedElements`), `InkCache.draw` blits the previous raster and
+overlays up to 16 appended elements via `PageRenderer.drawElementList` while the worker copies the
+cached bitmap (pinned against `retain()` recycling) and stamps up to 160 appended elements instead of
+re-rasterising the whole page. Desktop
 `PageBackdrop` draws cached stand-in tiles across zoom buckets, prefetches a 1-cell ring (4 tiles/frame
 under 75% cache), and defers new PDF work during wheel/dial zoom bursts (120 ms idle settle).
 Desktop `PagePicture` owns a viewport-sized offscreen Skia surface cache (`PageSurfaceCache`): it uses a GPU
 render target when a live `DirectContext` owns the canvas (software raster fallback in headless tests),
 waits for 2 identical frames to settle so zoom bursts and mid-drag edits replay directly without allocation
-thrash, stamps newly appended tails onto the existing surface without re-rendering the base, and bypasses
-offscreen caching when `BlendMode.Multiply` highlighter ink sits over an external PDF underlay.
+thrash, stamps newly appended tails onto the existing surface without re-rendering the base, and composites
+the interactive PDF underlay inside the surface (keyed on `backdrop.version`) so `BlendMode.Multiply`
+highlighters stay GPU-cached and stamp incrementally on lift (bypassing offscreen caching only when a caller
+skips the PDF underlay without supplying `externalUnderlay`).
 Both desktop caches are asked from **two lanes** — the canvas on the window's thread and the page list's
 thumbnails on their own — so only their maps are guarded: a stroke's outline is built and a page's
 backdrop raster is rendered *outside* the lock, or a background thumbnail would hold the monitor for a

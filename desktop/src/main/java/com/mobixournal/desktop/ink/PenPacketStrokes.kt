@@ -110,7 +110,7 @@ internal fun PenPacketStrokes(
     // One ring update per frame, not one per packet: the driver sends 400 readings a second and each
     // write to [hover] repaints the canvas.
     val showAt: (Offset?) -> Unit = { at ->
-        if (hover.value != at) hover.value = at
+        if (hover.value != at) { hover.value = at; if (at != null) hud.onPointerAt(at, density) }
         penAtNanos.value = System.nanoTime()
     }
     val liveFocus by rememberUpdatedState(onFocusPane)

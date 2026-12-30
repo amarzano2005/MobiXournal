@@ -228,16 +228,21 @@ internal fun DrawScope.paintRecordedSheetBody(
     skipRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
 ) {
     val isPdf = page.background is com.mobixournal.format.model.Background.Pdf && backdrop != null
-    if (isPdf) {
-        drawInteractivePdfUnderlay(page, backdrop!!, viewport, zoom, density, measurer)
-    }
     if (karaokeState == null) {
+        val pdfVersion = if (isPdf) backdrop!!.version else 0
         sheetPicture.draw(
             this, page, viewport, zoom, density, backdrop, hiddenLayers, measurer, skip,
             skipPdfUnderlay = isPdf,
             skipRefs = skipRefs,
+            externalUnderlay = if (isPdf) {
+                { drawInteractivePdfUnderlay(page, backdrop!!, viewport, zoom, density, measurer) }
+            } else null,
+            externalUnderlayVersion = pdfVersion,
         )
         return
+    }
+    if (isPdf) {
+        drawInteractivePdfUnderlay(page, backdrop!!, viewport, zoom, density, measurer)
     }
     withTransform({
         translate(viewport.offsetX * density, viewport.offsetY * density)

@@ -62,6 +62,8 @@ class InkCache(
         val page: Page,
         val hidden: Set<Int>,
         val widthPx: Int,
+        val heightPx: Int,
+        val generation: Int = 0,
     )
 
     /** One page's ink at one bucket, as the worker needs it — everything read off the frame. */
@@ -91,6 +93,7 @@ class InkCache(
 
     /** What the worker is producing right now, so a repeated request doesn't queue the same work. */
     private val inFlight = HashMap<Int, Raster>()
+    private var pinnedBitmap: Bitmap? = null
     private var working = false
 
     private val worker =
@@ -133,6 +136,7 @@ class InkCache(
         hidden: Set<Int>,
         preferStandIn: Boolean = false,
         skipRasterize: Boolean = false,
+        drawDelta: ((List<com.mobixournal.format.model.Element>) -> Unit)? = null,
     ): Boolean {
         if (box.widthPx <= 0f || box.heightPx <= 0f) return false
         val page = box.page
@@ -146,7 +150,7 @@ class InkCache(
         if (overBudget) {
             if (!preferStandIn && !skipRasterize) return false
             val standIn = synchronized(lock) {
-                entries[box.index]?.takeIf { it.page === page && it.hidden == hidden }
+                entries[box.index]?.takeIf { it.page === page && it.hidden == hidden && it.generation == hiddenGeneration }
             } ?: return false
             val left = box.toViewX(0.0, scrollX)
             val top = box.toViewY(0.0, scrollY)
@@ -155,24 +159,32 @@ class InkCache(
             return true
         }
         val targetW = bucketW!!
-        val hit = synchronized(lock) {
-            val entry = entries[box.index]
-            entry?.takeIf {
-                it.page === page && it.hidden == hidden &&
-                    (skipRasterize || inkStandInUsable(it.widthPx, targetW))
+        val (entry, gen) = synchronized(lock) { entries[box.index] to hiddenGeneration }
+        val usable = entry != null && entry.hidden == hidden && entry.generation == gen &&
+            (skipRasterize || inkStandInUsable(entry.widthPx, targetW))
+        if (usable && entry!!.page === page) {
+            val left = box.toViewX(0.0, scrollX)
+            val top = box.toViewY(0.0, scrollY)
+            dst.set(left, top, left + box.widthPx, top + box.heightPx)
+            canvas.drawBitmap(entry.bitmap, null, dst, blit)
+            // A stand-in is a fine frame and a poor page: ask for the bucket the zoom actually wants.
+            if (!skipRasterize && entry.widthPx != targetW) request(box.index, page, hidden, targetW, bucketH)
+            return true
+        }
+        if (usable && drawDelta != null) {
+            val delta = InkCachePolicy.appendedElements(entry!!.page, page, hidden)
+            if (delta != null && delta.size <= InkCachePolicy.MAX_UI_DELTA_ELEMENTS) {
+                val left = box.toViewX(0.0, scrollX)
+                val top = box.toViewY(0.0, scrollY)
+                dst.set(left, top, left + box.widthPx, top + box.heightPx)
+                canvas.drawBitmap(entry.bitmap, null, dst, blit)
+                drawDelta(delta)
+                if (!skipRasterize) request(box.index, page, hidden, targetW, bucketH)
+                return true
             }
         }
-        if (hit == null) {
-            if (!skipRasterize) request(box.index, page, hidden, targetW, bucketH)
-            return false
-        }
-        val left = box.toViewX(0.0, scrollX)
-        val top = box.toViewY(0.0, scrollY)
-        dst.set(left, top, left + box.widthPx, top + box.heightPx)
-        canvas.drawBitmap(hit.bitmap, null, dst, blit)
-        // A stand-in is a fine frame and a poor page: ask for the bucket the zoom actually wants.
-        if (!skipRasterize && hit.widthPx != targetW) request(box.index, page, hidden, targetW, bucketH)
-        return true
+        if (!skipRasterize) request(box.index, page, hidden, targetW, bucketH)
+        return false
     }
 
     /** Remove any cached raster or pending job for an empty page without recycling in-flight bitmaps. */
@@ -208,7 +220,10 @@ class InkCache(
             retained = HashSet(keep)
             visiblePages = HashSet(visible)
             val gone = entries.keys.filter { it !in keep }
-            for (i in gone) entries.remove(i)?.bitmap?.let { freed += it.byteCount.toLong(); it.recycle() }
+            for (i in gone) entries.remove(i)?.bitmap?.let { bmp ->
+                freed += bmp.byteCount.toLong()
+                if (bmp !== pinnedBitmap) bmp.recycle()
+            }
         }
         if (freed > 0) budget.credit(freed)
     }
@@ -340,12 +355,17 @@ class InkCache(
                 synchronized(lock) { inFlight.remove(job.index) }
                 continue
             }
+            val stampedEntry = tryStamp(job)
+            if (stampedEntry != null) {
+                publish(job, stampedEntry, incremental = true)
+                continue
+            }
             val fresh = rasterise(job)
             if (fresh == null) {
                 synchronized(lock) { inFlight.remove(job.index) }
                 continue
             }
-            publish(job, fresh)
+            publish(job, fresh, incremental = false)
         }
     }
 
@@ -357,15 +377,19 @@ class InkCache(
      * Atomic because the worker writes it and the drawing thread reads it (`FrameWatchdog`).
      */
     private val produced = java.util.concurrent.atomic.AtomicInteger(0)
+    private val stamped = java.util.concurrent.atomic.AtomicInteger(0)
 
     /** Full page rasters produced so far, across every page and bucket. */
     val rasters: Int get() = produced.get()
+
+    /** Incremental tail stamps produced by copying an existing raster and drawing only appended elements. */
+    val stamps: Int get() = stamped.get()
 
     /**
      * Put a finished raster in the cache, unless a newer request for the same page has replaced it
      * (its bucket is already the one nobody is asking for).
      */
-    private fun publish(job: Raster, entry: Entry) {
+    private fun publish(job: Raster, entry: Entry, incremental: Boolean) {
         val byteCount = entry.bitmap.byteCount.toLong()
         if (closed) {
             synchronized(lock) { inFlight.remove(job.index) }
@@ -392,8 +416,38 @@ class InkCache(
             return
         }
         if (replaced > 0L) budget.credit(replaced)
-        produced.incrementAndGet()
+        if (incremental) stamped.incrementAndGet() else produced.incrementAndGet()
         onReady?.invoke()
+    }
+
+    /** Copy the cached bitmap for [job] and stamp only newly appended elements, or null to full-rasterise. */
+    private fun tryStamp(job: Raster): Entry? {
+        val existing = synchronized(lock) {
+            if (closed || job.generation != hiddenGeneration) return null
+            val hit = entries[job.index] ?: return null
+            if (hit.widthPx != job.widthPx || hit.heightPx != job.heightPx ||
+                hit.generation != job.generation || hit.hidden != job.hidden ||
+                hit.bitmap.isRecycled
+            ) return null
+            pinnedBitmap = hit.bitmap
+            hit
+        }
+        try {
+            val delta = InkCachePolicy.appendedElements(existing.page, job.page, job.hidden) ?: return null
+            if (delta.size > InkCachePolicy.MAX_WORKER_STAMP_ELEMENTS) return null
+            val copy = try {
+                existing.bitmap.copy(Bitmap.Config.ARGB_8888, true)
+            } catch (_: Throwable) {
+                null
+            } ?: return null
+            val scale = (job.widthPx / job.page.width).toFloat()
+            PageRenderer.drawElementList(
+                Canvas(copy), delta, scale, 0f, 0f, workerStrokes, workerElements,
+            )
+            return Entry(copy, job.page, job.hidden, job.widthPx, job.heightPx, job.generation)
+        } finally {
+            synchronized(lock) { pinnedBitmap = null }
+        }
     }
 
     /** Draw one page into a fresh bitmap. Called on the worker, never holding [lock]. */
@@ -407,7 +461,7 @@ class InkCache(
         PageRenderer.drawElements(
             Canvas(bitmap), job.page, scale, 0f, 0f, workerStrokes, workerElements, job.hidden,
         )
-        return Entry(bitmap, job.page, job.hidden, job.widthPx)
+        return Entry(bitmap, job.page, job.hidden, job.widthPx, job.heightPx, job.generation)
     }
 
     /**

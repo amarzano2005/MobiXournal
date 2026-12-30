@@ -1,5 +1,11 @@
 package com.mobixournal.render
 
+import com.mobixournal.format.model.Background
+import com.mobixournal.format.model.Layer
+import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.StrokePoint
+import com.mobixournal.format.model.Tool
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -7,6 +13,21 @@ import org.junit.Test
 class InkCachePolicyTest {
 
     private fun job(index: Int, prefetch: Boolean = false) = InkCachePolicy.JobKey(index, prefetch)
+
+    private fun stroke(id: Double): Stroke = Stroke(
+        points = listOf(StrokePoint(id, 10.0, 2.0), StrokePoint(id + 20.0, 15.0, 2.0)),
+        color = 0xFF000000.toInt(),
+        tool = Tool.PEN,
+        capStyle = "round",
+        uniformWidth = true,
+    )
+
+    private fun page(vararg layers: Layer, w: Double = 612.0, h: Double = 792.0): Page = Page(
+        width = w,
+        height = h,
+        background = Background.Solid(0xFFFFFFFF.toInt(), "plain"),
+        layers = layers.toList(),
+    )
 
     @Test
     fun `visible non-prefetch job wins over retained and prefetch jobs, nearest to center first`() {
@@ -68,5 +89,51 @@ class InkCachePolicyTest {
     @Test
     fun `ink retain margin is 2 pages either side`() {
         assertEquals(2, INK_RETAIN_MARGIN)
+    }
+
+    @Test
+    fun `appendedElements returns single and multi stroke top-layer appends`() {
+        val s1 = stroke(1.0)
+        val s2 = stroke(2.0)
+        val s3 = stroke(3.0)
+        val prev = page(Layer(listOf(s1), "Base"))
+        val nextOne = page(Layer(listOf(s1, s2), "Base"))
+        val nextTwo = page(Layer(listOf(s1, s2, s3), "Base"))
+        assertEquals(listOf(s2), InkCachePolicy.appendedElements(prev, nextOne, emptySet()))
+        assertEquals(listOf(s2, s3), InkCachePolicy.appendedElements(prev, nextTwo, emptySet()))
+    }
+
+    @Test
+    fun `appendedElements handles lower-layer appends only when upper layers are hidden or empty`() {
+        val s1 = stroke(1.0)
+        val s2 = stroke(2.0)
+        val top = stroke(9.0)
+        val prevHiddenTop = page(Layer(listOf(s1), "L0"), Layer(listOf(top), "L1"))
+        val nextHiddenTop = page(Layer(listOf(s1, s2), "L0"), Layer(listOf(top), "L1"))
+        assertEquals(listOf(s2), InkCachePolicy.appendedElements(prevHiddenTop, nextHiddenTop, setOf(1)))
+        assertNull(InkCachePolicy.appendedElements(prevHiddenTop, nextHiddenTop, emptySet()))
+
+        val prevEmptyTop = page(Layer(listOf(s1), "L0"), Layer(emptyList(), "L1"))
+        val nextEmptyTop = page(Layer(listOf(s1, s2), "L0"), Layer(emptyList(), "L1"))
+        assertEquals(listOf(s2), InkCachePolicy.appendedElements(prevEmptyTop, nextEmptyTop, emptySet()))
+    }
+
+    @Test
+    fun `appendedElements rejects erase, insert, replace, reorder, resize, layer change, and hidden edits`() {
+        val s1 = stroke(1.0)
+        val s2 = stroke(2.0)
+        val s3 = stroke(3.0)
+        val base = page(Layer(listOf(s1, s2), "L0"))
+        assertNull(InkCachePolicy.appendedElements(base, base, emptySet()))
+        assertNull(InkCachePolicy.appendedElements(base, page(Layer(listOf(s1), "L0")), emptySet()))
+        assertNull(InkCachePolicy.appendedElements(base, page(Layer(listOf(s1, s3, s2), "L0")), emptySet()))
+        assertNull(InkCachePolicy.appendedElements(base, page(Layer(listOf(s1, s3), "L0")), emptySet()))
+        assertNull(InkCachePolicy.appendedElements(base, page(Layer(listOf(s2, s1), "L0")), emptySet()))
+        assertNull(InkCachePolicy.appendedElements(base, page(Layer(listOf(s1, s2, s3), "L0"), w = 500.0), emptySet()))
+        assertNull(InkCachePolicy.appendedElements(base, page(Layer(listOf(s1, s2, s3), "L0"), h = 500.0), emptySet()))
+        assertNull(InkCachePolicy.appendedElements(base, page(Layer(listOf(s1, s2), "L0"), Layer(listOf(s3), "L1")), emptySet()))
+        val hiddenEditPrev = page(Layer(listOf(s1), "L0"), Layer(listOf(s2), "L1"))
+        val hiddenEditNext = page(Layer(listOf(s1), "L0"), Layer(listOf(s2, s3), "L1"))
+        assertNull(InkCachePolicy.appendedElements(hiddenEditPrev, hiddenEditNext, setOf(1)))
     }
 }

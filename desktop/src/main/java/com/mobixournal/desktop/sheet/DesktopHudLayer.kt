@@ -4,7 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -35,10 +35,10 @@ import com.mobixournal.desktop.shell.drawToolCursor
  */
 @Composable
 internal fun DesktopHudLayer(hud: HudUi, pointer: PenPointer, mark: SheetMark, density: Float) {
-    LaunchedEffect(pointer, hud, density) {
-        androidx.compose.runtime.snapshotFlow { pointer.hover.value }.collect { at ->
-            at?.let { hud.onPointerAt(it, density) }
-        }
+    DisposableEffect(pointer, hud, density) {
+        pointer.onHoverChanged = { at -> hud.onPointerAt(at, density) }
+        pointer.hover.value?.let { hud.onPointerAt(it, density) }
+        onDispose { pointer.onHoverChanged = null }
     }
     val open = hud.open() ?: return
     Canvas(Modifier.fillMaxSize()) {

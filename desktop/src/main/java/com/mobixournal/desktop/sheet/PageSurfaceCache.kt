@@ -36,6 +36,7 @@ internal class PageSurfaceCache {
     private var surfaceZoom = Float.NaN
     private var surfaceRecords = -1
     private var surfaceChunkRecords = -1
+    private var surfaceUnderlayVersion = Int.MIN_VALUE
     private var cachedTailCount = 0
     private var cachedLastTail: Picture? = null
     private var surfaceValid = false
@@ -47,6 +48,7 @@ internal class PageSurfaceCache {
     private var lastZoom = Float.NaN
     private var lastRecords = -1
     private var lastChunkRecords = -1
+    private var lastUnderlayVersion = Int.MIN_VALUE
     private var stableFrames = 0
 
     var blits: Int = 0
@@ -66,6 +68,7 @@ internal class PageSurfaceCache {
         chunkRecords: Int,
         tails: List<Picture>,
         allowOffscreen: Boolean,
+        underlayVersion: Int = 0,
         replayAll: (Canvas) -> Unit,
     ) {
         if (!canCache(native, viewW, viewH, allowOffscreen)) {
@@ -74,50 +77,9 @@ internal class PageSurfaceCache {
         }
 
         val ctx = liveDirectContext(native)
-        val sameRequest = viewW == lastW && viewH == lastH &&
-            offsetX == lastOx && offsetY == lastOy && zoom == lastZoom &&
-            records == lastRecords && chunkRecords == lastChunkRecords
-        if (sameRequest) {
-            stableFrames++
-        } else {
-            lastW = viewW
-            lastH = viewH
-            lastOx = offsetX
-            lastOy = offsetY
-            lastZoom = zoom
-            lastRecords = records
-            lastChunkRecords = chunkRecords
-            stableFrames = 1
-        }
-
-        val matchesBase = surfaceValid &&
-            surface != null &&
-            surfaceCtx === ctx &&
-            surfaceW == viewW &&
-            surfaceH == viewH &&
-            surfaceOx == offsetX &&
-            surfaceOy == offsetY &&
-            surfaceZoom == zoom &&
-            surfaceRecords == records &&
-            surfaceChunkRecords == chunkRecords
-
-        if (matchesBase) {
-            val target = surface!!
-            val tailGrew = tails.size > cachedTailCount
-            val sameTail = tails.size == cachedTailCount && tails.lastOrNull() === cachedLastTail
-            if (sameTail && snapshot != null) {
-                native.drawImage(snapshot!!, 0f, 0f)
-                blits++
-                return
-            }
-            val tailPrefixOk = tailGrew && (cachedTailCount == 0 || tails[cachedTailCount - 1] === cachedLastTail)
-            if (tailPrefixOk) {
-                stampTails(target.canvas, tails, cachedTailCount, offsetX, offsetY, zoom)
-                refreshSnapshot(target, tails)
-                native.drawImage(snapshot!!, 0f, 0f)
-                blits++
-                return
-            }
+        trackStability(viewW, viewH, offsetX, offsetY, zoom, records, chunkRecords, underlayVersion)
+        if (tryServeCached(native, ctx, viewW, viewH, offsetX, offsetY, zoom, records, chunkRecords, underlayVersion, tails)) {
+            return
         }
 
         // Wait for 2 identical frames before allocating/rebuilding so wheel/zoom bursts replay directly.
@@ -144,6 +106,7 @@ internal class PageSurfaceCache {
         surfaceZoom = zoom
         surfaceRecords = records
         surfaceChunkRecords = chunkRecords
+        surfaceUnderlayVersion = underlayVersion
         surfaceValid = true
         builds++
         refreshSnapshot(target, tails)
@@ -156,8 +119,57 @@ internal class PageSurfaceCache {
         }
     }
 
+    private fun trackStability(
+        viewW: Int, viewH: Int, offsetX: Float, offsetY: Float, zoom: Float,
+        records: Int, chunkRecords: Int, underlayVersion: Int,
+    ) {
+        val sameRequest = viewW == lastW && viewH == lastH &&
+            offsetX == lastOx && offsetY == lastOy && zoom == lastZoom &&
+            records == lastRecords && chunkRecords == lastChunkRecords &&
+            underlayVersion == lastUnderlayVersion
+        if (sameRequest) {
+            stableFrames++
+        } else {
+            lastW = viewW; lastH = viewH
+            lastOx = offsetX; lastOy = offsetY; lastZoom = zoom
+            lastRecords = records; lastChunkRecords = chunkRecords
+            lastUnderlayVersion = underlayVersion
+            stableFrames = 1
+        }
+    }
+
+    private fun tryServeCached(
+        native: Canvas, ctx: DirectContext?, viewW: Int, viewH: Int,
+        offsetX: Float, offsetY: Float, zoom: Float,
+        records: Int, chunkRecords: Int, underlayVersion: Int,
+        tails: List<Picture>,
+    ): Boolean {
+        val matchesBase = surfaceValid && surface != null && surfaceCtx === ctx &&
+            surfaceW == viewW && surfaceH == viewH &&
+            surfaceOx == offsetX && surfaceOy == offsetY && surfaceZoom == zoom &&
+            surfaceRecords == records && surfaceChunkRecords == chunkRecords &&
+            surfaceUnderlayVersion == underlayVersion
+        if (!matchesBase) return false
+        val target = surface!!
+        val sameTail = tails.size == cachedTailCount && tails.lastOrNull() === cachedLastTail
+        if (sameTail && snapshot != null) {
+            native.drawImage(snapshot!!, 0f, 0f)
+            blits++
+            return true
+        }
+        val tailPrefixOk = tails.size > cachedTailCount &&
+            (cachedTailCount == 0 || tails[cachedTailCount - 1] === cachedLastTail)
+        if (!tailPrefixOk) return false
+        stampTails(target.canvas, tails, cachedTailCount, offsetX, offsetY, zoom)
+        refreshSnapshot(target, tails)
+        native.drawImage(snapshot!!, 0f, 0f)
+        blits++
+        return true
+    }
+
     fun invalidate() {
         surfaceValid = false
+        surfaceUnderlayVersion = Int.MIN_VALUE
         cachedTailCount = 0
         cachedLastTail = null
         snapshot?.close()
@@ -174,6 +186,7 @@ internal class PageSurfaceCache {
         stableFrames = 0
         lastW = 0
         lastH = 0
+        lastUnderlayVersion = Int.MIN_VALUE
     }
 
     private fun stampTails(
