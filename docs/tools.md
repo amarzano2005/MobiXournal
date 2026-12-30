@@ -172,7 +172,7 @@ compiling.
 folder, runtime included, to `desktop/build/compose/binaries/main/app/MobiXournal/`; its `MobiXournal.exe`
 opens a document passed as an argument and an empty window without one. `:desktop:preparePdfium` downloads,
 SHA-256-verifies and caches the pinned Windows x64 `pdfium.dll` archive under the Gradle user home, then
-bundles `pdfium.dll` and `LICENSE-pdfium.txt` in `app/resources/` for `createDistributable`, the setup `.exe`
+bundles `pdfium.dll`, `LICENSE-pdfium.txt`, and third-party notices under `app/resources/licenses/` for `createDistributable`, the setup `.exe`
 and the portable zip. **Regenerate it at the end of every
 completed task** (`AGENTS.md`, build flags — a stale `.exe` is a feature delivered only in source).
 

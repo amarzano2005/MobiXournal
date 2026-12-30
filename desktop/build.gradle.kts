@@ -97,6 +97,18 @@ abstract class PreparePdfiumTask : DefaultTask() {
         if (license != null) {
             license.copyTo(winDir.resolve("LICENSE-pdfium.txt"), overwrite = true)
         }
+        val licensesDir = winDir.resolve("licenses")
+        if (licensesDir.exists()) licensesDir.deleteRecursively()
+        archives.tarTree(archives.gzip(cacheFile)).visit {
+            if (!isDirectory && relativePath.segments.firstOrNull() == "licenses" && relativePath.segments.size >= 2) {
+                val dest = licensesDir.resolve(relativePath.segments.drop(1).joinToString("/"))
+                dest.parentFile?.mkdirs()
+                copyTo(dest)
+            }
+        }
+        if (!licensesDir.resolve("pdfium.txt").isFile) {
+            throw GradleException("PDFium third-party licenses/pdfium.txt not found inside $cacheFile")
+        }
     }
 
     private fun sha256Hex(file: File): String {
