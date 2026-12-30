@@ -26,6 +26,7 @@ internal fun MotionEvent.trackedPointerIndex(pointerId: Int): Int {
  */
 internal fun DrawingSurfaceView.handleTouch(event: MotionEvent): Boolean? {
     diagnostics.motion(event)
+    lowLatency.recordMotion(event)
     // The barrel latch tracks touch events too, so a button pressed — or let go — with the tip already
     // on the glass is seen just as one pressed while hovering is.
     if (barrelButton.onMotion(event.buttonState, buttonKindOf(event))) reportHeldBarrelTool()
@@ -423,7 +424,7 @@ private fun DrawingSurfaceView.settleInterruptedMutations() {
 /** Drop any in-progress draw/erase/place/band/move without committing (a stylus is taking over). */
 internal fun DrawingSurfaceView.abandonInProgress() {
     dismissRadialHud(commit = false)
-    scroll.stopAutoScroll(); holdSnap.reset()
+    scroll.stopAutoScroll(); holdSnap.reset(); lowLatency.cancelFront()
     settleInterruptedMutations()
     ink.current = null; ink.currentStrokes = null; shapeDraft.finish(); erasing = false; placing = false
     scroll.active = false; textSelecting = false; textHandleDrag.grab = null
@@ -440,7 +441,7 @@ internal fun DrawingSurfaceView.cancelGesture() {
     val wasPinching = scroll.pinching
     val wasScrolling = scroll.active
     dismissRadialHud(commit = false)
-    momentum.stop(); scroll.stopAutoScroll(); holdSnap.reset()
+    momentum.stop(); scroll.stopAutoScroll(); holdSnap.reset(); lowLatency.cancelFront()
     guideDrag.end(null)
     ink.current = null; ink.currentStrokes = null; shapeDraft.finish(); splineDraft.cancelDrag()
     scroll.active = false; erasing = false; placing = false
@@ -494,7 +495,7 @@ internal fun DrawingSurfaceView.beginScroll(event: MotionEvent) {
     val hadVisualDraft = ink.inProgress || gestures.banding || backgroundSelecting ||
         vspace.active || splineDraft.draggingGesture
     if (erasing || gestures.transforming || vspace.active) settleInterruptedMutations() else session.abort()
-    scroll.stopAutoScroll(); holdSnap.reset()
+    scroll.stopAutoScroll(); holdSnap.reset(); lowLatency.cancelFront()
     ink.current = null; ink.currentStrokes = null; shapeDraft.finish(); splineDraft.cancelDrag()
     erasing = false
     lastErasePtX = Double.NaN; lastErasePtY = Double.NaN; lastErasePage = -1; placing = false; backgroundSelecting = false

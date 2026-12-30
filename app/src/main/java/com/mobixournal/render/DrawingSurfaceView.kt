@@ -714,6 +714,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
 
     /** Off-screen ink rasters, so a pan/fling frame blits pages instead of re-submitting strokes. */
     internal val inkCache = InkCache(onReady = { requestRender() })
+    internal val lowLatency = CanvasLowLatencyInk(this)
 
     /** Set while a coalesced redraw is queued — see [requestRender]. */
     internal val renderPosted = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -1340,10 +1341,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         pendingGuide?.let { pendingGuide = null; placeGuide(it) }
         paint()
     }
-    override fun surfaceDestroyed(holder: SurfaceHolder) {
-        firstFrameNotified = false
-        momentum.stop()
-    }
+    override fun surfaceDestroyed(holder: SurfaceHolder) { firstFrameNotified = false; momentum.stop(); lowLatency.cancelFront() }
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)

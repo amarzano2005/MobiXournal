@@ -98,6 +98,8 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.input.motionprediction)
+    implementation(libs.androidx.graphics.core)
     implementation(libs.pdfbox.android)
     implementation(libs.mlkit.digital.ink)
     debugImplementation(libs.androidx.ui.tooling)

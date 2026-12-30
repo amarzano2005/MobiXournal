@@ -25,6 +25,30 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-low-latency-pen-ink"
+title = "Android low-latency pen-to-glass with MotionEventPredictor and CanvasFrontBufferedRenderer"
+description = "Added androidx.input:input-motionprediction:1.0.1 and androidx.graphics:graphics-core:1.0.4 in gradle/libs.versions.toml and app/build.gradle.kts. Added optional draftKey to StrokePainter.draw so IncrementalTaper remains incremental across shallow-copied front-buffer frames. Created pure PredictedInkFilter.kt (step/reach/count clamping, guide projection, front-buffer eligibility, LowLatencyHandoffState) and CanvasLowLatencyInk.kt (MotionEventPredictor visual-only tail plus API 29+ CanvasFrontBufferedRenderer overlay with transparent multi-buffer clear and post-unlockCanvasAndPost flicker-free dismissal). Wired into DrawingSurfaceView, DrawingSurfacePaint, DrawingSurfaceStrokes, DrawingSurfaceInput, CanvasPdfText, and CanvasShapeCandidates without increasing DrawingSurfaceView mutable members or canvas file count. Added PredictedInkFilterTest (7 tests) and updated docs/rendering.md. Verified via :app:testGithubDebugUnitTest (79/81 passed, only the 2 pre-existing PackageStructureTest failures on main), :app:compileGithubDebugAndroidTestKotlin, :desktop:createDistributable -PdesktopOnly, and scripts/release-apk.sh --fast (MobiXournal-2.7.3.apk, 61290776 bytes). No emulator run was requested."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-30
+completed = 2026-12-30
+tags = []
+design = "none: rendering pipeline and stylus input latency optimization with no chrome or control changes"
+
+[[task]]
+id = "desktop-pdfium-third-party-licenses"
+title = "Bundle PDFium third-party license notices in desktop distributable"
+description = "Updated PreparePdfiumTask in desktop/build.gradle.kts to extract all 20 third-party license files under licenses/ (verifying licenses/pdfium.txt exists) into desktop/build/pdfium-resources/windows/licenses/ so createDistributable, setup.exe, and portable.zip ship them alongside pdfium.dll and LICENSE-pdfium.txt. Updated docs/tools.md. Verified via :desktop:preparePdfium, PdfiumRasterizerTest, and :desktop:createDistributable -PdesktopOnly."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-30
+completed = 2026-12-30
+tags = []
+design = "none: build packaging and license notice bundling with no UI changes"
+
+[[task]]
 id = "desktop-pdfium-rasterizer"
 title = "Desktop: replace PDFBox rasteriser with native PDFium"
 description = "Added config-cache-compatible PreparePdfiumTask in desktop/build.gradle.kts (downloads, SHA-256-verifies, caches chromium/8244 pdfium-win-x64.tgz in Gradle user home, bundles pdfium.dll and LICENSE-pdfium.txt into app/resources/ for run/test/createDistributable/setup/portable). Added PdfiumLibrary.kt and thread-safe PdfiumRasterizer.kt (global lock around all native calls, direct BGRA-to-Skia ImageBitmap outside lock, Memory lifetime held until after FPDF_CloseDocument, tile clipping via negative startX/startY with full page sizeX/sizeY, strict app-property DLL lookup). Wired PDFium with transparent PDFBox fallback into PageBackdrop.kt (whole pages + tiles, lazy fallback doc) and DesktopPdfThumbnails.kt. PDFBox remains for vector export and text/outline extraction. Added PdfiumRasterizerTest.kt (6 tests covering DLL load, BGRA channels, top-down orientation, tile quadrants, rotated pages, closed/corrupt safety, PageBackdrop + DesktopPdfThumbnails e2e). Updated docs/rendering.md, docs/tools.md, docs/code-structure.md. Verified 62/62 desktop PDF tests, DocsGuardTest (35/35), DocClaimsTest (14/14), SourceStructureTest (5/5), AgentInstructionsTest (3/3), and :desktop:createDistributable bundling pdfium.dll (7876608 bytes) and LICENSE-pdfium.txt (1184 bytes). Noted two pre-existing PackageStructureTest failures on main unrelated to this change (desktop.sheet=61, desktop.shell=65, DrawingSurfaceView 112 mutable members vs 111)."

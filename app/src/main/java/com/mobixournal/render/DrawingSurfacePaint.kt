@@ -142,6 +142,7 @@ internal fun DrawingSurfaceView.paint() {
         drawRadialHud(canvas)
     } finally {
         holder.unlockCanvasAndPost(canvas)
+        lowLatency.onMainFramePosted()
         if (!firstFrameNotified && layout.boxes.isNotEmpty()) { firstFrameNotified = true; onFirstFrameDrawn?.invoke() }
         reportFrame(System.nanoTime() - frameStarted)
     }
@@ -407,10 +408,7 @@ internal fun DrawingSurfaceView.drawCurrent(canvas: Canvas) {
             return
         }
     }
-    draftStrokePainter.draw(
-        canvas, pts, tool, strokeColor(), box.scale, box.leftPx - scrollX, box.topPx - scrollY,
-        currentLineStyle, appendOnly = preview == null,
-    )
+    drawLiveStrokeWithPrediction(canvas, box, pts, preview != null)
     ink.current?.let { holdSnap.guide(it.size) }?.let { drawShapeSnapGuide(canvas, box, it) }
 }
 

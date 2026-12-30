@@ -66,6 +66,7 @@ internal fun DrawingSurfaceView.startStrokeFrom(start: InkPointer) {
         }
         // Hold-to-snap starts counting from where the tip first landed.
         holdSnap.start(ink.current)
+        onLowLatencyStrokeStart(box)
     }
 }
 
@@ -124,7 +125,7 @@ internal fun DrawingSurfaceView.extendStrokeFrom(sample: InkPointer, force: Bool
             }
             // Rest the tip and the stroke snaps to geometry before lift-off.
             holdSnap.advance(points)
-            if (force) render()
+            if (force) onLowLatencyStrokeMove(box, points)
         }
     }
 }
@@ -386,8 +387,9 @@ internal fun DrawingSurfaceView.commitCurrent() {
         return
     }
     // Lift-off ends any pending hold, and a stroke the hold already snapped stays snapped.
-    val raw = ink.current ?: run { holdSnap.reset(); return }
+    val raw = ink.current ?: run { holdSnap.reset(); lowLatency.cancelFront(); return }
     ink.current = null
+    lowLatency.deferDismissUntilPaint()
     val wasShaping = shapeDraft.active
     shapeDraft.finish()
     val keepInk = holdSnap.wasKeepInkChosen(raw.size)
@@ -496,7 +498,7 @@ private fun DrawingSurfaceView.discardShaping() {
     ink.current = null
     ink.currentStrokes = null
     shapeDraft.finish()
-    holdSnap.reset()
+    holdSnap.reset(); lowLatency.cancelFront()
     render()
 }
 
@@ -509,7 +511,7 @@ private fun DrawingSurfaceView.commitInsertionShapes(): Boolean {
         ink.current = null
         ink.currentStrokes = null
         shapeDraft.finish()
-        holdSnap.reset()
+        holdSnap.reset(); lowLatency.cancelFront()
         commitTableInsertion()
         return true
     }
@@ -518,7 +520,7 @@ private fun DrawingSurfaceView.commitInsertionShapes(): Boolean {
         ink.current = null
         ink.currentStrokes = null
         shapeDraft.finish()
-        holdSnap.reset()
+        holdSnap.reset(); lowLatency.cancelFront()
         commitCircuitInsertion(kind)
         return true
     }

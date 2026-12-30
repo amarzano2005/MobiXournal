@@ -188,7 +188,7 @@ internal fun DrawingSurfaceView.buildHoldSnap(): HoldSnap = HoldSnap(
     lineStyle = { currentLineStyle },
     onHapticTick = { performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) },
     onCandidatesChanged = { shapeCandidates.onChanged?.invoke() },
-    onSnapped = { render() },
+    onSnapped = { lowLatency.cancelFront(); render() },
 )
 
 internal fun DrawingSurfaceView.tryCommitMultiStrokeArrow(pageIndex: Int, raw: List<StrokePoint>): Boolean {

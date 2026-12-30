@@ -65,13 +65,14 @@ class StrokePainter(
         fill: Int? = null,
         appendOnly: Boolean = false,
         capStyle: String? = null,
+        draftKey: Any = pts,
     ) {
         appendMode = appendOnly
-        if (!appendOnly || draftIdentity !== pts || pts.size < draftCount) {
+        if (!appendOnly || draftIdentity !== draftKey || pts.size < draftCount) {
             if (draftIdentity != null) draftTaper = IncrementalTaper()
             draftCount = 0
         }
-        draftIdentity = if (appendOnly) pts else null
+        draftIdentity = if (appendOnly) draftKey else null
         if (pts.size < 2) return
         val useCache = !appendOnly && scale >= 1.0f && pathCache != null
         val drawPts = if (!appendOnly && scale < 1.0f) StrokeLod.simplifyForScale(pts, scale) else pts
