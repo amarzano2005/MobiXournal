@@ -614,6 +614,100 @@ class PagePictureTest {
         }
     }
 
+    @Test
+    fun `viewport surface cache blits steady frames stamps appended tails and matches direct paint`() {
+        val initial = page(strokes = 120)
+        val picture = PagePicture()
+        val shot = mutableStateOf(initial)
+        val tick = mutableStateOf(0)
+        val viewport = mutableStateOf(Viewport(zoom = 1f))
+        val scene = ImageComposeScene(width, height, Density(1f)) {
+            val measurer = rememberTextMeasurer()
+            Canvas(Modifier.fillMaxSize()) {
+                tick.value
+                picture.draw(this, shot.value, viewport.value, 1f, 1f, null, emptySet(), measurer)
+            }
+        }
+        try {
+            // Frame 1 settles; frame 2 builds the offscreen surface and blits it; frame 3 hits cache.
+            frame(scene)
+            assertEquals("first frame replays directly before settling", 0, picture.surfaceBuilds)
+            tick.value = 1
+            val cachedFrame = frame(scene)
+            assertEquals("second identical frame populates viewport surface", 1, picture.surfaceBuilds)
+            assertEquals(1, picture.surfaceBlits)
+            tick.value = 2
+            frame(scene)
+            assertEquals("steady frame blits without rebuilding surface", 1, picture.surfaceBuilds)
+            assertEquals(2, picture.surfaceBlits)
+
+            val directInitial = headless(width, height) {
+                val measurer = rememberTextMeasurer()
+                Canvas(Modifier.fillMaxSize()) { drawPageContent(initial, 1f, measurer) }
+            }
+            assertTrue("surface blit matches direct paint pixel-for-pixel", cachedFrame.contentEquals(directInitial))
+
+            // Append a new stroke tail -> stamped incrementally onto the existing surface (no full rebuild).
+            val extra = Stroke(
+                points = listOf(StrokePoint(30.0, 30.0, 2.5), StrokePoint(360.0, 210.0, 2.5)),
+                color = 0xFFD03030.toInt(),
+                tool = Tool.PEN,
+                capStyle = "round",
+                uniformWidth = true,
+            )
+            val grown = initial.copy(
+                layers = listOf(Layer(initial.layers[0].elements + extra, initial.layers[0].name)),
+            )
+            shot.value = grown
+            val appendedFrame = frame(scene)
+            assertEquals("appended tail stamps incrementally without full surface rebuild", 1, picture.surfaceBuilds)
+            assertEquals(3, picture.surfaceBlits)
+            val directGrown = headless(width, height) {
+                val measurer = rememberTextMeasurer()
+                Canvas(Modifier.fillMaxSize()) { drawPageContent(grown, 1f, measurer) }
+            }
+            assertTrue("stamped tail matches direct paint pixel-for-pixel", appendedFrame.contentEquals(directGrown))
+
+            // Erase middle element -> invalidates base, settles on frame 1, rebuilds on frame 2.
+            val erased = grown.copy(
+                layers = listOf(Layer(grown.layers[0].elements.filterIndexed { i, _ -> i != 10 }, grown.layers[0].name)),
+            )
+            shot.value = erased
+            frame(scene)
+            assertEquals("erase waits for settle frame before rebuilding surface", 1, picture.surfaceBuilds)
+            tick.value = 3
+            frame(scene)
+            assertEquals("second settled frame after erase rebuilds surface", 2, picture.surfaceBuilds)
+
+            // Viewport change waits for settle before rebuilding again.
+            viewport.value = Viewport(offsetX = 12f, offsetY = 6f, zoom = 1f)
+            frame(scene)
+            assertEquals(2, picture.surfaceBuilds)
+            tick.value = 4
+            frame(scene)
+            assertEquals(3, picture.surfaceBuilds)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun `pageHasMultiplyInk detects highlighter strokes and ignores hidden or skipped ones`() {
+        val hl = Stroke(
+            points = listOf(StrokePoint(10.0, 10.0, 8.5), StrokePoint(100.0, 10.0, 8.5)),
+            color = 0x7FFFFF00,
+            tool = Tool.HIGHLIGHTER,
+            capStyle = "round",
+            uniformWidth = true,
+        )
+        val p = page(strokes = 4).let { base ->
+            base.copy(layers = listOf(Layer(base.layers[0].elements + hl, base.layers[0].name)))
+        }
+        assertTrue(com.mobixournal.desktop.sheet.pageHasMultiplyInk(p, emptySet(), null, emptySet()))
+        assertTrue(!com.mobixournal.desktop.sheet.pageHasMultiplyInk(p, setOf(0), null, emptySet()))
+        assertTrue(!com.mobixournal.desktop.sheet.pageHasMultiplyInk(p, emptySet(), hl, emptySet()))
+    }
+
     /** One frame of a scene, as ARGB pixels. */
     private fun headless(width: Int, height: Int, content: @androidx.compose.runtime.Composable () -> Unit): IntArray {
         val scene = ImageComposeScene(width, height, Density(1f)) { content() }

@@ -100,6 +100,20 @@ class StrokePathCacheTest {
         assertEquals(before, StrokePathCache.cachedIdentities)
     }
 
+    @Test
+    fun `pressure stroke skips polyline build unless needsPolyline is requested`() {
+        val stroke = Stroke(
+            Tool.PEN, 0xFF000000.toInt(), "round",
+            listOf(StrokePoint(0.0, 0.0, 1.0), StrokePoint(20.0, 5.0, 3.0), StrokePoint(40.0, 0.0, 1.5)),
+            uniformWidth = false,
+        )
+        val withoutPoly = StrokePathCache.of(stroke, 1f)
+        assertEquals(null, withoutPoly.polyline)
+        assertTrue(withoutPoly.taper != null)
+        val withPoly = StrokePathCache.of(stroke, 1f, needsPolyline = true)
+        assertTrue(withPoly.polyline != null)
+    }
+
     private companion object {
         /** The identity a draft lives in — the canvas's own state list, in the window. */
         val DRAFT = Any()

@@ -238,6 +238,11 @@ Android `InkCache` schedules visible non-prefetch jobs first (`InkCachePolicy`),
 (`INK_RETAIN_MARGIN = 2`), and both shells prefetch adjacent `.mobix` pages asynchronously. Desktop
 `PageBackdrop` draws cached stand-in tiles across zoom buckets, prefetches a 1-cell ring (4 tiles/frame
 under 75% cache), and defers new PDF work during wheel/dial zoom bursts (120 ms idle settle).
+Desktop `PagePicture` owns a viewport-sized offscreen Skia surface cache (`PageSurfaceCache`): it uses a GPU
+render target when a live `DirectContext` owns the canvas (software raster fallback in headless tests),
+waits for 2 identical frames to settle so zoom bursts and mid-drag edits replay directly without allocation
+thrash, stamps newly appended tails onto the existing surface without re-rendering the base, and bypasses
+offscreen caching when `BlendMode.Multiply` highlighter ink sits over an external PDF underlay.
 Both desktop caches are asked from **two lanes** — the canvas on the window's thread and the page list's
 thumbnails on their own — so only their maps are guarded: a stroke's outline is built and a page's
 backdrop raster is rendered *outside* the lock, or a background thumbnail would hold the monitor for a
@@ -248,13 +253,12 @@ same entry at once may both build it; they agree on the answer, which is cheaper
 
 Freehand Android pressure previews reuse projected points and bitangent quads through `IncrementalTaper.shapes`.
 Desktop draft conversion shares immutable point roots, and `IncrementalSmoothing` recomputes only the
-two terminal control groups. Its **contour is not incremental**: a desktop draft fans
-`InkGeometry.taperShapes` over those points on every frame — the very builder the lift uses — because
-the retained taper tail was measured against a full rebuild on live strokes (the window's `--diagnose`
-probe) and answered a contour off by **69.54 px at its worst vertex on every frame**, while the points
-agreed to the thousandth of a point. That is a stroke drawn in a shape the hand did not make, so the
-desktop keeps the shared builder and pays an outline over a few hundred points per frame instead.
-Figures and replaced/shrunk drafts reset the smoothing. The resulting geometry is still one filled path of convex vertex discs and bitangent quads with consistent CCW winding, so sharp turns and high pressure multipliers never self-intersect or cancel out, while preserving caps and highlighter alpha. Numeric draft caches have their own bounded
+two terminal control groups. For opaque live variable-width drafts, `IncrementalDraftTaper` freezes
+completed 64-point sections inside `stablePrefix` into immutable Skia `Path` chunks (with a one-vertex
+overlap disc at each seam) and rebuilds only the active tail via `InkGeometry.taperShapes` each frame;
+translucent drafts fall back to one unified `PageInk.taperPath` so alpha never stacks on seams. Pressure
+strokes and drafts skip building the unused polyline `Path` unless `stroke.fill != null`.
+Figures and replaced/shrunk drafts reset the smoothing and frozen chunks. The resulting geometry is still convex vertex discs and bitangent quads with consistent CCW winding, so sharp turns and high pressure multipliers never self-intersect or cancel out, while preserving caps and highlighter alpha. Numeric draft caches have their own bounded
 retention.
 Backend path assembly/submission and the desktop bounds walk remain linear in stroke length; this is
 incremental geometry computation, not a claim of constant-time rendering for arbitrarily long ink.

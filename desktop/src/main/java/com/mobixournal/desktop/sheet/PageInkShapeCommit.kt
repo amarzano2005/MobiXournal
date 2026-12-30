@@ -79,6 +79,9 @@ internal fun commitMultiStrokeArrowOnTab(
         val layer = page.layers.getOrNull(layerIdx) ?: return@editPage page
         val previous = layer.elements.lastOrNull() as? Stroke ?: return@editPage page
         if (previous.tool != Tool.PEN || previous.color != ink.colour) return@editPage page
+        if (com.mobixournal.render.HandwritingGuard.isInHandwritingCluster(points, layer.elements, zoom) ||
+            com.mobixournal.render.HandwritingGuard.isStandaloneGlyphBounds(previous.points, zoom)
+        ) return@editPage page
         val arrow = MultiStrokeRecognizer.tryArrow(previous, points, average, context)
             ?: return@editPage page
         val arrowStroke = Stroke(
@@ -281,6 +284,9 @@ internal fun tryCommitTwoSemicircleCircleOnTab(
         val layer = page.layers.getOrNull(layerIdx) ?: return@editPage page
         val previous = layer.elements.lastOrNull() as? Stroke ?: return@editPage page
         if (previous.tool != Tool.PEN || previous.color != ink.colour) return@editPage page
+        if (com.mobixournal.render.HandwritingGuard.isInHandwritingCluster(points, layer.elements, zoom) ||
+            com.mobixournal.render.HandwritingGuard.isStandaloneGlyphBounds(listOf(previous.points, points), zoom)
+        ) return@editPage page
         val circle = MultiStrokeRecognizer.tryTwoSemicircleCircle(previous, points, average, context)
             ?: return@editPage page
         val shape = ParametricShapes.elementFor(
@@ -322,8 +328,16 @@ internal fun commitMultiStrokePolygonOnTab(
     val edited = tab.document.editPage(index) { page ->
         val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
         val layer = page.layers.getOrNull(layerIdx) ?: return@editPage page
+        if (com.mobixournal.render.HandwritingGuard.isInHandwritingCluster(points, layer.elements, zoom)) {
+            return@editPage page
+        }
         val match = MultiStrokeRecognizer.tryPolygon(layer.elements, points, average, ink.colour, ink.lineStyle, context)
             ?: return@editPage page
+        val consumedPts = layer.elements.takeLast(match.consumedPreviousCount)
+            .filterIsInstance<Stroke>().map { it.points } + listOf(points)
+        if (com.mobixournal.render.HandwritingGuard.isStandaloneGlyphBounds(consumedPts, zoom)) {
+            return@editPage page
+        }
         val shape = ParametricShapes.elementFor(
             match.figure, ink.colour, average, ink.lineStyle, aspectLocked = defaultFigureAspectLock,
         ) ?: return@editPage page

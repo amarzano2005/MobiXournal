@@ -35,8 +35,11 @@ import com.mobixournal.desktop.shell.drawToolCursor
  */
 @Composable
 internal fun DesktopHudLayer(hud: HudUi, pointer: PenPointer, mark: SheetMark, density: Float) {
-    val hover = pointer.hover.value
-    LaunchedEffect(hover) { hover?.let { hud.onPointerAt(it, density) } }
+    LaunchedEffect(pointer, hud, density) {
+        androidx.compose.runtime.snapshotFlow { pointer.hover.value }.collect { at ->
+            at?.let { hud.onPointerAt(it, density) }
+        }
+    }
     val open = hud.open() ?: return
     Canvas(Modifier.fillMaxSize()) {
         drawDesktopRadialHud(open, hud.slots, density)

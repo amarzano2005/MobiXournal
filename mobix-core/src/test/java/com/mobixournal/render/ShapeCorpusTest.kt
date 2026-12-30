@@ -165,4 +165,76 @@ class ShapeCorpusTest {
         assertNotNull("curved arrow should be recognised", curvedArrow)
         assertTrue("expected CURVED_ARROW or ARC, got ${curvedArrow?.kind}", curvedArrow!!.kind == FigureKind.CURVED_ARROW)
     }
+
+    @Test
+    fun `standalone digits and letters stay raw ink at normal and high zoom`() {
+        val standaloneGlyphs = linkedMapOf(
+            "0" to arc(92.0, 111.0, 9.0, 14.0, 0.0, 360.0, 28),
+            "1" to polyline(listOf(84.0 to 105.0, 90.0 to 98.0, 90.0 to 128.0), 6),
+            "2" to (arc(90.0, 105.0, 8.0, 7.0, 180.0, 210.0, 14) + polyline(listOf(96.0 to 109.0, 82.0 to 128.0, 98.0 to 128.0), 6)),
+            "3" to (arc(90.0, 105.0, 7.0, 6.0, -140.0, 230.0, 12) + arc(90.0, 118.0, 8.0, 7.0, -90.0, 250.0, 12)),
+            "4" to polyline(listOf(94.0 to 100.0, 82.0 to 118.0, 98.0 to 118.0), 6),
+            "5" to (polyline(listOf(98.0 to 100.0, 84.0 to 100.0, 84.0 to 112.0), 6) + arc(90.0, 120.0, 8.0, 8.0, -120.0, 260.0, 12)),
+            "6" to (arc(94.0, 112.0, 12.0, 16.0, -70.0, -180.0, 14) + arc(90.0, 120.0, 8.0, 8.0, 180.0, 360.0, 20)),
+            "7" to polyline(listOf(82.0 to 100.0, 98.0 to 100.0, 86.0 to 128.0), 6),
+            "8" to (arc(90.0, 105.5, 6.5, 5.5, 0.0, 360.0, 18) + arc(90.0, 118.5, 7.5, 6.5, 0.0, 360.0, 18)),
+            "9" to (arc(90.0, 106.0, 8.0, 8.0, 0.0, 360.0, 20) + polyline(listOf(98.0 to 106.0, 94.0 to 130.0), 6)),
+            "O" to arc(92.0, 111.0, 12.0, 14.0, 0.0, 360.0, 24),
+            "I" to polyline(listOf(90.0 to 96.0, 90.0 to 136.0), 8),
+            "l" to polyline(listOf(90.0 to 96.0, 90.0 to 138.0), 8),
+            "L" to polyline(listOf(84.0 to 100.0, 84.0 to 130.0, 104.0 to 130.0), 6),
+            "C" to arc(92.0, 114.0, 11.0, 14.0, 45.0, 270.0, 20),
+            "D" to (polyline(listOf(84.0 to 100.0, 84.0 to 130.0), 6) + arc(84.0, 115.0, 14.0, 15.0, 90.0, -180.0, 16)),
+            "V" to polyline(listOf(82.0 to 100.0, 92.0 to 130.0, 102.0 to 100.0), 6),
+            "A" to polyline(listOf(82.0 to 130.0, 92.0 to 100.0, 102.0 to 130.0), 6),
+            "T" to polyline(listOf(78.0 to 100.0, 106.0 to 100.0), 6),
+            "S" to (arc(90.0, 106.0, 7.0, 5.5, 30.0, 210.0, 14) + arc(90.0, 118.0, 7.0, 5.5, -150.0, 210.0, 14)),
+            "-" to polyline(listOf(80.0 to 112.0, 120.0 to 112.0), 6),
+            "/" to polyline(listOf(82.0 to 136.0, 98.0 to 96.0), 6),
+        )
+        for (zoom in listOf(1.0f, 2.5f)) {
+            for ((name, raw) in standaloneGlyphs) {
+                val noisy = jitter(raw, 0.25)
+                assertTrue(
+                    "standalone '$name' at zoom=$zoom must be protected by HandwritingGuard",
+                    HandwritingGuard.isLikelyHandwritingStroke(noisy, emptyList(), zoom = zoom),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `vertical column of numbers and multi-stroke glyphs are protected while large diagrams are not`() {
+        val digit1 = strokeOf(polyline(listOf(100.0 to 60.0, 100.0 to 84.0), 6))
+        val digit2 = strokeOf(polyline(listOf(92.0 to 110.0, 110.0 to 110.0, 92.0 to 134.0, 110.0 to 134.0), 6))
+        val digit0 = arc(101.0, 174.0, 9.0, 12.0, 0.0, 360.0, 20)
+        val fractionBar = strokeOf(polyline(listOf(88.0 to 200.0, 114.0 to 200.0), 6))
+        val denom = strokeOf(arc(101.0, 224.0, 8.0, 10.0, 0.0, 360.0, 18))
+        val column = listOf<Element>(digit1, digit2, strokeOf(digit0), fractionBar, denom)
+
+        assertTrue(HandwritingGuard.isInHandwritingCluster(digit0, listOf(digit1, digit2), zoom = 2.5f))
+        assertEquals(column.indices.toSet(), HandwritingGuard.handwritingIndices(column, zoom = 2.5f))
+
+        // Multi-stroke glyphs stay protected by standalone combined bounds at 1.0× and 2.5×.
+        val twoStrokeZeroA = arc(100.0, 100.0, 10.0, 14.0, -90.0, 180.0, 16)
+        val twoStrokeZeroB = arc(100.0, 100.0, 10.0, 14.0, 90.0, 180.0, 16)
+        val letterA1 = polyline(listOf(90.0 to 130.0, 100.0 to 100.0, 110.0 to 130.0), 6)
+        val letterA2 = polyline(listOf(94.0 to 118.0, 106.0 to 118.0), 4)
+        val digit1Stem = polyline(listOf(100.0 to 98.0, 100.0 to 132.0), 6)
+        for (zoom in listOf(1.0f, 2.5f)) {
+            assertTrue(HandwritingGuard.isStandaloneGlyphBounds(listOf(twoStrokeZeroA, twoStrokeZeroB), zoom))
+            assertTrue(HandwritingGuard.isStandaloneGlyphBounds(listOf(letterA1, letterA2), zoom))
+            assertTrue(HandwritingGuard.isStandaloneGlyphBounds(digit1Stem, zoom))
+        }
+
+        // Large standalone diagrams remain eligible.
+        val largeShaft = polyline(listOf(100.0 to 200.0, 260.0 to 200.0), 10)
+        val largeTri = listOf(
+            polyline(listOf(100.0 to 240.0, 260.0 to 240.0), 8),
+            polyline(listOf(260.0 to 240.0, 180.0 to 120.0), 8),
+            polyline(listOf(180.0 to 120.0, 100.0 to 240.0), 8),
+        )
+        assertTrue(!HandwritingGuard.isStandaloneGlyphBounds(largeShaft, zoom = 2.5f))
+        assertTrue(!HandwritingGuard.isStandaloneGlyphBounds(largeTri, zoom = 2.5f))
+    }
 }

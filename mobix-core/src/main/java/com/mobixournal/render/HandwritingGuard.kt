@@ -8,24 +8,38 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /**
- * Pure, Android-free heuristic that identifies character-sized strokes clustered along horizontal
- * handwriting lines. Reused by both `Automatic` (`ON_LIFT`) recognition and batch
- * [SelectionBeautifier] so small handwritten letters (`I`, `L`, `T`, `C`, `O`, `0`, `1`) remain ink
- * while standalone diagrams, underlines, and large shapes still recognise normally.
+ * Pure, Android-free heuristic that identifies character- and digit-sized strokes — standalone or
+ * clustered along horizontal writing lines and vertical columns (fractions, matrices, lists).
+ * Reused by `Automatic` (`ON_LIFT`) single- and multi-stroke recognition and batch
+ * [SelectionBeautifier] so handwritten letters and digits (`0`–`9`, `A`–`Z`, `a`–`z`, `-`, `/`)
+ * remain ink while standalone diagrams, underlines, and large shapes still recognise normally.
  *
  * Never applied to explicit `On hold` (`ShapeDwell`) gestures.
  */
 object HandwritingGuard {
 
-    private const val MAX_CHAR_HEIGHT_PT = 38.0
-    private const val MAX_CHAR_WIDTH_PT = 65.0
-    private const val MAX_CHAR_DIAG_PT = 70.0
-    private const val MAX_NEIGHBOUR_HEIGHT_PT = 42.0
-    private const val MAX_NEIGHBOUR_WIDTH_PT = 65.0
+    private const val MAX_HANDWRITING_ZOOM = 1.25f
+    private const val MAX_STANDALONE_DIM_PT = 44.0
+    private const val MAX_STANDALONE_DIAG_PT = 54.0
+    private const val MAX_TALL_GLYPH_HEIGHT_PT = 56.0
+    private const val MAX_TALL_NARROW_WIDTH_PT = 24.0
+    private const val MAX_TALL_OVAL_WIDTH_PT = 36.0
+    private const val MIN_TALL_OVAL_RATIO = 1.15
+    private const val MAX_BAR_WIDTH_PT = 54.0
+    private const val MAX_BAR_HEIGHT_PT = 16.0
+
+    private const val MAX_CHAR_HEIGHT_PT = 50.0
+    private const val MAX_CHAR_WIDTH_PT = 70.0
+    private const val MAX_CHAR_DIAG_PT = 78.0
+    private const val MAX_NEIGHBOUR_HEIGHT_PT = 54.0
+    private const val MAX_NEIGHBOUR_WIDTH_PT = 70.0
     private const val MAX_HORIZONTAL_GAP_PT = 48.0
     private const val MIN_VERTICAL_BAND_PT = 18.0
     private const val VERTICAL_BAND_HEIGHT_FACTOR = 0.75
-    private const val RECENT_ELEMENT_WINDOW = 10
+    private const val MAX_COLUMN_HORIZONTAL_GAP_PT = 24.0
+    private const val MIN_COLUMN_VERTICAL_GAP_PT = 36.0
+    private const val COLUMN_VERTICAL_GAP_FACTOR = 1.5
+    private const val RECENT_ELEMENT_WINDOW = 40
 
     private data class StrokeBox(
         val index: Int,
@@ -41,8 +55,8 @@ object HandwritingGuard {
     }
 
     /**
-     * Returns `true` when [strokePoints] is character-sized and sits adjacent on the same
-     * horizontal writing line to at least one recent non-figure stroke in [recentElements].
+     * Returns `true` when [strokePoints] is standalone glyph/digit-sized OR sits in a horizontal
+     * or vertical handwriting cluster near recent non-figure strokes in [recentElements].
      */
     fun isLikelyHandwritingStroke(
         strokePoints: List<StrokePoint>,
@@ -52,6 +66,61 @@ object HandwritingGuard {
         if (strokePoints.isEmpty()) return false
         val invZoom = invZoomOf(zoom)
         val cur = boxOf(-1, strokePoints)
+        if (isStandaloneGlyphSized(cur, invZoom)) return true
+        return isInHandwritingCluster(cur, recentElements, invZoom)
+    }
+
+    /**
+     * Returns `true` when [strokePoints] is character-sized and sits adjacent on the same
+     * horizontal writing line or vertical column to at least one recent non-figure stroke.
+     */
+    fun isInHandwritingCluster(
+        strokePoints: List<StrokePoint>,
+        recentElements: List<Element>,
+        zoom: Float = 1.0f,
+    ): Boolean {
+        if (strokePoints.isEmpty()) return false
+        return isInHandwritingCluster(boxOf(-1, strokePoints), recentElements, invZoomOf(zoom))
+    }
+
+    /** Returns `true` when [points] fits inside a standalone character or digit envelope. */
+    fun isStandaloneGlyphBounds(
+        points: List<StrokePoint>,
+        zoom: Float = 1.0f,
+    ): Boolean {
+        if (points.isEmpty()) return false
+        return isStandaloneGlyphSized(boxOf(-1, points), invZoomOf(zoom))
+    }
+
+    /** Returns `true` when the combined bounding box of [pointLists] fits a standalone glyph/digit. */
+    @JvmName("isStandaloneGlyphGroupBounds")
+    fun isStandaloneGlyphBounds(
+        pointLists: List<List<StrokePoint>>,
+        zoom: Float = 1.0f,
+    ): Boolean {
+        var minX = Double.MAX_VALUE
+        var maxX = -Double.MAX_VALUE
+        var minY = Double.MAX_VALUE
+        var maxY = -Double.MAX_VALUE
+        var any = false
+        for (pts in pointLists) {
+            for (p in pts) {
+                if (p.x < minX) minX = p.x
+                if (p.x > maxX) maxX = p.x
+                if (p.y < minY) minY = p.y
+                if (p.y > maxY) maxY = p.y
+                any = true
+            }
+        }
+        if (!any) return false
+        return isStandaloneGlyphSized(StrokeBox(-1, minX, maxX, minY, maxY), invZoomOf(zoom))
+    }
+
+    private fun isInHandwritingCluster(
+        cur: StrokeBox,
+        recentElements: List<Element>,
+        invZoom: Double,
+    ): Boolean {
         if (!isCharacterSized(cur, invZoom, MAX_CHAR_WIDTH_PT, MAX_CHAR_HEIGHT_PT, MAX_CHAR_DIAG_PT)) {
             return false
         }
@@ -64,14 +133,16 @@ object HandwritingGuard {
             scanned++
             val other = boxOf(i, el.points)
             if (!isNeighbourSized(other, invZoom)) continue
-            if (sameWritingLine(cur, other, maxGap, invZoom)) return true
+            if (sameWritingLine(cur, other, maxGap, invZoom) || sameWritingColumn(cur, other, invZoom)) {
+                return true
+            }
         }
         return false
     }
 
     /**
-     * Returns the indices in [elements] of non-figure [Stroke]s that belong to horizontal
-     * handwriting clusters (at least 2 character-sized strokes on the same writing band).
+     * Returns the indices in [elements] of non-figure [Stroke]s that belong to horizontal or
+     * vertical handwriting clusters (at least 2 character-sized strokes in the same band/column).
      */
     fun handwritingIndices(
         elements: List<Element>,
@@ -94,13 +165,28 @@ object HandwritingGuard {
             val a = candidates[i]
             for (j in i + 1 until candidates.size) {
                 val b = candidates[j]
-                if (sameWritingLine(a, b, maxGap, invZoom)) {
+                if (sameWritingLine(a, b, maxGap, invZoom) || sameWritingColumn(a, b, invZoom)) {
                     result += a.index
                     result += b.index
                 }
             }
         }
         return result
+    }
+
+    private fun isStandaloneGlyphSized(box: StrokeBox, invZoom: Double): Boolean {
+        val compact = box.height <= MAX_STANDALONE_DIM_PT * invZoom &&
+            box.width <= MAX_STANDALONE_DIM_PT * invZoom &&
+            box.diag <= MAX_STANDALONE_DIAG_PT * invZoom
+        if (compact) return true
+        val tallNarrow = box.height <= MAX_TALL_GLYPH_HEIGHT_PT * invZoom &&
+            box.width <= MAX_TALL_NARROW_WIDTH_PT * invZoom
+        if (tallNarrow) return true
+        val tallOval = box.height <= MAX_TALL_GLYPH_HEIGHT_PT * invZoom &&
+            box.width <= MAX_TALL_OVAL_WIDTH_PT * invZoom &&
+            box.height >= box.width * MIN_TALL_OVAL_RATIO
+        if (tallOval) return true
+        return box.width <= MAX_BAR_WIDTH_PT * invZoom && box.height <= MAX_BAR_HEIGHT_PT * invZoom
     }
 
     private fun isCharacterSized(
@@ -124,9 +210,21 @@ object HandwritingGuard {
         return gap <= maxGap
     }
 
+    private fun sameWritingColumn(a: StrokeBox, b: StrokeBox, invZoom: Double): Boolean {
+        if (horizontalGap(a, b) > MAX_COLUMN_HORIZONTAL_GAP_PT * invZoom) return false
+        val maxVGap = max(MIN_COLUMN_VERTICAL_GAP_PT * invZoom, COLUMN_VERTICAL_GAP_FACTOR * max(a.height, b.height))
+        return verticalGap(a, b) <= maxVGap
+    }
+
     private fun horizontalGap(a: StrokeBox, b: StrokeBox): Double = when {
         a.maxX < b.minX -> b.minX - a.maxX
         b.maxX < a.minX -> a.minX - b.maxX
+        else -> 0.0
+    }
+
+    private fun verticalGap(a: StrokeBox, b: StrokeBox): Double = when {
+        a.maxY < b.minY -> b.minY - a.maxY
+        b.maxY < a.minY -> a.minY - b.maxY
         else -> 0.0
     }
 
@@ -145,5 +243,5 @@ object HandwritingGuard {
     }
 
     private fun invZoomOf(zoom: Float): Double =
-        1.0 / zoom.coerceIn(RecognitionContext.MIN_ZOOM, RecognitionContext.MAX_ZOOM)
+        1.0 / zoom.coerceIn(RecognitionContext.MIN_ZOOM, MAX_HANDWRITING_ZOOM)
 }

@@ -92,6 +92,9 @@ internal fun DrawingSurfaceView.tryCommitTwoSemicircleCircle(
     val previous = layer.elements.lastOrNull() as? Stroke ?: return false
     val colour = strokeColor()
     if (previous.tool != Tool.PEN || previous.color != colour) return false
+    if (HandwritingGuard.isInHandwritingCluster(raw, layer.elements, zoom) ||
+        HandwritingGuard.isStandaloneGlyphBounds(listOf(previous.points, raw), zoom)
+    ) return false
     val average = raw.map { it.width }.average()
     val context = RecognitionContext(shapeRecognitionSensitivity, zoom)
     val circle = MultiStrokeRecognizer.tryTwoSemicircleCircle(previous, raw, average, context) ?: return false
@@ -185,6 +188,7 @@ internal fun DrawingSurfaceView.tryCommitMultiStrokePolygon(
     if (raw.size < 2) return false
     val page = pageAt(pageIndex) ?: return false
     val layer = page.layers.getOrNull(resolvedActiveLayer(page)) ?: return false
+    if (HandwritingGuard.isInHandwritingCluster(raw, layer.elements, zoom)) return false
     val average = raw.map { it.width }.average()
     val colour = strokeColor()
     val context = RecognitionContext(shapeRecognitionSensitivity, zoom)
@@ -196,6 +200,9 @@ internal fun DrawingSurfaceView.tryCommitMultiStrokePolygon(
         lineStyle = currentLineStyle,
         context = context,
     ) ?: return false
+    val consumedPts = layer.elements.takeLast(match.consumedPreviousCount)
+        .filterIsInstance<Stroke>().map { it.points } + listOf(raw)
+    if (HandwritingGuard.isStandaloneGlyphBounds(consumedPts, zoom)) return false
     val shape = ParametricShapes.elementFor(
         figure = match.figure,
         strokeColor = colour,

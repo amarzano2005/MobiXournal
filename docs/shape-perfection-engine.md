@@ -177,10 +177,14 @@ mouse/trackpad and non-packet pens preview hold-to-snap live too), and once befo
   dwell (300 ms) and lift-off recognition across lines, triangles, rectangles/squares, general 4..6-gons,
   arrows, straight/curved bidirectional arrows, curved single arrows (`CurvedArrowRecognizer`, tip-return
   tolerance `0.24`), conservative 90°±12° L-polylines (`OpenPolylineRecognizer`), circles, ellipses, and
-  monotonic arcs (`ArcRecognizer` rejects reversals > 15°); over-drawing tail trimming (`LoopTrim`);
+  monotonic arcs (`ArcRecognizer` rejects reversals > 15°); over-drawing tail trimming (`LoopTrim`, rejecting
+  head/tail excursions > 25% outside the loop box so tailed `6`/`9`/`d`/`p`/`q`/`b` stay ink);
   Taubin circle/arc and Halíř–Flusser direct ellipse fits (`ConicFit`); conservative regularity snapping
   (`ShapeRegularity`); zoom-aware thresholds (`RecognitionContext`); **handwriting protection**
-  (`HandwritingGuard` + 40 pt minimum line threshold in `Automatic` mode only, never blocking `On hold`);
+  (`HandwritingGuard` with a zoom-safe floor capped at `1.25×`, standalone glyph/digit envelope for isolated
+  characters `0`–`9`/letters/`-`/`/`, horizontal and vertical column clustering across the last 40 strokes,
+  multi-stroke composition gating for polygons/two-semicircle circles/arrows on both shells, and 40 pt minimum
+  line threshold in `Automatic` mode only, never blocking `On hold`);
   **unified error-scored classification** (`ShapeRecognizer.classify` delegates directly to the top of
   `ShapeCandidates.classifyAll`, scoring candidates with normalized outline error plus light Occam
   penalties and filtering secondaries by competitive margin); **context-aware page snapping**

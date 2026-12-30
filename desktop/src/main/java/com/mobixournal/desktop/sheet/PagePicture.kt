@@ -107,6 +107,10 @@ internal class PagePicture {
     private var shiftLine = Double.NaN
     private var shiftKey: Key? = null
 
+    /** Viewport-sized offscreen surface cache so steady-state frames blit once instead of replaying vectors. */
+    private val surfaceCache = PageSurfaceCache()
+    private var hasMultiplyInk: Boolean = false
+
     /** How many times the **whole** page was recorded — the number a test and the watchdog assert on. */
     var records: Int = 0
         private set
@@ -122,6 +126,12 @@ internal class PagePicture {
     /** How many frames were served by replaying it. */
     var replays: Int = 0
         private set
+
+    /** How many frames blitted directly from [surfaceCache]. */
+    val surfaceBlits: Int get() = surfaceCache.blits
+
+    /** How many times [surfaceCache] rendered a full viewport image. */
+    val surfaceBuilds: Int get() = surfaceCache.builds
 
     /**
      * Everything that changes the recorded commands — the viewport is deliberately absent, and so is the
@@ -182,7 +192,18 @@ internal class PagePicture {
             updateSkipRefs(wanted, page, measurer, skipRefs)
         }
         target.drawIntoCanvas { canvas ->
-            replayInto(canvas.nativeCanvas, viewport.offsetX * density, viewport.offsetY * density, zoom)
+            val ox = viewport.offsetX * density
+            val oy = viewport.offsetY * density
+            val viewW = kotlin.math.ceil(target.size.width).toInt()
+            val viewH = kotlin.math.ceil(target.size.height).toInt()
+            val allowOffscreen = !(externalPdf && hasMultiplyInk)
+            val tailPics = if (tails.isEmpty()) emptyList() else tails.map { it.picture }
+            surfaceCache.drawOrReplay(
+                native = canvas.nativeCanvas, viewW = viewW, viewH = viewH,
+                offsetX = ox, offsetY = oy, zoom = zoom,
+                records = records, chunkRecords = chunkRecords,
+                tails = tailPics, allowOffscreen = allowOffscreen,
+            ) { dest -> replayInto(dest, ox, oy, zoom) }
         }
         replays++
     }
@@ -244,6 +265,7 @@ internal class PagePicture {
 
     /** Release the native pictures — a canvased page holds a few megabytes of drawing instructions. */
     fun close() {
+        surfaceCache.close()
         underlay?.close()
         underlay = null
         for (chunks in layerChunks) {
@@ -284,14 +306,7 @@ internal class PagePicture {
         if (added.size > MAX_TAIL_ELEMENTS || page.layers.lastIndex in wanted.hiddenLayers) {
             return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
         }
-        // The run may only lose ink from its **end** for the tails to still describe the page: a stroke
-        // rubbed out of the middle leaves a picture of ink the page no longer has, and takes the last
-        // stroke's picture away with it — both halves of the same lie (`PagePictureTest`). Patching cannot
-        // repair that, because the chunk list stops where the base page stopped; the page is recorded
-        // **once** instead, which is the honest answer to the rare edit.
         if (added.size < tailCount) {
-            // A removal that is not the run's end leaves the tails one stroke too old: the page is
-            // recorded once, because the chunks stop where the base page stopped.
             if (!stillTheSameRun(added)) return recordAll(wanted, page, measurer, skipRefs)
             if (!dropTailsDown(added.size)) return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
         }
@@ -312,6 +327,9 @@ internal class PagePicture {
         tailCount = added.size
         tailElements = added.toList()
         shown = page
+        if (fresh.any { it is com.mobixournal.format.model.Stroke && it.tool == com.mobixournal.format.model.Tool.HIGHLIGHTER }) {
+            hasMultiplyInk = true
+        }
     }
 
     private fun stillTheSameRun(added: List<Element>): Boolean {
@@ -402,6 +420,7 @@ internal class PagePicture {
         shown = page
         key = wanted
         activeSkipRefs = skipRefs
+        hasMultiplyInk = pageHasMultiplyInk(page, wanted.hiddenLayers, wanted.skip, skipRefs)
         chunkRecords++
     }
 
@@ -454,6 +473,7 @@ internal class PagePicture {
             layerChunks[li] = updated
         }
         activeSkipRefs = skipRefs
+        hasMultiplyInk = pageHasMultiplyInk(page, wanted.hiddenLayers, wanted.skip, skipRefs)
         chunkRecords++
     }
 
@@ -597,6 +617,7 @@ internal class PagePicture {
         shown = page
         key = wanted
         activeSkipRefs = skipRefs
+        hasMultiplyInk = pageHasMultiplyInk(page, wanted.hiddenLayers, wanted.skip, skipRefs)
         records++
     }
 

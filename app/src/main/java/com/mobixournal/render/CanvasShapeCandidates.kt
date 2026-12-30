@@ -198,6 +198,9 @@ internal fun DrawingSurfaceView.tryCommitMultiStrokeArrow(pageIndex: Int, raw: L
     val previous = layer.elements.lastOrNull() as? Stroke ?: return false
     val colour = strokeColor()
     if (previous.tool != Tool.PEN || previous.color != colour) return false
+    if (HandwritingGuard.isInHandwritingCluster(raw, layer.elements, zoom) ||
+        HandwritingGuard.isStandaloneGlyphBounds(previous.points, zoom)
+    ) return false
     val average = raw.map { it.width }.average()
     val context = RecognitionContext(shapeRecognitionSensitivity, zoom)
     val arrow = MultiStrokeRecognizer.tryArrow(previous, raw, average, context) ?: return false

@@ -89,8 +89,9 @@ internal fun midpoint(a: StrokePoint, b: StrokePoint): StrokePoint =
 internal fun taperSubdivisionSteps(len: Double): Int = when {
     len > 10.0 -> 5
     len > 5.0 -> 4
-    len > 2.0 -> 3
-    else -> 2
+    len > 2.5 -> 3
+    len > 1.2 -> 2
+    else -> 1
 }
 
 /** How sharply the stroke turns at sample [i], in degrees: 0 straight on, 90 a right angle. */

@@ -80,4 +80,50 @@ class LoopTrimTest {
         }
         assertNull("small loop (<60% arc) must not be trimmed", LoopTrim.trimOverdraw(pts))
     }
+
+    @Test
+    fun `large tailed digits and letters 6 9 d p q are rejected by LoopTrim`() {
+        val cases = linkedMapOf(
+            "6" to buildList {
+                // Descending stem shooting well above the loop before closing a big bowl.
+                for (i in 0..16) add(StrokePoint(200.0 - 40.0 * (i / 16.0), 60.0 + 140.0 * (i / 16.0), 1.5))
+                for (i in 0..32) {
+                    val t = PI + 2.0 * PI * i / 32.0
+                    add(StrokePoint(200.0 + 42.0 * cos(t), 200.0 + 42.0 * sin(t), 1.5))
+                }
+            },
+            "9" to buildList {
+                for (i in 0..32) {
+                    val t = 2.0 * PI * i / 32.0
+                    add(StrokePoint(200.0 + 42.0 * cos(t), 140.0 + 42.0 * sin(t), 1.5))
+                }
+                for (i in 1..16) add(StrokePoint(242.0, 140.0 + 140.0 * (i / 16.0), 1.5))
+            },
+            "d" to buildList {
+                for (i in 0..32) {
+                    val t = 2.0 * PI * i / 32.0
+                    add(StrokePoint(200.0 + 42.0 * cos(t), 220.0 + 42.0 * sin(t), 1.5))
+                }
+                for (i in 1..16) add(StrokePoint(242.0, 220.0 - 150.0 * (i / 16.0), 1.5))
+            },
+            "p" to buildList {
+                for (i in 0..16) add(StrokePoint(160.0, 290.0 - 150.0 * (i / 16.0), 1.5))
+                for (i in 0..32) {
+                    val t = PI + 2.0 * PI * i / 32.0
+                    add(StrokePoint(202.0 + 42.0 * cos(t), 140.0 + 42.0 * sin(t), 1.5))
+                }
+            },
+            "q" to buildList {
+                for (i in 0..32) {
+                    val t = 2.0 * PI * i / 32.0
+                    add(StrokePoint(200.0 + 42.0 * cos(t), 140.0 + 42.0 * sin(t), 1.5))
+                }
+                for (i in 1..16) add(StrokePoint(242.0, 140.0 + 145.0 * (i / 16.0), 1.5))
+            },
+        )
+        for ((label, pts) in cases) {
+            assertNull("tailed '$label' must not be trimmed into a closed loop", LoopTrim.trimOverdraw(pts))
+            assertNull("tailed '$label' must not recognise as a circle/ellipse", ShapeRecognizer.classify(pts, 1.5))
+        }
+    }
 }

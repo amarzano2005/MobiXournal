@@ -463,4 +463,48 @@ class DesktopShapeRecognitionTest {
             tab.document.close()
         }
     }
+
+    @Test
+    fun standaloneDigitsAndMultiStrokeCharactersStayRawInkAtHighZoomInOnLift() {
+        val (tab, gesture) = fixture(recognizeShapes = true)
+        try {
+            tab.viewport = Viewport(zoom = 2.2f)
+            // Helper draws in view pixels at zoom=2.2f (page pt = view px / 2.2).
+            fun drawPt(pts: List<Pair<Float, Float>>) = drawCorners(gesture, pts.map { (x, y) -> x * 2.2f to y * 2.2f })
+
+            // Digit '1' (short vertical stem)
+            drawPt(listOf(100f to 100f, 100f to 132f))
+            // Digit '7' (top bar + diagonal)
+            drawPt(listOf(140f to 100f, 158f to 100f, 146f to 132f))
+            // Digit '4' (two strokes)
+            drawPt(listOf(190f to 100f, 180f to 120f, 200f to 120f))
+            drawPt(listOf(196f to 100f, 196f to 132f))
+            // Multi-stroke 'A'
+            drawPt(listOf(230f to 132f, 240f to 100f, 250f to 132f))
+            drawPt(listOf(234f to 120f, 246f to 120f))
+            // Standalone two-semicircle '0'
+            val leftArc = (0..16).map { i ->
+                val a = -Math.PI / 2 + Math.PI * i / 16.0
+                (290.0 + 10.0 * kotlin.math.cos(a)).toFloat() to (116.0 + 14.0 * kotlin.math.sin(a)).toFloat()
+            }
+            val rightArc = (0..16).map { i ->
+                val a = Math.PI / 2 + Math.PI * i / 16.0
+                (290.0 + 10.0 * kotlin.math.cos(a)).toFloat() to (116.0 + 14.0 * kotlin.math.sin(a)).toFloat()
+            }
+            drawPt(leftArc)
+            drawPt(rightArc)
+
+            val all = tab.document.page(0).layers.flatMap { it.elements }
+            assertTrue("no digits or letters may become parametric shapes", all.filterIsInstance<ParametricShapeElement>().isEmpty())
+            assertEquals("all 8 glyph strokes remain separate raw strokes (+1 initial)", 9, all.filterIsInstance<Stroke>().size)
+
+            // Genuine large shapes still snap cleanly at zoom = 2.2f.
+            drawPt(listOf(80f to 220f, 240f to 220f))
+            val lastLine = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>().last()
+            assertEquals("160 pt line still snaps", 2, lastLine.points.size)
+            assertTrue(lastLine.extraAttrs.containsKey(FigurePins.FIGURE_ATTRS.keys.first()))
+        } finally {
+            tab.document.close()
+        }
+    }
 }

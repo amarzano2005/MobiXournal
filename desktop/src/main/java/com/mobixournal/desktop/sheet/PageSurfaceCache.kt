@@ -1,0 +1,278 @@
+package com.mobixournal.desktop.sheet
+
+import com.mobixournal.format.model.Element
+import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.Tool
+import com.mobixournal.render.ElementRef
+import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.DirectContext
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Picture
+import org.jetbrains.skia.Surface
+import java.lang.reflect.Method
+
+/**
+ * Viewport-sized offscreen Skia [Surface] cache owned by [PagePicture].
+ *
+ * Steady-state frames (live ink, hover ring, selection chrome) blit one pre-rasterised image instead
+ * of replaying every vector [Picture] command on every frame. When the page receives an appended
+ * stroke tail, only that new tail is stamped onto the existing surface and snapshotted again.
+ *
+ * Uses a GPU render target when the destination canvas belongs to a live [DirectContext] (via
+ * Skiko's `get_owner$skiko` owner surface), and falls back to a raster surface for software/headless
+ * rendering (such as `ImageComposeScene` in tests).
+ */
+internal class PageSurfaceCache {
+
+    private var surface: Surface? = null
+    private var snapshot: Image? = null
+    private var surfaceCtx: DirectContext? = null
+    private var surfaceW = 0
+    private var surfaceH = 0
+    private var surfaceOx = Float.NaN
+    private var surfaceOy = Float.NaN
+    private var surfaceZoom = Float.NaN
+    private var surfaceRecords = -1
+    private var surfaceChunkRecords = -1
+    private var cachedTailCount = 0
+    private var cachedLastTail: Picture? = null
+    private var surfaceValid = false
+
+    private var lastW = 0
+    private var lastH = 0
+    private var lastOx = Float.NaN
+    private var lastOy = Float.NaN
+    private var lastZoom = Float.NaN
+    private var lastRecords = -1
+    private var lastChunkRecords = -1
+    private var stableFrames = 0
+
+    var blits: Int = 0
+        private set
+
+    var builds: Int = 0
+        private set
+
+    fun drawOrReplay(
+        native: Canvas,
+        viewW: Int,
+        viewH: Int,
+        offsetX: Float,
+        offsetY: Float,
+        zoom: Float,
+        records: Int,
+        chunkRecords: Int,
+        tails: List<Picture>,
+        allowOffscreen: Boolean,
+        replayAll: (Canvas) -> Unit,
+    ) {
+        if (!canCache(native, viewW, viewH, allowOffscreen)) {
+            replayAll(native)
+            return
+        }
+
+        val ctx = liveDirectContext(native)
+        val sameRequest = viewW == lastW && viewH == lastH &&
+            offsetX == lastOx && offsetY == lastOy && zoom == lastZoom &&
+            records == lastRecords && chunkRecords == lastChunkRecords
+        if (sameRequest) {
+            stableFrames++
+        } else {
+            lastW = viewW
+            lastH = viewH
+            lastOx = offsetX
+            lastOy = offsetY
+            lastZoom = zoom
+            lastRecords = records
+            lastChunkRecords = chunkRecords
+            stableFrames = 1
+        }
+
+        val matchesBase = surfaceValid &&
+            surface != null &&
+            surfaceCtx === ctx &&
+            surfaceW == viewW &&
+            surfaceH == viewH &&
+            surfaceOx == offsetX &&
+            surfaceOy == offsetY &&
+            surfaceZoom == zoom &&
+            surfaceRecords == records &&
+            surfaceChunkRecords == chunkRecords
+
+        if (matchesBase) {
+            val target = surface!!
+            val tailGrew = tails.size > cachedTailCount
+            val sameTail = tails.size == cachedTailCount && tails.lastOrNull() === cachedLastTail
+            if (sameTail && snapshot != null) {
+                native.drawImage(snapshot!!, 0f, 0f)
+                blits++
+                return
+            }
+            val tailPrefixOk = tailGrew && (cachedTailCount == 0 || tails[cachedTailCount - 1] === cachedLastTail)
+            if (tailPrefixOk) {
+                stampTails(target.canvas, tails, cachedTailCount, offsetX, offsetY, zoom)
+                refreshSnapshot(target, tails)
+                native.drawImage(snapshot!!, 0f, 0f)
+                blits++
+                return
+            }
+        }
+
+        // Wait for 2 identical frames before allocating/rebuilding so wheel/zoom bursts replay directly.
+        if (stableFrames < SETTLE_FRAMES) {
+            replayAll(native)
+            return
+        }
+
+        val target = ensureSurface(ctx, viewW, viewH)
+        if (target == null) {
+            invalidate()
+            replayAll(native)
+            return
+        }
+        val sc = target.canvas
+        sc.save()
+        sc.resetMatrix()
+        sc.clear(0x00000000)
+        replayAll(sc)
+        sc.restore()
+
+        surfaceOx = offsetX
+        surfaceOy = offsetY
+        surfaceZoom = zoom
+        surfaceRecords = records
+        surfaceChunkRecords = chunkRecords
+        surfaceValid = true
+        builds++
+        refreshSnapshot(target, tails)
+        val img = snapshot
+        if (img != null) {
+            native.drawImage(img, 0f, 0f)
+            blits++
+        } else {
+            replayAll(native)
+        }
+    }
+
+    fun invalidate() {
+        surfaceValid = false
+        cachedTailCount = 0
+        cachedLastTail = null
+        snapshot?.close()
+        snapshot = null
+    }
+
+    fun close() {
+        invalidate()
+        surface?.close()
+        surface = null
+        surfaceCtx = null
+        surfaceW = 0
+        surfaceH = 0
+        stableFrames = 0
+        lastW = 0
+        lastH = 0
+    }
+
+    private fun stampTails(
+        canvas: Canvas,
+        tails: List<Picture>,
+        fromIndex: Int,
+        offsetX: Float,
+        offsetY: Float,
+        zoom: Float,
+    ) {
+        canvas.save()
+        canvas.resetMatrix()
+        canvas.translate(offsetX, offsetY)
+        canvas.scale(zoom, zoom)
+        for (i in fromIndex until tails.size) {
+            canvas.drawPicture(tails[i])
+        }
+        canvas.restore()
+    }
+
+    private fun refreshSnapshot(target: Surface, tails: List<Picture>) {
+        snapshot?.close()
+        snapshot = runCatching { target.makeImageSnapshot() }.getOrNull()
+        cachedTailCount = tails.size
+        cachedLastTail = tails.lastOrNull()
+    }
+
+    private fun ensureSurface(ctx: DirectContext?, width: Int, height: Int): Surface? {
+        val current = surface
+        if (current != null && surfaceCtx === ctx && surfaceW == width && surfaceH == height) {
+            return current
+        }
+        snapshot?.close()
+        snapshot = null
+        current?.close()
+        surface = null
+        surfaceCtx = null
+        val created = runCatching {
+            val info = ImageInfo.makeN32Premul(width, height)
+            if (ctx != null) {
+                Surface.makeRenderTarget(ctx, true, info)
+            } else {
+                Surface.makeRasterN32Premul(width, height)
+            }
+        }.getOrNull() ?: return null
+        surface = created
+        surfaceCtx = ctx
+        surfaceW = width
+        surfaceH = height
+        return created
+    }
+
+    private fun canCache(native: Canvas, viewW: Int, viewH: Int, allowOffscreen: Boolean): Boolean {
+        if (!allowOffscreen) return false
+        if (viewW <= 0 || viewH <= 0) return false
+        if (viewW.toLong() * viewH.toLong() > MAX_SURFACE_PIXELS) return false
+        val mat = native.localToDeviceAsMatrix33.mat
+        return mat[0] == 1f && mat[4] == 1f && mat[1] == 0f && mat[3] == 0f
+    }
+
+    private fun liveDirectContext(native: Canvas): DirectContext? {
+        val getter = ownerGetter ?: return null
+        val owner = runCatching { getter.invoke(native) }.getOrNull() ?: return null
+        val ownerSurface = owner as? Surface ?: return null
+        if (ownerSurface.isClosed) return null
+        val ctx = runCatching { ownerSurface.recordingContext }.getOrNull() ?: return null
+        return if (ctx.isClosed) null else ctx
+    }
+
+    private companion object {
+        const val SETTLE_FRAMES = 2
+        const val MAX_SURFACE_PIXELS = 4096L * 4096L
+
+        val ownerGetter: Method? = runCatching {
+            Canvas::class.java.getMethod("get_owner\$skiko")
+        }.getOrNull()
+    }
+}
+
+/**
+ * Returns `true` when any visible, non-skipped element on [page] uses `BlendMode.Multiply`
+ * (highlighter strokes), so an offscreen surface over an external PDF underlay must bypass caching
+ * rather than multiplying against transparent pixels.
+ */
+internal fun pageHasMultiplyInk(
+    page: Page,
+    hiddenLayers: Set<Int>,
+    skip: Element?,
+    skipRefs: Set<ElementRef>,
+): Boolean {
+    for ((li, layer) in page.layers.withIndex()) {
+        if (li in hiddenLayers) continue
+        val els = layer.elements
+        for (ei in els.indices) {
+            val el = els[ei]
+            if (el === skip) continue
+            if (skipRefs.isNotEmpty() && ElementRef(li, ei) in skipRefs) continue
+            if (el is Stroke && el.tool == Tool.HIGHLIGHTER) return true
+        }
+    }
+    return false
+}

@@ -37,9 +37,15 @@ internal object StrokePathCache {
      * What a stroke needs painted: the polyline, the filled taper of a pressure stroke (null for a uniform
      * one), and the highlighter's band width in pixels.
      */
-    class Shapes(val polyline: Path, val taper: Path?, val bandWidthPx: Float?)
+    class Shapes(
+        val polyline: Path?,
+        val taper: Path?,
+        val bandWidthPx: Float?,
+        val taperChunks: List<Path>? = null,
+    )
 
     private val smoothing = IdentityLruCache<Any, IncrementalSmoothing>(32, 200_000) { it.points.size.toLong() }
+    private val draftTapers = IdentityLruCache<Any, IncrementalDraftTaper>(32, 200_000) { it.pointCount.toLong() }
     private class Cached(val shapes: Shapes, val weight: Long)
     private val byStroke = IdentityLruCache<Stroke, Map<Float, Cached>>(16_384, 1_000_000) { values ->
         values.values.sumOf { it.weight }
@@ -107,14 +113,20 @@ internal object StrokePathCache {
      */
     private const val LOW_ZOOM_LOD_SCALE = 0.75f
 
-    fun of(stroke: Stroke, scale: Float): Shapes {
-        synchronized(this) { byStroke[stroke]?.get(scale)?.let { return it.shapes } }
+    fun of(stroke: Stroke, scale: Float, needsPolyline: Boolean = false): Shapes {
+        synchronized(this) {
+            byStroke[stroke]?.get(scale)?.let {
+                if (!needsPolyline || it.shapes.polyline != null) return it.shapes
+            }
+        }
         val pts = if (scale < LOW_ZOOM_LOD_SCALE) StrokeLod.simplifyForScale(stroke.points, scale) else stroke.points
-        val shapes = build(pts, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke))
+        val shapes = build(pts, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke), needsPolyline = needsPolyline)
         synchronized(this) {
             val perScale = byStroke[stroke].orEmpty()
             // Filled by another lane while this one was building: its geometry is already the answer.
-            perScale[scale]?.let { return it.shapes }
+            perScale[scale]?.let {
+                if (!needsPolyline || it.shapes.polyline != null) return it.shapes
+            }
             // A page is drawn at one scale at a time; keeping two keeps a zoom round-trip warm without
             // letting a wheel gesture's every frame live for ever.
             val retained = if (perScale.size >= 2) emptyMap() else perScale
@@ -124,9 +136,9 @@ internal object StrokePathCache {
     }
 
     /** Build stroke geometry without polluting [byStroke] (used for sidebar thumbnails). */
-    fun uncached(stroke: Stroke, scale: Float): Shapes {
+    fun uncached(stroke: Stroke, scale: Float, needsPolyline: Boolean = false): Shapes {
         val pts = if (scale < LOW_ZOOM_LOD_SCALE) StrokeLod.simplifyForScale(stroke.points, scale) else stroke.points
-        return build(pts, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke))
+        return build(pts, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke), needsPolyline = needsPolyline)
     }
 
     /**
@@ -145,6 +157,7 @@ internal object StrokePathCache {
         points: List<StrokePoint>,
         scale: Float,
         smooth: Boolean = true,
+        needsPolyline: Boolean = false,
     ): Shapes {
         // One numeric pass for the box: a fraction of the cost of building the path it guards against
         // rebuilding, and it is the only part of a draft that changes for every figure that is dragged.
@@ -170,19 +183,26 @@ internal object StrokePathCache {
             figurePoints = points.takeUnless { smooth },
         )
         val perDraft = byDraft[identity].orEmpty()
-        perDraft[key]?.let { return it.shapes }
+        perDraft[key]?.let {
+            if (!needsPolyline || it.shapes.polyline != null) return it.shapes
+        }
         val sampled = if (smooth) (smoothing[identity] ?: IncrementalSmoothing()).also {
             it.update(points)
             smoothing.put(identity, it)
         } else null
-        val shapes = build(points, tool, lineStyle, scale, smooth, sampled)
+        val isPressure = tool != Tool.HIGHLIGHTER && !InkGeometry.uniformWidth(points)
+        val draftTaper = if (isPressure && sampled != null) {
+            draftTapers[identity] ?: IncrementalDraftTaper()
+        } else null
+        val shapes = build(points, tool, lineStyle, scale, smooth, sampled, draftTaper, needsPolyline)
+        if (draftTaper != null) draftTapers.put(identity, draftTaper)
         val retained = if (perDraft.size >= 4) emptyMap() else perDraft
         byDraft.put(identity, retained + (key to Cached(shapes, geometryWeight(points, shapes))))
         return shapes
     }
 
     private fun geometryWeight(points: List<StrokePoint>, shapes: Shapes): Long =
-        points.size.toLong() * if (shapes.taper == null) 1 else 2
+        points.size.toLong() * if (shapes.taper == null && shapes.taperChunks == null) 1 else 2
 
     /**
      * Diagnose-only: the draft's incremental geometry against a **full rebuild** of the same samples.
@@ -234,32 +254,36 @@ internal object StrokePathCache {
         scale: Float,
         smooth: Boolean = true,
         sampled: IncrementalSmoothing? = null,
+        draftTaper: IncrementalDraftTaper? = null,
+        needsPolyline: Boolean = false,
     ): Shapes {
         built.incrementAndGet()
-        val polyline = PageInk.polyline(points, scale, smooth = smooth, curves = sampled?.curves)
-        // Only a **pressure** stroke needs its outline filled; a band or a uniform line is the polyline
-        // with a width, and building an outline for it would be a path nobody draws.
-        val taper = if (tool != Tool.HIGHLIGHTER && !InkGeometry.uniformWidth(points)) {
-            if (sampled != null) {
-                // The draft's contour is built by the **same pure function the commit uses**, every frame,
-                // from the smoothed points. It used to be `IncrementalTaper`'s retained state, and the
-                // window's own `--diagnose` probe measured what that cost: points equal to the digit, a
-                // contour off by **69.54 px at the worst vertex, on every frame of a stroke** — the line
-                // drawn in a shape the hand never made. An outline over a few hundred points is a few
-                // hundred microseconds; a stroke that is wrong is not a budget question.
-                val shapes = InkGeometry.taperShapes(sampled.points, scale, 0f, 0f)
-                if (DesktopDiagnostics.enabled) auditDraft(points, sampled)
-                PageInk.taperShapesPath(shapes)
-            } else PageInk.taperPath(points, scale, smooth = smooth)
+        val isPressureTaper = tool != Tool.HIGHLIGHTER && !InkGeometry.uniformWidth(points)
+        val polyline = if (!isPressureTaper || needsPolyline) {
+            PageInk.polyline(points, scale, smooth = smooth, curves = sampled?.curves)
         } else {
             null
+        }
+        var taper: Path? = null
+        var taperChunks: List<Path>? = null
+        if (isPressureTaper) {
+            if (sampled != null && draftTaper != null) {
+                taperChunks = draftTaper.update(sampled.points, sampled.stablePrefix, scale)
+                if (DesktopDiagnostics.enabled) auditDraft(points, sampled)
+            } else if (sampled != null) {
+                val shapes = InkGeometry.taperShapes(sampled.points, scale, 0f, 0f)
+                if (DesktopDiagnostics.enabled) auditDraft(points, sampled)
+                taper = PageInk.taperShapesPath(shapes)
+            } else {
+                taper = PageInk.taperPath(points, scale, smooth = smooth)
+            }
         }
         val band = if (tool == Tool.HIGHLIGHTER) {
             (InkGeometry.bandWidth(points) * scale).toFloat().coerceAtLeast(0.5f)
         } else {
             null
         }
-        return Shapes(polyline, taper, band)
+        return Shapes(polyline, taper, band, taperChunks)
     }
 
     /** Drop everything — the window's own tests measure that a cache cannot outlive its page. */
@@ -268,6 +292,7 @@ internal object StrokePathCache {
         byStroke.clear()
         byDraft.clear()
         smoothing.clear()
+        draftTapers.clear()
         built.set(0)
     }
 }

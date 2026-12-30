@@ -178,6 +178,70 @@ class DesktopWritingCostTest {
         }
     }
 
+    @Test
+    fun `a page of variable-width pressure strokes stays fast across a 500-point live stroke`() {
+        val tab = DesktopTabs().open(DocumentLoader.load(denseNotebook()))
+        tab.fit = FitMode.NONE
+        tab.viewport = Viewport(zoom = 1f)
+        val pressureStrokes = (0 until 320).map { index ->
+            val y = 60.0 + (index % 32) * 20.0
+            val x = 40.0 + (index / 32) * 52.0
+            Stroke(
+                tool = Tool.PEN,
+                color = 0xFF1A1A1A.toInt(),
+                capStyle = "round",
+                points = (0 until 24).map { sample ->
+                    StrokePoint(
+                        x + sample * 2.0,
+                        y + kotlin.math.sin(sample * 0.4) * 5.0,
+                        0.8 + (sample % 6) * 0.35,
+                    )
+                },
+                uniformWidth = false,
+            )
+        }
+        tab.document.editPage(0) { page ->
+            page.copy(layers = page.layers + Layer(pressureStrokes as List<Element>))
+        }
+        StrokePathCache.clear()
+        val scene = ImageComposeScene(viewW, viewH, Density(1f)) {
+            PageCanvas(tab = tab, panMode = false, tool = DesktopTool.PEN, onViewport = {}, onFit = {})
+        }
+        try {
+            Snapshot.sendApplyNotifications()
+            scene.render()
+            scene.render()
+            scene.render()
+            val warmBuilds = StrokePathCache.builds
+            val idle = (1..10).map { time { scene.render() } }
+            val floor = idle.sorted()[idle.size / 2]
+
+            val frames = mutableListOf<Double>()
+            pen(scene, PointerEventType.Press, 100f, 300f, 1_000L)
+            for (step in 1..500) {
+                val px = 100f + (step % 350) * 1.6f
+                val py = 300f + (kotlin.math.sin(step * 0.1) * 40.0).toFloat()
+                pen(scene, PointerEventType.Move, px, py, 1_000L + step * 4)
+                if (step % 5 == 0) frames += time { scene.render() }
+            }
+            pen(scene, PointerEventType.Release, 260f, 300f, 4_000L, pressed = false)
+            frames += time { scene.render() }
+            println("writing-cost pressure: idle=${median(idle)}ms strokeMedian=${median(frames)}ms p95=${percentile(frames, 0.95)}ms")
+            val strokeMedian = frames.sorted()[frames.size / 2]
+            assertTrue(
+                "committed pressure outlines stay cached (${StrokePathCache.builds - warmBuilds} new builds)",
+                StrokePathCache.builds - warmBuilds <= 120,
+            )
+            assertTrue(
+                "pressure live stroke frame stays bounded: $strokeMedian ms vs idle $floor ms",
+                strokeMedian < floor * 3.0 + 10.0,
+            )
+        } finally {
+            scene.close()
+            tab.document.close()
+        }
+    }
+
     private fun time(block: () -> Unit): Double {
         val start = System.nanoTime()
         block()

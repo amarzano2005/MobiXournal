@@ -367,7 +367,12 @@ private fun DrawScope.drawElement(
  * drawn and the ink the lift commits are painted by the same rule (highlighter band, taper, dash).
  */
 internal fun DrawScope.drawInkStroke(stroke: InkStroke, scale: Float, cachePaths: Boolean = true) {
-    val shapes = if (cachePaths) StrokePathCache.of(stroke, scale) else StrokePathCache.uncached(stroke, scale)
+    val needsPolyline = stroke.fill != null
+    val shapes = if (cachePaths) {
+        StrokePathCache.of(stroke, scale, needsPolyline = needsPolyline)
+    } else {
+        StrokePathCache.uncached(stroke, scale, needsPolyline = needsPolyline)
+    }
     drawStrokeShapes(stroke, shapes, scale)
 }
 
@@ -409,7 +414,7 @@ private fun DrawScope.drawKaraokeInk(
     when (val directive = KaraokeStrokeAnimator.resolve(stroke, karaoke)) {
         KaraokeStrokeAnimator.RenderDirective.Normal -> drawInkStroke(stroke, scale, cachePaths)
         is KaraokeStrokeAnimator.RenderDirective.Dimmed ->
-            drawStrokeShapes(stroke, StrokePathCache.of(stroke, scale), scale, Color(directive.colorArgb))
+            drawStrokeShapes(stroke, StrokePathCache.of(stroke, scale, needsPolyline = stroke.fill != null), scale, Color(directive.colorArgb))
         is KaraokeStrokeAnimator.RenderDirective.Animating -> {
             val visible = directive.visiblePoints
             if (visible.size >= 2) {
@@ -419,6 +424,7 @@ private fun DrawScope.drawKaraokeInk(
                     lineStyle = stroke.lineStyle,
                     points = visible,
                     scale = scale,
+                    needsPolyline = stroke.fill != null,
                 )
                 drawStrokeShapes(stroke, shapes, scale, points = visible)
             }
@@ -456,8 +462,9 @@ internal fun DrawScope.drawStrokeShapes(
     val color = colour ?: Color(InkGeometry.renderColor(stroke.tool, stroke.color))
 
     stroke.fill?.let { fillAlpha ->
+        val fillPath = shapes.polyline ?: PageInk.polyline(pts, scale)
         drawPath(
-            path = shapes.polyline,
+            path = fillPath,
             color = color.copy(alpha = fillAlpha.coerceIn(0, 255) / 255f),
             blendMode = if (stroke.tool == Tool.HIGHLIGHTER) BlendMode.Multiply else BlendMode.SrcOver,
         )
@@ -482,7 +489,7 @@ internal fun DrawScope.drawStrokeShapes(
             return
         }
         drawPath(
-            shapes.polyline,
+            shapes.polyline ?: PageInk.polyline(pts, scale),
             color,
             style = Stroke(
                 width = shapes.bandWidthPx ?: 1f,
@@ -491,6 +498,17 @@ internal fun DrawScope.drawStrokeShapes(
             ),
             blendMode = BlendMode.Multiply,
         )
+        return
+    }
+
+    val chunks = shapes.taperChunks
+    if (chunks != null) {
+        if (color.alpha >= 0.999f) {
+            for (chunk in chunks) drawPath(chunk, color)
+        } else {
+            // Translucent pressure drafts cannot stack overlapping seam discs; draw one unified outline.
+            drawPath(PageInk.taperPath(pts, scale), color)
+        }
         return
     }
 
@@ -505,7 +523,7 @@ internal fun DrawScope.drawStrokeShapes(
             return
         }
         drawPath(
-            shapes.polyline,
+            shapes.polyline ?: PageInk.polyline(pts, scale),
             color,
             style = Stroke(
                 width = (widthPt * scale).toFloat().coerceAtLeast(0.5f),
