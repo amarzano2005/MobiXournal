@@ -170,7 +170,10 @@ compiling.
 
 `.\gradlew.bat :desktop:createDistributable` (with `JAVA_HOME` as in [host-profiles.md](host-profiles.md)) writes a self-contained
 folder, runtime included, to `desktop/build/compose/binaries/main/app/MobiXournal/`; its `MobiXournal.exe`
-opens a document passed as an argument and an empty window without one. **Regenerate it at the end of every
+opens a document passed as an argument and an empty window without one. `:desktop:preparePdfium` downloads,
+SHA-256-verifies and caches the pinned Windows x64 `pdfium.dll` archive under the Gradle user home, then
+bundles `pdfium.dll` and `LICENSE-pdfium.txt` in `app/resources/` for `createDistributable`, the setup `.exe`
+and the portable zip. **Regenerate it at the end of every
 completed task** (`AGENTS.md`, build flags — a stale `.exe` is a feature delivered only in source).
 
 `scripts/desktop-package.ps1` builds the app image (`:desktop:createDistributable -PdesktopOnly`), harvests it

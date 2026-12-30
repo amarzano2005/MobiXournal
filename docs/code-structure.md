@@ -30,7 +30,7 @@ in this table.
 | `com.mobixournal.desktop` | the **entry points only**: `Main.kt`, `DesktopApp.kt` |
 | `…desktop.sheet` | the sheet's pixels, pointer gestures and their overlays: `Page*` painting, `Selection*`, `Guide*`/`DesktopGuide*`, `Living*`, `Circuit*`, `Sheet*`, `Canvas*`, `Viewport` |
 | `…desktop.ink` | the **devices** and the pen's preview: `Tablet*` (Wintab, dial, wheel, area), `PenPacket*`, `WinInk`/`WinRt`, `DesktopInk*`, pressure, smoothing, the probe, the frame meter |
-| `…desktop.previews` | **pictures of pages before they are pages**: `DesktopPdfThumbnails` (the bounded, off-thread raster cache) and `ImportPdfPagesGrid` (the import card's selectable preview grid) |
+| `…desktop.previews` | **pictures of pages before they are pages**: `PdfiumRasterizer`/`PdfiumLibrary` (native PDFium JNA backend), `DesktopPdfThumbnails` (the bounded, off-thread raster cache) and `ImportPdfPagesGrid` (the import card's selectable preview grid) |
 | `…desktop.audio` | **sound in the window**: recording, playback, the audio store and settings, and karaoke replay (`DesktopAudio*`, `DesktopKaraoke`) |
 | `…desktop.io` | **files in and out**: `DocumentLoader`, save and recovery, PDF (import, merge, export, text), file pickers, PNG/SVG export, the clipboard and the drop target |
 | `…desktop.settings` | the **Settings window** and the stores behind it: `DesktopSettings*`, rows/sections/surface/select, shortcuts, the theme, pen presets |

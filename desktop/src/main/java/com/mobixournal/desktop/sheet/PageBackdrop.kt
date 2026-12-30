@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.mobixournal.desktop.io.PdfPageReferences
 import com.mobixournal.desktop.previews.PdfFontRepair
 import com.mobixournal.desktop.previews.PdfRenderGate
+import com.mobixournal.desktop.previews.PdfiumDocument
+import com.mobixournal.desktop.previews.PdfiumRasterizer
 import com.mobixournal.format.model.Background
 import java.awt.Graphics2D
 import java.awt.RenderingHints
@@ -93,19 +95,63 @@ class PageBackdrop(
     var version by mutableIntStateOf(0)
         private set
 
-    private class CachedPdfDoc(val doc: PDDocument) {
-        val renderer = PDFRenderer(doc)
+    private class CachedPdfDoc(
+        val pdfium: PdfiumDocument?,
+        initialPdfBox: PDDocument?,
+        private val openFallback: () -> PDDocument?,
+    ) {
+        private var pdfboxDoc: PDDocument? = initialPdfBox
+        private var pdfboxRenderer: PDFRenderer? = initialPdfBox?.let(::PDFRenderer)
         val renderLock = Any()
         val repairedPages = HashSet<Int>()
         var refs = 0
         var evicted = false
+
+        fun pdfBox(): Pair<PDDocument, PDFRenderer>? {
+            synchronized(this) {
+                val doc = pdfboxDoc
+                val renderer = pdfboxRenderer
+                if (doc != null && renderer != null) return Pair(doc, renderer)
+            }
+            val loaded = runCatching { openFallback() }.getOrNull() ?: return null
+            val renderer = PDFRenderer(loaded)
+            synchronized(this) {
+                val existingDoc = pdfboxDoc
+                val existingRenderer = pdfboxRenderer
+                if (existingDoc != null && existingRenderer != null) {
+                    runCatching { loaded.close() }
+                    return Pair(existingDoc, existingRenderer)
+                }
+                pdfboxDoc = loaded
+                pdfboxRenderer = renderer
+                return Pair(loaded, renderer)
+            }
+        }
+
+        fun closeNow() {
+            val (p, b) = synchronized(this) {
+                val pair = Pair(pdfium, pdfboxDoc)
+                pdfboxDoc = null
+                pdfboxRenderer = null
+                pair
+            }
+            p?.let { runCatching { it.close() } }
+            b?.let { runCatching { it.close() } }
+        }
+
+        fun markEvictedIfUnused(): Boolean {
+            synchronized(this) {
+                evicted = true
+                return refs <= 0
+            }
+        }
 
         fun release() {
             val shouldClose = synchronized(this) {
                 refs -= 1
                 evicted && refs <= 0
             }
-            if (shouldClose) runCatching { doc.close() }
+            if (shouldClose) closeNow()
         }
     }
 
@@ -452,11 +498,15 @@ class PageBackdrop(
         if (w <= 0 || h <= 0) return null
         val entry = acquirePdfDoc(background) ?: return null
         try {
+            entry.pdfium?.let { doc ->
+                if (doc.pageCount == 0) return null
+                doc.renderTile(background.pageNo, x, y, w, h, fullW, fullH)?.let { return it }
+            }
             return synchronized(entry.renderLock) {
-                val pdf = entry.doc
+                val (pdf, renderer) = entry.pdfBox() ?: return@synchronized null
                 if (pdf.numberOfPages == 0) return@synchronized null
                 val index = background.pageNo.coerceIn(0, pdf.numberOfPages - 1)
-                ensureRepaired(entry, index)
+                ensureRepaired(entry, pdf, index)
                 PdfRenderGate.page {
                     val img = BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
                     val g: Graphics2D = img.createGraphics()
@@ -468,7 +518,7 @@ class PageBackdrop(
                         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON)
                         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
                         g.translate(-x.toDouble(), -y.toDouble())
-                        entry.renderer.renderPageToGraphics(index, g, scale, scale)
+                        renderer.renderPageToGraphics(index, g, scale, scale)
                     } finally {
                         g.dispose()
                     }
@@ -488,39 +538,61 @@ class PageBackdrop(
                 return it
             }
         }
-        val raw = bytesOf(source.bundledAsset, source.domain, source.filename)
-        val loaded = when {
-            raw != null -> runCatching { PDDocument.load(ByteArrayInputStream(raw)) }.getOrNull()
-            else -> fileOf(source.domain, source.filename)?.let { runCatching { PDDocument.load(it) }.getOrNull() }
-        }
-        if (loaded == null) {
+        val bundledBytes = source.bundledAsset?.let { bundled(it) }
+        val sourceFile = if (bundledBytes == null) fileOf(source.domain, source.filename) else null
+        if (bundledBytes == null && sourceFile == null) {
             synchronized(this) { failedDocs += docKey }
             return null
         }
-        var toClose: PDDocument? = null
+        val openFallback: () -> PDDocument? = {
+            val raw = source.bundledAsset?.let { bundled(it) }
+            when {
+                raw != null -> PDDocument.load(ByteArrayInputStream(raw))
+                else -> sourceFile?.let { PDDocument.load(it) }
+            }
+        }
+        val pdfium = when {
+            bundledBytes != null -> PdfiumRasterizer.open(bundledBytes)
+            else -> sourceFile?.let { PdfiumRasterizer.open(it) }
+        }
+        val pdfbox = if (pdfium == null) {
+            when {
+                bundledBytes != null -> runCatching { PDDocument.load(ByteArrayInputStream(bundledBytes)) }.getOrNull()
+                else -> sourceFile?.let { runCatching { PDDocument.load(it) }.getOrNull() }
+            }
+        } else {
+            null
+        }
+        if (pdfium == null && pdfbox == null) {
+            synchronized(this) { failedDocs += docKey }
+            return null
+        }
+        var evictedToClose: CachedPdfDoc? = null
+        var duplicate = false
         val chosen = synchronized(pdfDocs) {
             val existing = pdfDocs[docKey]
             if (existing != null) {
                 existing.refs += 1
-                toClose = loaded
+                duplicate = true
                 existing
             } else {
                 if (pdfDocs.size >= PDF_DOC_CACHE_MAX) {
                     val eldest = pdfDocs.remove(pdfDocs.keys.first())
-                    if (eldest != null) {
-                        synchronized(eldest) {
-                            eldest.evicted = true
-                            if (eldest.refs <= 0) toClose = eldest.doc
-                        }
+                    if (eldest != null && eldest.markEvictedIfUnused()) {
+                        evictedToClose = eldest
                     }
                 }
-                CachedPdfDoc(loaded).also {
+                CachedPdfDoc(pdfium, pdfbox, openFallback).also {
                     it.refs = 1
                     pdfDocs[docKey] = it
                 }
             }
         }
-        toClose?.let { runCatching { it.close() } }
+        if (duplicate) {
+            pdfium?.let { runCatching { it.close() } }
+            pdfbox?.let { runCatching { it.close() } }
+        }
+        evictedToClose?.closeNow()
         return chosen
     }
 
@@ -539,20 +611,24 @@ class PageBackdrop(
         return relative?.takeIf { it.isFile }
     }
 
-    private fun ensureRepaired(entry: CachedPdfDoc, index: Int) {
+    private fun ensureRepaired(entry: CachedPdfDoc, pdf: PDDocument, index: Int) {
         if (entry.repairedPages.add(index)) {
-            val page = entry.doc.getPage(index)
-            runCatching { PdfFontRepair.repair(entry.doc, page) }
+            val page = pdf.getPage(index)
+            runCatching { PdfFontRepair.repair(pdf, page) }
         }
     }
 
     private fun renderPdfPage(entry: CachedPdfDoc, pageNo: Int, scale: Float): ImageBitmap? {
-        val pdf = entry.doc
+        entry.pdfium?.let { doc ->
+            if (doc.pageCount == 0) return null
+            doc.renderPage(pageNo, scale)?.let { return it }
+        }
+        val (pdf, renderer) = entry.pdfBox() ?: return null
         if (pdf.numberOfPages == 0) return null
         val index = pageNo.coerceIn(0, pdf.numberOfPages - 1)
-        ensureRepaired(entry, index)
+        ensureRepaired(entry, pdf, index)
         return PdfRenderGate.page {
-            entry.renderer.renderImage(index, scale).toComposeImageBitmap()
+            renderer.renderImage(index, scale).toComposeImageBitmap()
         }
     }
 

@@ -23,10 +23,9 @@ private const val THUMBNAIL_TARGET_PX = 200f
 /**
  * **The previews of a PDF about to be imported**, in the window.
  *
- * The same bargain the tablet's card makes ([com.mobixournal.ui.PdfThumbnailCache]): the file is opened
- * once, a page is rendered on a worker only when a cell asks for it, and the map holds
- * [DESKTOP_THUMBNAILS_KEPT] previews — so an eight-hundred-page scan is a scroll, not a render. The raster
- * path is [PageBackdrop]'s (PDFBox → PNG → Skia), at a thumbnail's scale instead of a page's.
+ * The file is opened once with [PdfiumRasterizer] (falling back to PDFBox if PDFium is unavailable or cannot
+ * open it), a page is rendered on a worker only when a cell asks for it, and the map holds
+ * [DESKTOP_THUMBNAILS_KEPT] previews — so an eight-hundred-page scan is a scroll, not a render.
  *
  * **One page at a time, on one worker, behind the window's one render gate.** A [PDFRenderer] is not
  * thread-safe — two cells scrolled into view together used to render the same document on two pool threads at
@@ -53,9 +52,10 @@ internal class DesktopPdfThumbnails(file: File) : Closeable {
     private val order = ArrayDeque<Int>()
     private val pending = HashSet<Int>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
-    private val pdf: PDDocument? = runCatching { PDDocument.load(file) }.getOrNull()
+    private val pdfium: PdfiumDocument? = PdfiumRasterizer.open(file)
+    private val pdf: PDDocument? = if (pdfium == null) runCatching { PDDocument.load(file) }.getOrNull() else null
     private val renderer: PDFRenderer? = pdf?.let { PDFRenderer(it) }
-    val pageCount: Int = pdf?.numberOfPages ?: 0
+    val pageCount: Int = pdfium?.pageCount ?: pdf?.numberOfPages ?: 0
     private var closed = false
 
     /** The preview for [page], or null while it is being made. */
@@ -63,15 +63,21 @@ internal class DesktopPdfThumbnails(file: File) : Closeable {
 
     /** Ask for [page]'s preview; the second call for a page already rendered or queued does nothing. */
     fun request(page: Int) {
-        if (closed || renderer == null || images.containsKey(page) || !pending.add(page)) return
+        if (closed || (pdfium == null && renderer == null) || images.containsKey(page) || !pending.add(page)) return
         scope.launch {
             val bitmap = runCatching {
-                // The scale is a *width*: a page is 595 pt wide in A4 portrait and far wider in a drawing.
-                val box = pdf!!.getPage(page).cropBox
-                val scale = (THUMBNAIL_TARGET_PX / box.width).coerceIn(0.02f, 1f)
-                // A file that does not carry the font programs it names reads as nonsense in a preview too.
-                runCatching { PdfFontRepair.repair(pdf, pdf.getPage(page)) }
-                PdfRenderGate.page { renderer.renderImage(page, scale).toComposeImageBitmap() }
+                if (pdfium != null) {
+                    val (widthPt, _) = pdfium.pageSizePt(page) ?: return@runCatching null
+                    val scale = (THUMBNAIL_TARGET_PX / widthPt.toFloat()).coerceIn(0.02f, 1f)
+                    pdfium.renderPage(page, scale)
+                } else {
+                    // The scale is a *width*: a page is 595 pt wide in A4 portrait and far wider in a drawing.
+                    val box = pdf!!.getPage(page).cropBox
+                    val scale = (THUMBNAIL_TARGET_PX / box.width).coerceIn(0.02f, 1f)
+                    // A file that does not carry the font programs it names reads as nonsense in a preview too.
+                    runCatching { PdfFontRepair.repair(pdf, pdf.getPage(page)) }
+                    PdfRenderGate.page { renderer!!.renderImage(page, scale).toComposeImageBitmap() }
+                }
             }.getOrNull()
             pending.remove(page)
             if (closed || bitmap == null) return@launch
@@ -89,6 +95,7 @@ internal class DesktopPdfThumbnails(file: File) : Closeable {
         if (closed) return
         closed = true
         scope.cancel()
+        runCatching { pdfium?.close() }
         runCatching { pdf?.close() }
         images.clear()
         order.clear()

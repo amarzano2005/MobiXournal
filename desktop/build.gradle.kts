@@ -7,6 +7,22 @@
  * Android-bound, and each shared piece moves into `mobix-core` as its own task
  * (`step-3-desktop-workstation` in `FINISHED.toml`).
  */
+import java.net.HttpURLConnection
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import javax.inject.Inject
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.file.ArchiveOperations
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.compose)
@@ -15,6 +31,126 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
+}
+
+val pdfiumTag = "chromium/8244"
+val pdfiumCacheTag = "chromium-8244"
+val pdfiumUrl = "https://github.com/bblanchon/pdfium-binaries/releases/download/$pdfiumTag/pdfium-win-x64.tgz"
+val pdfiumSha256 = "10b05c6add7e0cdc5d675321b794215356c3ec48bff410c673d62a83538b798b"
+val pdfiumResourcesRoot = layout.buildDirectory.dir("pdfium-resources")
+val pdfiumWindowsDir = pdfiumResourcesRoot.map { it.dir("windows") }
+val pdfiumArchiveCache = gradle.gradleUserHomeDir.resolve("caches/mobixournal-pdfium/$pdfiumCacheTag/pdfium-win-x64.tgz")
+
+abstract class PreparePdfiumTask : DefaultTask() {
+    @get:Inject
+    abstract val archives: ArchiveOperations
+
+    @get:Input
+    abstract val pdfiumTag: Property<String>
+
+    @get:Input
+    abstract val pdfiumUrl: Property<String>
+
+    @get:Input
+    abstract val pdfiumSha256: Property<String>
+
+    @get:Internal
+    abstract val cacheArchivePath: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val winDir = outputDir.dir("windows").get().asFile
+        winDir.mkdirs()
+        val osName = System.getProperty("os.name").lowercase()
+        val osArch = System.getProperty("os.arch").lowercase()
+        if (!osName.contains("win") || osArch !in setOf("amd64", "x86_64")) {
+            logger.lifecycle("Skipping PDFium download on $osName/$osArch (PDFBox fallback active)")
+            return
+        }
+        val expectedSha = pdfiumSha256.get()
+        val cacheFile = File(cacheArchivePath.get())
+        if (!cacheFile.isFile || sha256Hex(cacheFile) != expectedSha) {
+            cacheFile.parentFile?.mkdirs()
+            val partFile = File(cacheFile.parentFile, "${cacheFile.name}.part")
+            if (partFile.exists()) partFile.delete()
+            logger.lifecycle("Downloading PDFium ${pdfiumTag.get()} from ${pdfiumUrl.get()}")
+            downloadFile(pdfiumUrl.get(), partFile)
+            val actual = sha256Hex(partFile)
+            if (actual != expectedSha) {
+                partFile.delete()
+                throw GradleException("PDFium SHA-256 mismatch: expected $expectedSha, got $actual")
+            }
+            Files.move(partFile.toPath(), cacheFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+        val extracted = archives.tarTree(archives.gzip(cacheFile)).files
+        val dll = extracted.firstOrNull { it.name == "pdfium.dll" }
+            ?: throw GradleException("pdfium.dll not found inside $cacheFile")
+        val targetDll = winDir.resolve("pdfium.dll")
+        dll.copyTo(targetDll, overwrite = true)
+        if (!targetDll.isFile || targetDll.length() == 0L) {
+            throw GradleException("Extracted pdfium.dll is missing or empty: $targetDll")
+        }
+        val license = extracted.firstOrNull { it.name.equals("LICENSE", ignoreCase = true) }
+        if (license != null) {
+            license.copyTo(winDir.resolve("LICENSE-pdfium.txt"), overwrite = true)
+        }
+    }
+
+    private fun sha256Hex(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                digest.update(buf, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun downloadFile(url: String, target: File) {
+        var current = url
+        repeat(8) {
+            val conn = (URI(current).toURL().openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 30_000
+                readTimeout = 120_000
+                setRequestProperty("User-Agent", "MobiXournal-Gradle")
+            }
+            try {
+                val code = conn.responseCode
+                if (code in setOf(301, 302, 303, 307, 308)) {
+                    val location = conn.getHeaderField("Location")
+                        ?: throw GradleException("PDFium redirect $code missing Location header from $current")
+                    current = URI(current).resolve(location).toString()
+                    return@repeat
+                }
+                if (code != HttpURLConnection.HTTP_OK) {
+                    throw GradleException("Failed to download PDFium archive ($code) from $current")
+                }
+                target.parentFile?.mkdirs()
+                conn.inputStream.use { input ->
+                    target.outputStream().use { output -> input.copyTo(output, bufferSize = 64 * 1024) }
+                }
+                return
+            } finally {
+                conn.disconnect()
+            }
+        }
+        throw GradleException("Too many redirects downloading PDFium archive from $url")
+    }
+}
+
+val preparePdfium = tasks.register<PreparePdfiumTask>("preparePdfium") {
+    pdfiumTag.set(this@Build_gradle.pdfiumTag)
+    pdfiumUrl.set(this@Build_gradle.pdfiumUrl)
+    pdfiumSha256.set(this@Build_gradle.pdfiumSha256)
+    cacheArchivePath.set(pdfiumArchiveCache.absolutePath)
+    outputDir.set(pdfiumResourcesRoot)
 }
 
 
@@ -40,7 +176,9 @@ dependencies {
 // `run` starts in the module directory by default; run from the repository root so a path argument
 // like `--args="udiff.xopp"` means the file the reader is looking at.
 tasks.withType<JavaExec>().configureEach {
+    dependsOn(preparePdfium)
     workingDir = rootProject.projectDir
+    systemProperty("mobixournal.pdfium.dir", pdfiumWindowsDir.get().asFile.absolutePath)
 }
 
 // The suite must not read or write the settings file of the **installed** window. `DesktopSettings`
@@ -48,10 +186,16 @@ tasks.withType<JavaExec>().configureEach {
 // developer who has already moved the rail (or hidden the inspector) would otherwise change what a
 // pixel test renders — the command-line test that clicks the lane's own rows failed that way once.
 tasks.withType<Test>().configureEach {
+    dependsOn(preparePdfium)
+    systemProperty("mobixournal.pdfium.dir", pdfiumWindowsDir.get().asFile.absolutePath)
     systemProperty(
         "mobixournal.desktop.settings",
         layout.buildDirectory.file("test-settings/desktop.properties").get().asFile.absolutePath,
     )
+}
+
+tasks.matching { it.name == "prepareAppResources" }.configureEach {
+    dependsOn(preparePdfium)
 }
 
 compose.desktop {
@@ -60,6 +204,7 @@ compose.desktop {
 
         nativeDistributions {
             packageName = "MobiXournal"
+            appResourcesRootDir.set(pdfiumResourcesRoot)
             // The update check talks to GitHub through `java.net.http`, which is **not** in `java.base`: the
             // packaged app image is a jlink runtime built from what jpackage can see, and without this line
             // the runtime it ships has no `HttpClient` at all — the window died at startup with

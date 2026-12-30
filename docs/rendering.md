@@ -239,9 +239,12 @@ Android `InkCache` schedules visible non-prefetch jobs first (`InkCachePolicy`),
 lifts (evaluated by `InkCachePolicy.appendedElements`), `InkCache.draw` blits the previous raster and
 overlays up to 16 appended elements via `PageRenderer.drawElementList` while the worker copies the
 cached bitmap (pinned against `retain()` recycling) and stamps up to 160 appended elements instead of
-re-rasterising the whole page. Desktop
-`PageBackdrop` draws cached stand-in tiles across zoom buckets, prefetches a 1-cell ring (4 tiles/frame
-under 75% cache), and defers new PDF work during wheel/dial zoom bursts (120 ms idle settle).
+re-rasterising the whole page. Desktop `PageBackdrop` and `DesktopPdfThumbnails` rasterise PDF pages and tiles through native PDFium
+(`PdfiumRasterizer`, `pdfium.dll` via JNA, serialised behind one global lock and blitted as BGRA directly
+into Skia), falling back to Apache PDFBox (`PdfRenderGate` + `PdfFontRepair`) when PDFium is unavailable or
+cannot open a document; PDFBox continues to own vector export (`DesktopPdfPainter`) and text/outline
+extraction. `PageBackdrop` draws cached stand-in tiles across zoom buckets, prefetches a 1-cell ring
+(4 tiles/frame under 75% cache), and defers new PDF work during wheel/dial zoom bursts (120 ms idle settle).
 Desktop `PagePicture` owns a viewport-sized offscreen Skia surface cache (`PageSurfaceCache`): it uses a GPU
 render target when a live `DirectContext` owns the canvas (software raster fallback in headless tests),
 waits for 2 identical frames to settle so zoom bursts and mid-drag edits replay directly without allocation
