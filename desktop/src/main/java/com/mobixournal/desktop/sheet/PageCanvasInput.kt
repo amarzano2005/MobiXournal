@@ -154,14 +154,7 @@ internal suspend fun PointerInputScope.pageGestures(
     // with [DragView.beginDrag] and is called back while the sheet travels; no timer can live inside
     // Compose's restricted pointer scope.
     coroutineScope {
-        launch {
-            while (true) {
-                withFrameNanos { now ->
-                    dragView.tick(now)
-                    gesture.dwellCheck()
-                }
-            }
-        }
+        launchEdgeScrollAndDwell(this, dragView, gesture)
         pageGestureLoop(
             tab = tab, panMode = panMode, tool = tool, ink = ink, shapeInk = shapeInk, targets = targets,
             taps = taps, pdfTaps = pdfTaps, handClicks = handClicks, dragView = dragView, gesture = gesture,
@@ -172,6 +165,27 @@ internal suspend fun PointerInputScope.pageGestures(
             hud = hud, penVoice = penVoice, cancelGlide = cancelGlide,
             handGain = handGain, onFling = onFling, onEdge = onEdge,
         )
+    }
+}
+
+private fun launchEdgeScrollAndDwell(
+    scope: kotlinx.coroutines.CoroutineScope,
+    dragView: DragView,
+    gesture: PageInkGesture,
+) {
+    scope.launch {
+        while (true) {
+            dragView.awaitActive()
+            while (dragView.active) {
+                withFrameNanos { now -> dragView.tick(now) }
+            }
+        }
+    }
+    scope.launch {
+        while (true) {
+            kotlinx.coroutines.delay(60L)
+            if (gesture.drawing) gesture.dwellCheck()
+        }
     }
 }
 
@@ -216,7 +230,7 @@ private suspend fun PointerInputScope.pageGestureLoop(
         if (!PointerOwnership.pageIsLive) return@awaitEachGesture
         // While the ring is up every press is its own and none inks or pans; only the pen's voice ends it.
         if (hud.open() != null) {
-            ringTakesThePress(hud, down.position, density, releaseOnLift = !penVoice() || down.type == PointerType.Mouse)
+            ringTakesThePress(hud, down.position, density, releaseOnLift = !penVoice())
             return@awaitEachGesture
         }
         // A contact the ring **already** answered is still its own after the surface is gone: Windows' copy

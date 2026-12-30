@@ -182,7 +182,7 @@ internal fun WorkspaceCanvas(
                 slots = state.ring.slots,
                 onPointerAt = { at, density -> state.ring.notePointer(paneIndex, at, density) },
                 onBounds = { size -> state.ring.noteBounds(paneIndex, size) },
-                pressHeld = { state.ring.pressHeld },
+                pressHeld = { state.ring.pressHeldActive() },
                 onRelease = { state.ring.release() },
             ),
             onFocusPane = { state.panes.focusPane(paneIndex) },

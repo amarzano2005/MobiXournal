@@ -130,6 +130,7 @@ internal fun PageSheet(
         onFit = onFit,
         onEdited = onEdited,
         hud = hud,
+        hasPacketSource = packets != null,
     )
     SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, shapeInk, onEdited, onViewport, pointer.liveSelection.value?.region?.bounds, onTextDragCursor)
 }

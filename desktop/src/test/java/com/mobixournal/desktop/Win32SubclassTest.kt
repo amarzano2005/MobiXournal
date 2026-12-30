@@ -130,6 +130,8 @@ class Win32SubclassTest {
 
     private fun kernelApiOf(currentTid: () -> Int): Win32KernelApi = object : Win32KernelApi {
         override fun GetCurrentThreadId(): Int = currentTid()
+
+        override fun GetCurrentProcessId(): Int = 1000
     }
 
     @Test

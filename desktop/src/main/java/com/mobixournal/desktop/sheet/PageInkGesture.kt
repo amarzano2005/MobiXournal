@@ -298,6 +298,7 @@ internal class PageInkGesture(
      * sample away from the stroke the pen is still drawing.
      */
     fun cancel() {
+        router.reset()
         drawing = false; dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; guideStabilizer.reset(); drawnSamples = emptyList()
         dwellCandidates = emptyList(); dwellSelectedIndex = 0; dwellConsumedPrevious = 0; dwellKeepInk = false
         draft.clear()
@@ -473,9 +474,13 @@ internal class PageInkGesture(
     private fun commit() {
         val drawnTool = tool.inkTool() ?: return
         // A sparse Windows pointer stream can leave the position filter behind the last contact.
-        // Keep the actual endpoint on lift, without using the zero-pressure release reading.
+        // Keep the actual endpoint on lift only when it continues forward, avoiding jitter hooks.
         if (dwellFigure == null && draft.isNotEmpty()) {
-            lastTip?.let { (x, y) -> draft[draft.lastIndex] = draft.last().copy(x = x, y = y) }
+            lastTip?.let { (x, y) ->
+                if (shouldSnapEndpointToLastTip(draft, x, y)) {
+                    draft[draft.lastIndex] = draft.last().copy(x = x, y = y)
+                }
+            }
         }
         val samples = draft.toList()
         val keepInk = dwellKeepInk
@@ -522,7 +527,7 @@ internal class PageInkGesture(
                 aspectLocked = defaultFigureAspectLock,
             )
         }
-        if (!keepInk && drawnTool == Tool.PEN && recognition != ShapeRecognition.OFF) {
+        if (!keepInk && drawnTool == Tool.PEN && recognition == ShapeRecognition.ON_LIFT) {
             if ((activeFigure == null || activeFigure.kind == FigureKind.LINE) &&
                 tryCommitMultiStrokePolygon(index, before, rawSamples)
             ) {
@@ -680,4 +685,13 @@ internal class PageInkGesture(
         } else tab.noteSelectionFrame()
         onEdited(index)
     }
+}
+
+private fun shouldSnapEndpointToLastTip(draft: List<InkSample>, x: Double, y: Double): Boolean {
+    if (draft.size <= 2) return true
+    val prev = draft[draft.lastIndex - 1]
+    val curr = draft[draft.lastIndex]
+    val dx = curr.x - prev.x
+    val dy = curr.y - prev.y
+    return dx * (x - curr.x) + dy * (y - curr.y) >= 0.0
 }

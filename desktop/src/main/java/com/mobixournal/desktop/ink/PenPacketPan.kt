@@ -83,6 +83,7 @@ internal class PenPacketPan(
 
     /** True while the current contact started on a surface over the sheet: it pans nothing until the lift. */
     private var contactIgnored = false
+    private var contactIgnoredAtNanos = 0L
 
     /** When the previous reading arrived, and the release speed it implies in dp/s. Frame-thread only. */
     private var lastNanos = 0L
@@ -140,11 +141,22 @@ internal class PenPacketPan(
         if (!PointerOwnership.pageIsLive) {
             if (dragging) release()
             contactIgnored = packet.tip
+            if (packet.tip) contactIgnoredAtNanos = packet.atNanos
             return null
         }
         if (contactIgnored) {
-            if (!packet.tip) contactIgnored = false
-            return null
+            if (!packet.tip) {
+                contactIgnored = false
+                return null
+            }
+            val gap = packet.atNanos - contactIgnoredAtNanos
+            val recovered = gap >= PenPacketStroke.CONTACT_IGNORED_GAP_NANOS &&
+                !PointerOwnership.blocksAt(Offset(packet.x, packet.y))
+            if (!recovered) {
+                contactIgnoredAtNanos = packet.atNanos
+                return null
+            }
+            contactIgnored = false
         }
         if (!packet.tip) {
             // The lift carries a position too, and the reach travelled just before it belongs to this
@@ -161,11 +173,13 @@ internal class PenPacketPan(
             val box = size()
             if (localX < 0f || localY < 0f || localX > box.width || localY > box.height) {
                 contactIgnored = true
+                contactIgnoredAtNanos = packet.atNanos
                 return null
             }
             // A tip-down on a surface over the sheet belongs to that surface, not to the page underneath.
             if (PointerOwnership.blocksAt(Offset(packet.x, packet.y))) {
                 contactIgnored = true
+                contactIgnoredAtNanos = packet.atNanos
                 return null
             }
             onFocusPane()

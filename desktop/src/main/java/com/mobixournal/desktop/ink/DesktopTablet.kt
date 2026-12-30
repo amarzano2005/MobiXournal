@@ -90,6 +90,8 @@ internal class DesktopTablet {
     private var nativeWintabApi: WintabApi? = null
     private var nativeLifecycle = TabletLifecycle()
     private var nativeGeneration = 0L
+    private var closingWintab = false
+    private var lastOverlapRestoreNanos = 0L
 
     // Dial reader + focus hook managed on the Swing EDT.
     private var dialReader: TabletDial? = null
@@ -289,33 +291,12 @@ internal class DesktopTablet {
                 return true
             }
             Win32WindowApi.WM_TIMER -> return handlePrivateTimer(gen, wanted, wParam)
-            WintabApi.WT_PACKET -> {
-                val active = nativeWintab ?: return false
-                if (!active.matchesContext(lParam)) return false
-                packetsSeen++
-                if (packetsSeen == 1L || packetsSeen % 500L == 0L) {
-                    wanted.onEvent?.invoke("wintab message #$packetsSeen w=$wParam l=$lParam")
-                }
-                active.drain()
-                return false
-            }
-            WintabApi.WT_INFOCHANGE -> {
-                wanted.log("tablet: WT_INFOCHANGE received (w=$wParam l=$lParam)")
-                wanted.onEvent?.invoke("wintab WT_INFOCHANGE")
-                executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.InfoChange))
-                return false
-            }
-            WintabApi.WT_CTXCLOSE -> {
-                wanted.log("tablet: WT_CTXCLOSE received")
-                wanted.onEvent?.invoke("wintab WT_CTXCLOSE")
-                executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.ContextClosed))
-                return false
-            }
-            WintabApi.WT_PROXIMITY -> {
-                val entering = (lParam and 0xFFFFL) != 0L
-                executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.Proximity(entering)))
-                return false
-            }
+            WintabApi.WT_PACKET,
+            WintabApi.WT_INFOCHANGE,
+            WintabApi.WT_CTXCLOSE,
+            WintabApi.WT_CTXOVERLAP,
+            WintabApi.WT_PROXIMITY,
+            -> return handleWintabMessage(gen, wanted, message, wParam, lParam)
             InkUser32.WM_DEVICECHANGE -> {
                 if (wParam in DEVICE_CHANGES) {
                     nativeWheel?.clearDeviceCache()
@@ -328,6 +309,8 @@ internal class DesktopTablet {
             }
             Win32WindowApi.WM_ACTIVATE -> {
                 val focused = (wParam and 0xFFFFL) != Win32WindowApi.WA_INACTIVE
+                // In-process popups/dropdowns/tooltips transiently take activation; PointerOwnership blocks sheet ink.
+                if (!focused && nativeInk?.isSameProcessWindow(lParam) == true) return false
                 windowFocused = focused
                 executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.WindowFocus(focused)))
                 return false
@@ -343,6 +326,67 @@ internal class DesktopTablet {
                 return false
             }
             else -> return false
+        }
+    }
+
+    private fun handleWintabMessage(
+        gen: Long,
+        wanted: Request,
+        message: Int,
+        wParam: Long,
+        lParam: Long,
+    ): Boolean {
+        return when (message) {
+        WintabApi.WT_PACKET -> {
+            val active = nativeWintab ?: return false
+            if (!active.matchesContext(lParam)) return false
+            if (!windowFocused && nativeInk?.isForeground() == true) {
+                windowFocused = true
+                executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.WindowFocus(true)))
+            }
+            packetsSeen++
+            if (packetsSeen == 1L || packetsSeen % 500L == 0L) {
+                wanted.onEvent?.invoke("wintab message #$packetsSeen w=$wParam l=$lParam")
+            }
+            active.drain()
+            true
+        }
+        WintabApi.WT_INFOCHANGE -> {
+            wanted.log("tablet: WT_INFOCHANGE received (w=$wParam l=$lParam)")
+            wanted.onEvent?.invoke("wintab WT_INFOCHANGE")
+            executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.InfoChange))
+            false
+        }
+        WintabApi.WT_CTXCLOSE -> {
+            if (closingWintab) return false
+            val active = nativeWintab ?: return false
+            if (!active.matchesContext(wParam)) return false
+            wanted.log("tablet: WT_CTXCLOSE received")
+            wanted.onEvent?.invoke("wintab WT_CTXCLOSE")
+            executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.ContextClosed))
+            false
+        }
+        WintabApi.WT_CTXOVERLAP -> {
+            val active = nativeWintab ?: return false
+            if (!active.matchesContext(wParam)) return false
+            if (nativeInk?.isForeground() == true && (lParam and 0xFFFFL) == 0L) {
+                val now = System.nanoTime()
+                if (now - lastOverlapRestoreNanos >= OVERLAP_RESTORE_INTERVAL_NANOS) {
+                    lastOverlapRestoreNanos = now
+                    active.setEnabled(enabled = true, bringToTop = true)
+                    wanted.log("tablet: WT_CTXOVERLAP restored top overlap")
+                }
+            }
+            false
+        }
+        WintabApi.WT_PROXIMITY -> {
+            val active = nativeWintab ?: return false
+            if (!active.matchesContext(wParam)) return false
+            val entering = (lParam and 0xFFFFL) != 0L
+            executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.Proximity(entering)))
+            false
+        }
+        else -> false
         }
     }
 
@@ -397,8 +441,12 @@ internal class DesktopTablet {
     }
 
     private fun openNativeWintab(gen: Long, wanted: Request) {
-        nativeWintab?.close()
+        val prev = nativeWintab
         nativeWintab = null
+        if (prev != null) {
+            closingWintab = true
+            try { prev.close() } finally { closingWintab = false }
+        }
         val hwnd = wanted.hwnd ?: return
         val api = ensureWintabApi()
         val opened = TabletWintab.open(
@@ -423,8 +471,15 @@ internal class DesktopTablet {
     private fun closeNativeWintab(gen: Long, emitSyntheticLift: Boolean) {
         val prev = nativeWintab
         nativeWintab = null
-        if (emitSyntheticLift) prev?.emitSyntheticLift()
-        prev?.close()
+        if (prev != null) {
+            closingWintab = true
+            try {
+                if (emitSyntheticLift) prev.emitSyntheticLift()
+                prev.close()
+            } finally {
+                closingWintab = false
+            }
+        }
         publishState(gen, null, nativeLifecycleCurrentSource())
     }
 
@@ -531,6 +586,7 @@ internal class DesktopTablet {
 
     internal companion object {
         const val SHUTDOWN_TIMEOUT_MS = 300L
+        private const val OVERLAP_RESTORE_INTERVAL_NANOS = 250_000_000L
 
         /** True when changing Settings' Default mode should immediately update the active engine mode. */
         fun defaultModeAppliesLive(dialAttached: Boolean, dialChannel: String?): Boolean =

@@ -54,6 +54,8 @@ internal fun interface GetMessageHookProc : StdCallLibrary.StdCallCallback {
 /** Kernel32 thread-ID query used to ensure `SetWindowSubclass` runs on the HWND-owning thread. */
 internal interface Win32KernelApi : StdCallLibrary {
     fun GetCurrentThreadId(): Int
+
+    fun GetCurrentProcessId(): Int
 }
 
 /** Win32 messaging, timers, and window-state queries on the HWND-owning thread (`AWT-Windows`). */
@@ -175,6 +177,16 @@ internal class Win32WindowHook private constructor(
         val api = windowApi ?: return false
         val fg = runCatching { api.GetForegroundWindow() }.getOrNull() ?: return false
         return Pointer.nativeValue(fg) == Pointer.nativeValue(hwnd)
+    }
+
+    /** True when [otherHwnd] belongs to this same JVM process (e.g. an in-process Compose popup). */
+    fun isSameProcessWindow(otherHwnd: Long): Boolean {
+        if (otherHwnd == 0L) return false
+        val wApi = windowApi ?: return false
+        val kApi = kernelApi ?: return false
+        val pidRef = com.sun.jna.ptr.IntByReference(0)
+        runCatching { wApi.GetWindowThreadProcessId(Pointer.createConstant(otherHwnd), pidRef.pointer) }
+        return pidRef.value != 0 && pidRef.value == runCatching { kApi.GetCurrentProcessId() }.getOrDefault(-1)
     }
 
     /** True when Windows still reports [hwnd] as a live window handle. */

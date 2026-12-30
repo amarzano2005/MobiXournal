@@ -190,6 +190,13 @@ class TabletWintabTest {
         assertEquals(0x0010, WintabApi.TPS_INVERT)
     }
 
+    @Test
+    fun `wintab api declares queue size get and set`() {
+        val methods = WintabApi::class.java.declaredMethods.map { it.name }.toSet()
+        assertTrue("WTQueueSizeGet must be declared", "WTQueueSizeGet" in methods)
+        assertTrue("WTQueueSizeSet must be declared", "WTQueueSizeSet" in methods)
+    }
+
     private fun contact(
         pressure: Int,
         pressureMax: Int,

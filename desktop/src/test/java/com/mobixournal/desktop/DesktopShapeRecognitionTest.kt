@@ -431,4 +431,36 @@ class DesktopShapeRecognitionTest {
             tab.document.close()
         }
     }
+
+    @Test
+    fun onHoldWithoutHoldingDoesNotSnapMultiStrokeArrowOnLift() {
+        val tab = DesktopTabs().open(DocumentLoader.load(notebook()))
+        try {
+            tab.fit = FitMode.NONE
+            tab.viewport = Viewport(zoom = 1f)
+            val page = tab.document.page(0)
+            val draft = mutableStateListOf<InkSample>()
+            val gesture = PageInkGesture(
+                tab = tab,
+                tool = DesktopTool.PEN,
+                ink = DesktopInk(width = 4f),
+                view = { tab.viewport },
+                pageW = page.width.toFloat(),
+                pageH = page.height.toFloat(),
+                density = 1f,
+                draft = draft,
+                onEdited = {},
+                startOnDown = true,
+                recognition = ShapeRecognition.ON_HOLD,
+            )
+            // Draw shaft then chevron without dwelling/holding.
+            drawCorners(gesture, listOf(100f to 200f, 260f to 200f))
+            drawCorners(gesture, listOf(230f to 175f, 260f to 200f, 230f to 225f))
+
+            val strokes = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>()
+            assertEquals("ON_HOLD without holding must keep both strokes separate", 3, strokes.size)
+        } finally {
+            tab.document.close()
+        }
+    }
 }

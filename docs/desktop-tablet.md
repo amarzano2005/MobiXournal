@@ -43,8 +43,11 @@ it is looking for):
 - **No `WM_POINTER` arrived on the test machine** (driver emits mouse moves only), so `TabletInk` installs
   and watches without claiming `pen: Windows Ink` until a real `PT_PEN` event arrives.
 - **The queue is read, not the message.** `WT_PACKET` arrives ~400 times/s without a usable serial in its
-  arguments, so `TabletWintab.drain()` reads via `WTPacketsGet` after verifying `lParam` matches the
-  context handle. Two probe strokes decoded 328 samples with `raw` pressure **106–15 156** of 16 383.
+  arguments, so `TabletWintab.open()` explicitly sets `moveMask = pktData`, `btnDnMask`/`btnUpMask = -1`,
+  and raises the driver queue (`WTQueueSizeSet` trying 128 → 64 → 32), while `TabletWintab.drain()` reads
+  via `WTPacketsGet` after verifying `lParam` matches the context handle (and self-healing a stale
+  `windowFocused = false` when `GetForegroundWindow()` agrees). Queue overflows (`TPS_QUEUE_ERR`) are
+  logged to `tablet-events.log`. Two probe strokes decoded 328 samples with `raw` pressure **106–15 156** of 16 383.
 - **Single-threaded HWND ownership and hot-plug.** Every native Wintab call (`WTOpenA`, `WTClose`,
   `WTEnable`, `WTOverlap`, `WTPacketsGet`, `WTGetA`, `WTSetA`) and lifecycle timer runs exclusively on
   `AWT-Windows` via `PostMessageW` (`WM_APP_*`) and Win32 `SetTimer`/`KillTimer` — never on Swing's
@@ -54,11 +57,15 @@ it is looking for):
   `TabletLifecycle` handles driver notifications deterministically:
   - `WT_INFOCHANGE` (0x7FF6): 250 ms debounced probe and reopen even if a previous handle existed with
     provisional parameters (e.g. `16383 -> 8191`, `400 -> 266 Hz`).
-  - `WT_CTXCLOSE` (0x7FF2): immediate synthetic lift, close, fallback, and recovery schedule.
-  - `WT_PROXIMITY` (0x7FF5): exit emits immediate synthetic lift/hover-leave instead of waiting for
-    `STALE_MS`; entry refreshes `DVC_NPRESSURE` on `WTI_DEVICES + deviceIndex` (both upward and downward).
-  - `WM_ACTIVATE` / focus: `WTEnable` + `WTOverlap` on gain, synthetic lift + disable on loss; no Alt-Tab
-    retry storm when no tablet is connected.
+  - `WT_CTXCLOSE` (0x7FF2): guarded against our own `WTClose` and mismatched handles; external closes
+    trigger immediate synthetic lift, close, fallback, and recovery schedule.
+  - `WT_CTXOVERLAP` (0x7FF4): restores top overlap (`WTEnable` + `WTOverlap`) while foregrounded.
+  - `WT_PROXIMITY` (0x7FF5): filtered to the active context handle; exit emits immediate synthetic
+    lift/hover-leave instead of waiting for `STALE_MS`, entry refreshes `DVC_NPRESSURE` on
+    `WTI_DEVICES + deviceIndex` (both upward and downward).
+  - `WM_ACTIVATE` / focus: ignores deactivation to same-process popups/dropdowns (`PointerOwnership`
+    handles barrier blocking); otherwise `WTEnable` + `WTOverlap` on gain, synthetic lift + disable on
+    loss; no Alt-Tab retry storm when no tablet is connected.
   - `WM_DEVICECHANGE`: compares a lightweight `WintabDeviceSignature` (`deviceCount`, `deviceIndex`,
     `deviceName`, `pressureMax`, `pktRate`, `sysOrgY`, `sysExtY`) so unrelated USB/Bluetooth
     `DBT_DEVNODES_CHANGED` broadcasts never tear down a healthy context.
@@ -73,8 +80,10 @@ it is looking for):
   tip-down, moves and lift straight from the packet stream, standing Compose's pointer aside
   (`penActive`) and keeping **separate drafts** so a cancelled mouse gesture never wipes packet ink. A
   resting pen sends no packets, so `STALE_MS` (2 s) finishes silent strokes cleanly. `PointerOwnership`
-  and `pointerBarrier` keep dialogs, popups and compact bars from inking or panning the sheet underneath
-  (`PenPacketStrokeTest`, `PenPacketSceneTest`, `PenOverlayIsolationTest`).
+  and `pointerBarrier` keep dialogs, popups and compact bars from inking or panning the sheet underneath,
+  and a `CONTACT_IGNORED_GAP_NANOS` (150 ms) gap outside any barrier clears a latched `contactIgnored`
+  flag if a lift packet was dropped. `DragView` uses a conflated wakeup channel so idle canvases never
+  spin at display refresh rate (`PenPacketStrokeTest`, `PenPacketSceneTest`, `PenOverlayIsolationTest`).
 - **One publish per frame, and the latency measured** (`--probe-ink`, `InkProbe.kt`, writing
   `ink-probe.csv`). `PenPacketStroke` buffers packets in a lock-free `ConcurrentLinkedQueue` and flushes
   once per wakeup; `packet()` never takes a lock or writes Compose snapshot state

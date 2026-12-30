@@ -203,4 +203,16 @@ class StrokeSimplifierTest {
         val fine = StrokeSimplifier.toleranceFor(1f, StrokePrecision.MAXIMUM)
         assertEquals(3, StrokeSimplifier.simplify(pts, fine).size)
     }
+
+    @Test fun `pressure width peak on a straight segment survives simplification`() {
+        val pts = listOf(
+            pt(0.0, 0.0, 1.0),
+            pt(5.0, 0.0, 1.0),
+            pt(10.0, 0.0, 2.5),
+            pt(15.0, 0.0, 1.0),
+            pt(20.0, 0.0, 1.0),
+        )
+        val out = StrokeSimplifier.simplify(pts, tolerance = 0.35)
+        assertTrue("width peak must be kept", out.any { it.x == 10.0 && it.width == 2.5 })
+    }
 }

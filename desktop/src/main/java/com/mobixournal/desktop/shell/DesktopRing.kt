@@ -74,6 +74,8 @@ internal class DesktopRing(
     var pressHeld by mutableStateOf(false)
         private set
 
+    private var pressHeldAtNanos = 0L
+
     /**
      * The pointer's newest reading. Moves the pick while the ring is up, and remembers where the nib is so
      * the next summon opens there.
@@ -161,6 +163,7 @@ internal class DesktopRing(
         // a face commits, the air between faces does nothing, a press outside dismisses — and one contact is
         // one answer, never a second one on the page below.
         pressHeld = true
+        pressHeldAtNanos = System.nanoTime()
         val faces = slots
         val index = DesktopHud.indexAt(state, x, y, faces.size, density)
         if (index != null) {
@@ -177,6 +180,16 @@ internal class DesktopRing(
         pressHeld = false
     }
 
+    /** True while a ring press is held; expires after [PRESS_HELD_TIMEOUT_NANOS] once closed so a mouse click never wedges pen input. */
+    fun pressHeldActive(nowNanos: Long = System.nanoTime()): Boolean {
+        if (!pressHeld) return false
+        if (open == null && nowNanos - pressHeldAtNanos >= PRESS_HELD_TIMEOUT_NANOS) {
+            pressHeld = false
+            return false
+        }
+        return true
+    }
+
     /** The one commit path: a colour, a width or any tool, through the entries the strips already use. */
     fun commit(face: RingFace) {
         when (face) {
@@ -184,6 +197,10 @@ internal class DesktopRing(
             is RingFace.Width -> onWidth(face.pt)
             is RingFace.Tool -> onTool(face.tool)
         }
+    }
+
+    companion object {
+        const val PRESS_HELD_TIMEOUT_NANOS = 150_000_000L
     }
 }
 

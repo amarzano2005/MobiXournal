@@ -130,11 +130,12 @@ Android, in Xournal++ and in the window.
 
 A **figure is a stroke too**, though, and averaging through its vertices turned every rectangle, triangle
 and arrow head into a rounded blob — the smoothing was right and the shapes were wrong. So a sample whose
-turn is at least `CORNER_DEGREES` (35°) is an **anchor**: the runs either side of it are smoothed
-separately and the vertex stays exactly where the geometry put it. Freehand turns a few degrees per
-sample, so handwriting is smoothed whole; a 60° or 90° corner is drawn as the shape it is
-(`DesktopInkSmoothingTest`: a rectangle's perimeter comes out exactly its polygon's, an arc's comes out
-slightly shorter than the faceted one it replaces).
+turn is at least `CORNER_DEGREES` (72°) is an **anchor**: the runs either side of it are smoothed
+separately and the vertex stays exactly where the geometry put it. Simplified curved handwriting turns
+roughly 40°–65° per chord while genuine corners (90° rectangles, arrows, V cusps) stay crisp — and
+geometric shapes bypass smoothing entirely (`smooth = false`)
+(`DesktopInkSmoothingTest`: a rectangle's perimeter comes out exactly its polygon's, a simplified loop
+and an arc both stay curved).
 
 ## When the pane under the canvas changes size (`render/DrawingSurfaceResize.kt`)
 

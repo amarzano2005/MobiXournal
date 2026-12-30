@@ -511,4 +511,85 @@ class PenPacketStrokeTest {
             tab.document.close()
         }
     }
+
+    @Test
+    fun `an ignored barrier contact recovers after the gap threshold while continuous drags stay ignored`() {
+        val tab = DesktopTabs().open(DocumentLoader.load(notebook("barrier-gap.mobix")))
+        tab.fit = FitMode.NONE
+        tab.viewport = Viewport(zoom = 1f)
+        val barrierId = Any()
+        com.mobixournal.desktop.tools.PointerOwnership.holdArea(barrierId, androidx.compose.ui.geometry.Rect(0f, 0f, 80f, 80f))
+        try {
+            val before = strokes(tab).size
+            val path = path(tab, size = Size(600f, 900f))
+            // Tip-down inside barrier.
+            path.send(packet(20f, 20f, pressure = 0.5f, atNanos = 1_000_000_000L))
+            assertFalse(path.drawing)
+
+            // Continuous drag off the barrier (5 ms intervals) remains ignored.
+            path.send(packet(120f, 120f, pressure = 0.5f, atNanos = 1_005_000_000L))
+            assertFalse("continuous drag off barrier must stay ignored", path.drawing)
+
+            // Missed lift, then new tip-down outside barrier >= CONTACT_IGNORED_GAP_NANOS later recovers.
+            val later = 1_005_000_000L + PenPacketStroke.CONTACT_IGNORED_GAP_NANOS + 50_000_000L
+            path.send(packet(160f, 160f, pressure = 0.5f, atNanos = later))
+            assertTrue("new stroke after barrier gap must not be swallowed", path.drawing)
+            path.send(packet(200f, 180f, pressure = 0.6f, atNanos = later + 10_000_000L))
+            path.send(packet(200f, 180f, pressure = 0f, tip = false, atNanos = later + 20_000_000L))
+            assertEquals(before + 1, strokes(tab).size)
+        } finally {
+            com.mobixournal.desktop.tools.PointerOwnership.dropArea(barrierId)
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `pan barrier contact recovers after the gap threshold when lift packet is missed`() {
+        val barrierId = Any()
+        com.mobixournal.desktop.tools.PointerOwnership.holdArea(barrierId, androidx.compose.ui.geometry.Rect(0f, 0f, 80f, 80f))
+        try {
+            var vp = Viewport(zoom = 1f)
+            val pan = com.mobixournal.desktop.ink.PenPacketPan(
+                viewport = { vp },
+                pageW = 1000f, pageH = 1000f, viewW = 500f, viewH = 500f,
+                density = 1f, onViewport = { vp = it },
+            )
+            pan.packet(packet(20f, 20f, pressure = 0.5f, atNanos = 1_000_000_000L))
+            pan.flush()
+            assertFalse(pan.dragging)
+
+            // Continuous drag off the barrier (5 ms later) remains ignored.
+            pan.packet(packet(120f, 120f, pressure = 0.5f, atNanos = 1_005_000_000L))
+            pan.flush()
+            assertFalse(pan.dragging)
+
+            // After >= CONTACT_IGNORED_GAP_NANOS outside barrier, panning recovers.
+            val later = 1_005_000_000L + PenPacketStroke.CONTACT_IGNORED_GAP_NANOS + 50_000_000L
+            pan.packet(packet(160f, 160f, pressure = 0.5f, atNanos = later))
+            pan.flush()
+            assertTrue("pan must recover after missed lift off barrier", pan.dragging)
+        } finally {
+            com.mobixournal.desktop.tools.PointerOwnership.dropArea(barrierId)
+        }
+    }
+
+    @Test
+    fun `ring pressHeldActive stays true within timeout and expires once closed`() {
+        val ring = DesktopRing(
+            palette = { listOf(PenPalette.BLACK, PenPalette.RED) },
+            custom = { null },
+            onColour = {},
+            onWidth = {},
+            onTool = {},
+        )
+        assertTrue(ring.summon())
+        val open = ring.open!!
+        val (sx, sy) = RadialHud.slotCenter(open.cx, open.cy, 0, ring.slots.size, RadialHud.RING_RADIUS_DP)
+        assertTrue(ring.press(sx, sy, density = 1f))
+        assertNull(ring.open)
+        val pressedAt = System.nanoTime()
+        assertTrue("stays held within timeout", ring.pressHeldActive(pressedAt + 50_000_000L))
+        assertFalse("expires once closed past timeout", ring.pressHeldActive(pressedAt + DesktopRing.PRESS_HELD_TIMEOUT_NANOS + 50_000_000L))
+        assertFalse(ring.pressHeld)
+    }
 }

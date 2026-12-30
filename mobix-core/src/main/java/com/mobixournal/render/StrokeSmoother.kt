@@ -208,10 +208,20 @@ object StrokeSimplifier {
     /** Mark the farthest point in `first..last` if it exceeds [tolerance], then recurse either side. */
     private fun reduce(pts: List<StrokePoint>, first: Int, last: Int, tolerance: Double, keep: BooleanArray) {
         if (last <= first + 1) return
+        val a = pts[first]
+        val b = pts[last]
+        val dx = b.x - a.x
+        val dy = b.y - a.y
+        val lenSq = dx * dx + dy * dy
         var bestIndex = -1
         var bestDist = tolerance
         for (i in first + 1 until last) {
-            val d = perpendicularDistance(pts[i], pts[first], pts[last])
+            val p = pts[i]
+            val perp = perpendicularDistance(p, a, b)
+            val t = if (lenSq < 1e-18) 0.0 else (((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq).coerceIn(0.0, 1.0)
+            val expectedW = a.width + (b.width - a.width) * t
+            val widthErr = abs(p.width - expectedW)
+            val d = maxOf(perp, widthErr)
             if (d > bestDist) {
                 bestDist = d
                 bestIndex = i

@@ -29,6 +29,10 @@ internal interface WintabApi : Library {
 
     fun WTPacketsGet(context: Pointer?, maximum: Int, packets: Pointer?): Int
 
+    fun WTQueueSizeGet(context: Pointer?): Int
+
+    fun WTQueueSizeSet(context: Pointer?, nPkts: Int): Boolean
+
     companion object {
         /** Info categories and the device indices this reader asks about (`wintab.h`). */
         const val WTI_INTERFACE = 1

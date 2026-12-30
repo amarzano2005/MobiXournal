@@ -54,6 +54,7 @@ internal fun Modifier.sheetInput(
     /** Whether the hover pointer sits over selectable PDF text for cursor affordance. */
     overPdfWord: Boolean = false,
     onDialWheel: ((Float, Float, androidx.compose.ui.geometry.Offset) -> Boolean)? = null,
+    hasPacketSource: Boolean = false,
 ): Modifier = this
     .pointerHoverIcon(
         // The desk is not paper: a pen's ring, a hand or a caret over the void promises a gesture nothing
@@ -68,7 +69,7 @@ internal fun Modifier.sheetInput(
         hud = hud,
         // A pen's press arrives twice; while the driver's packets are the pen's voice, their own lift ends
         // the contact a ring answered — the mouse copy must not hand the page that contact a frame early.
-        penVoice = { !followMouse() },
+        penVoice = { !followMouse() || (hasPacketSource && pointer.atNanos.value != 0L) },
         // The hand takes the viewport from the wheel's glide, before it writes its own travel.
         cancelGlide = { scroller.cancel() },
         // Settings ▸ Scrolling is about scrolling, not about the wheel: the hand travels the same
@@ -77,6 +78,7 @@ internal fun Modifier.sheetInput(
         handGain = handScrollGain(navigation.scrollStepDp),
         onFling = { dx, dy -> flingHand(scroller, navigation, tab, sheet, onViewport, dx, dy) },
         onEdge = pointer.edge::report,
+        hasPacketSource = hasPacketSource,
     )
 
 /**

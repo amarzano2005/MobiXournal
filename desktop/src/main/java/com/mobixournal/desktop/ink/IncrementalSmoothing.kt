@@ -41,7 +41,7 @@ internal class IncrementalSmoothing {
                 val to = if (corner(j + 1)) input[j + 1] else midpoint(input[j], input[j + 1])
                 val control = input[j]
                 curves += InkCurve(control.x, control.y, to.x, to.y)
-                val steps = if (hypot(to.x - from.x, to.y - from.y) > 3.0) 3 else 2
+                val steps = taperSubdivisionSteps(hypot(to.x - from.x, to.y - from.y))
                 for (step in 1..steps) {
                     val t = step.toDouble() / steps; val a = 1.0 - t
                     points += StrokePoint(a * a * from.x + 2.0 * a * t * control.x + t * t * to.x,

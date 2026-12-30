@@ -353,8 +353,8 @@ internal fun SheetCanvas(
     onViewport: (Viewport) -> Unit,
     onFit: (FitMode) -> Unit,
     onEdited: (Int) -> Unit,
-    /** The pen-tip ring: up or not, what it holds, and that its press is never the page's. */
     hud: HudUi = HudUi(),
+    hasPacketSource: Boolean = false,
 ) {
     // The pen's pointer: a ring the size of the tool instead of the desktop's arrow (`SheetMark`).
     val mark = sheetMark(tool, ink, shapeInk, sheet, density, pointer)
@@ -387,6 +387,7 @@ internal fun SheetCanvas(
                         density = density, onViewport = onViewport, onFit = onFit, onEdited = onEdited,
                         hud = hud, navigation = navigation, scroller = scroller,
                         overPage = overPage.value, overPdfWord = overPdfWord.value, onDialWheel = onDialWheel,
+                        hasPacketSource = hasPacketSource,
                     )
                 },
             ),

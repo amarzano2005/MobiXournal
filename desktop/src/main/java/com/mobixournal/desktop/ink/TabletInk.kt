@@ -308,6 +308,8 @@ internal class TabletInk private constructor(
 
     internal fun isForeground(): Boolean = hook?.isForeground() == true
 
+    internal fun isSameProcessWindow(otherHwnd: Long): Boolean = hook?.isSameProcessWindow(otherHwnd) == true
+
     /** Clear contact and hover state immediately (leave, capture loss, focus loss, or close). */
     fun emitSyntheticLift() {
         latest = null

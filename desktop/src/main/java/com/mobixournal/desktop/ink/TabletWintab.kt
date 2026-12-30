@@ -195,7 +195,9 @@ internal class TabletWintab private constructor(
         val now = System.nanoTime()
         if ((packet.status and WintabApi.TPS_QUEUE_ERR) != 0 && now - lastQueueErrAtNanos >= QUEUE_ERR_LOG_INTERVAL_NANOS) {
             lastQueueErrAtNanos = now
-            onEvent?.invoke("wintab queue overflow status=0x${packet.status.toString(16)}")
+            val msg = "wintab: packet queue overflow status=0x${packet.status.toString(16)}"
+            log(msg)
+            onEvent?.invoke(msg)
         }
         val onGlass = buttons.tip || packet.pressure > 0
         // Per wintab.h, TPS_PROXIMITY (0x0001) is set when the cursor leaves the context.
@@ -364,12 +366,16 @@ internal class TabletWintab private constructor(
             context.pktData = WintabApi.PK_STATUS or WintabApi.PK_BUTTONS or WintabApi.PK_X or
                 WintabApi.PK_Y or WintabApi.PK_NORMAL_PRESSURE or WintabApi.PK_ORIENTATION
             context.pktMode = 0
+            context.moveMask = context.pktData
+            context.btnDnMask = -1
+            context.btnUpMask = -1
             val narrow = area?.let { deviceContext(api, user32, hwnd, context, deviceIndex, it, log) }
             context.write()
             val handle = runCatching { api.WTOpenA(hwnd, context, true) }.getOrNull() ?: run {
                 log("wintab: WTOpenA refused")
                 return null
             }
+            configureQueueSize(api, handle, log)
             val discarded = flushStalePackets(api, handle)
             if (discarded > 0) log("wintab: flushed $discarded stale queued packet(s) on open")
             val systemSpace = narrow == null
@@ -459,6 +465,16 @@ internal class TabletWintab private constructor(
 
         private fun isWindowMinimized(windowApi: Win32WindowApi?, hwnd: Pointer): Boolean =
             windowApi?.let { runCatching { it.IsIconic(hwnd) }.getOrDefault(false) } == true
+
+        private fun configureQueueSize(api: WintabApi, context: Pointer, log: (String) -> Unit) {
+            for (size in PREFERRED_QUEUE_SIZES) {
+                if (runCatching { api.WTQueueSizeSet(context, size) }.getOrDefault(false)) break
+            }
+            val actual = runCatching { api.WTQueueSizeGet(context) }.getOrDefault(0)
+            log("wintab: packet queue size $actual")
+        }
+
+        private val PREFERRED_QUEUE_SIZES = intArrayOf(128, 64, 32)
 
         private fun flushStalePackets(api: WintabApi, context: Pointer): Int {
             val size = WintabPacket().size()

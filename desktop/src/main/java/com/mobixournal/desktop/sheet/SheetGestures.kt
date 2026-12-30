@@ -60,8 +60,10 @@ internal fun Modifier.sheetGestures(
     onFling: (Float, Float) -> Unit = { _, _ -> },
     /** A side a drag's clamp refused travel on, for the window's edge flash (`EdgeBump`). */
     onEdge: (EdgeHit) -> Unit = {},
+    /** True when the window has an active packet stream source (`packets != null`). */
+    hasPacketSource: Boolean = false,
 ): Modifier = pointerInput(
-    tab, panMode, tool, ink, shapeInk, pen,
+    tab, panMode, tool, ink, shapeInk, pen, hasPacketSource,
     sheet.pageW, sheet.pageH, sheet.zoom, sheet.viewW, sheet.viewH, sheet.chrome,
     // The press's own answers travel inside [targets], and the block below captures that instance: a
     // variant, a side count or a component picked while the canvas is up is therefore a key of its own,
@@ -86,7 +88,7 @@ internal fun Modifier.sheetGestures(
         chrome = sheet.chrome,
         draft = draft,
         pen = pen,
-        penActive = { pointer.owns.value },
+        penActive = { pointer.owns.value || (hasPacketSource && pen?.contact() != null) },
         grabLine = pointer.grabLine,
         // Where the drag is *drawing* the block, so a sample costs a state write and not a page rewrite.
         liveShift = pointer.liveShift,

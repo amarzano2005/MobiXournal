@@ -194,7 +194,9 @@ internal class PenPacketStroke(
                 newestAt = null
                 return
             }
-            if (packet.atNanos - contactIgnoredAtNanos < STALE_NANOS) {
+            val gap = packet.atNanos - contactIgnoredAtNanos
+            val recovered = gap >= CONTACT_IGNORED_GAP_NANOS && !PointerOwnership.blocksAt(Offset(packet.x, packet.y))
+            if (!recovered) {
                 contactIgnoredAtNanos = packet.atNanos
                 newestAtNanos = packet.atNanos
                 newestAt = null
@@ -212,7 +214,7 @@ internal class PenPacketStroke(
         // tip-down answers it (a face commits, the air between faces does nothing) and **never** inks the
         // page beneath. One press is one answer, held until the tip lifts.
         val ringUp = hud.open() != null
-        if (ringUp || hud.pressHeld()) {
+        if (ringUp || hud.pressHeld() || hudTipHeld) {
             if (drawing) {
                 drainPending()
                 finishStroke()
@@ -382,6 +384,12 @@ internal class PenPacketStroke(
 
         /** [STALE_MS] in nanoseconds, the unit a packet carries. */
         const val STALE_NANOS = STALE_MS * 1_000_000L
+
+        /**
+         * Gap after which a tip-down outside any overlay clears a latched `contactIgnored` flag so a
+         * missed lift off a toolbar or popup cannot swallow subsequent strokes indefinitely.
+         */
+        const val CONTACT_IGNORED_GAP_NANOS = 150_000_000L
 
         /**
          * How long the driver's reading outranks the mouse after the last packet.

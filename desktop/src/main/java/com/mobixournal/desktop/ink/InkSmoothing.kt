@@ -33,7 +33,7 @@ import kotlin.math.hypot
  */
 
 /** A sample that turns by at least this much is a **corner**, kept as a vertex of the drawn line. */
-internal const val CORNER_DEGREES: Double = 35.0
+internal const val CORNER_DEGREES: Double = 72.0
 
 /** One quadratic segment of a smoothed stroke: its control point and where it ends. */
 internal data class InkCurve(val controlX: Double, val controlY: Double, val toX: Double, val toY: Double)
@@ -82,7 +82,16 @@ internal fun smoothedInk(points: List<StrokePoint>): List<InkCurve> {
  */
 private fun straight(to: StrokePoint): InkCurve = InkCurve(to.x, to.y, to.x, to.y)
 
-internal fun midpoint(a: StrokePoint, b: StrokePoint): StrokePoint = StrokePoint((a.x + b.x) / 2.0, (a.y + b.y) / 2.0, a.width)
+internal fun midpoint(a: StrokePoint, b: StrokePoint): StrokePoint =
+    StrokePoint((a.x + b.x) / 2.0, (a.y + b.y) / 2.0, (a.width + b.width) / 2.0)
+
+/** Subdivision steps per smoothed quadratic curve span for variable-width taper outlines. */
+internal fun taperSubdivisionSteps(len: Double): Int = when {
+    len > 10.0 -> 5
+    len > 5.0 -> 4
+    len > 2.0 -> 3
+    else -> 2
+}
 
 /** How sharply the stroke turns at sample [i], in degrees: 0 straight on, 90 a right angle. */
 internal fun turnDegrees(points: List<StrokePoint>, i: Int): Double {
@@ -126,7 +135,7 @@ internal fun smoothPointsForTaper(points: List<StrokePoint>): List<StrokePoint> 
                 val control = points[j]
                 val to = if (j + 1 < end) midpoint(points[j], points[j + 1]) else points[end]
                 val len = hypot(to.x - currentP.x, to.y - currentP.y)
-                val steps = if (len > 3.0) 3 else 2
+                val steps = taperSubdivisionSteps(len)
                 for (s in 1..steps) {
                     val t = s.toDouble() / steps
                     val oneMinusT = 1.0 - t

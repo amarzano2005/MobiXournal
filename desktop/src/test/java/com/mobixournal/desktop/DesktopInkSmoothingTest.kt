@@ -2,10 +2,13 @@ package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.InkCurve
 import com.mobixournal.desktop.ink.StrokePathCache
+import com.mobixournal.desktop.ink.midpoint
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.ink.shapeStroke
+import com.mobixournal.desktop.ink.smoothPointsForTaper
 import com.mobixournal.desktop.ink.smoothedInk
 import com.mobixournal.desktop.sheet.PageInk
+import com.mobixournal.render.StrokeSimplifier
 
 import com.mobixournal.format.model.StrokePoint
 import kotlin.math.PI
@@ -135,5 +138,28 @@ class DesktopInkSmoothingTest {
         // Direct path for figures does not round corners
         val shapeStroke = shapeStroke(tri, 0xFF000000.toInt(), 1f)!!
         assertTrue("shapeStroke is identified as figure", StrokePathCache.isFigure(shapeStroke))
+    }
+
+    @Test
+    fun `a simplified small handwriting loop stays smooth instead of turning pointy`() {
+        // Radius 4 pt loop sampled densely then simplified at 1.0 px/pt (ordinary handwriting size).
+        val loop = (0..24).map { step ->
+            val angle = step * (2.0 * PI / 24.0)
+            StrokePoint(20.0 + 4.0 * cos(angle), 20.0 + 4.0 * sin(angle), 1.0)
+        }
+        val simplified = StrokeSimplifier.simplify(loop, StrokeSimplifier.toleranceFor(1.0f))
+        assertTrue("loop still has enough points to curve", simplified.size >= 6)
+        val curves = smoothedInk(simplified)
+        assertTrue("curves must stay curved, not degenerate straight corners", curves.any { it.controlX != it.toX || it.controlY != it.toY })
+        val tapered = smoothPointsForTaper(simplified)
+        assertTrue("taper subdivision must add smooth interior samples", tapered.size > simplified.size)
+    }
+
+    @Test
+    fun `midpoint averages stroke width`() {
+        val mid = midpoint(StrokePoint(0.0, 0.0, 1.0), StrokePoint(10.0, 20.0, 3.0))
+        assertEquals(5.0, mid.x, 1e-9)
+        assertEquals(10.0, mid.y, 1e-9)
+        assertEquals(2.0, mid.width, 1e-9)
     }
 }

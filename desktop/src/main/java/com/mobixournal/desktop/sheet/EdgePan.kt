@@ -100,8 +100,15 @@ internal class DragView(
     private var lastTickNanos = 0L
     private var session: Session? = null
     private val safeViewport = edgeViewportOf(viewW, viewH, density, chrome)
+    private val activeWake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
 
     private class Session(var x: Float, var y: Float, val onScrolled: (Float, Float) -> Unit)
+
+    val active: Boolean get() = session != null
+
+    suspend fun awaitActive() {
+        while (session == null) activeWake.receive()
+    }
 
     fun current(): Viewport = viewport()
 
@@ -109,6 +116,7 @@ internal class DragView(
         scroll.begin(x, y, safeViewport)
         lastTickNanos = 0L
         session = Session(x, y, onScrolled)
+        activeWake.trySend(Unit)
     }
 
     fun moved(x: Float, y: Float) {
