@@ -60,31 +60,34 @@ rows still hang under it, and is dropped when nothing does — a bookmark never 
 **PDF text selection.** An imported PDF's **text layer** is extracted off the UI thread with one `PDDocument.load` per document, using true font ascent/descent metrics, effective `CropBox`, and `/Rotate` (`PdfGlyphBoxMath`), then assembled in reading order by XY-cut column/gutter segmentation (`PdfPageLayout`) into a lazy `PdfTextIndex`. Both shells publish the visible page first (`DesktopPdfIndex` / `PdfAnalysisJobs`), so page 0 or the active `.mobix` bundled sheet becomes selectable immediately while remaining pages and the outline finish in the background; real parse errors propagate to `PdfTextAvailability` instead of masquerading as scans. Selecting text is **gesture-driven with no visible toolbar mode button**:
 
 - **Android (`PdfLongPress.kt`, `DrawingSurfaceInput.kt`):** a finger long-press on a PDF word (or Hand-tool double-tap) anchors a range and drags smoothly across characters/lines while pan, pinch, and pen keep their priority; long-pressing a scan or still-indexing sheet triggers the availability notice instead of failing silently.
-- **Windows (`PageCanvasPress.kt`, `DesktopCursor.kt`):** hovering over PDF text shows an I-beam cursor only in **Hand** (`G`) and `PDF_TEXT_SELECT` (`Shift+S`) — never in Marquee or Lasso; in Hand mode click-dragging selects character-by-character, double-clicking selects a word, triple-clicking selects a visual line, and `Shift+Click` extends the range; in ink tools double-clicking a word selects without leaving a dot.
-- **Rendering, handles, 2× Loupe & 2-row 1-tap action bar:** `PdfGlyphBoxMath` uses transformed
+- **Windows (`PageCanvasPress.kt`, `DesktopCursor.kt`, `DesktopPdfTextKeyboard.kt`):** hovering over PDF text shows an I-beam cursor only in **Hand** (`G`) and `PDF_TEXT_SELECT` (`Shift+S`) — never in Marquee or Lasso. Mouse hits use a tight `MOUSE_SLOP_DP = 2.5` slack so dense pages still leave room to pan; single-click drags select symmetrically by caret boundary (`charBoundaryAt` / `caretSelection`, deferred past `touchSlop` so clicks never flash or flicker over annotations), double-click drags extend word-by-word, triple-click drags extend visual line-by-line, `Shift+Click` extends the range, and dragging near a pane edge auto-scrolls via `DragView`. Standard keyboard shortcuts cover `Ctrl+A` (select all on the current PDF page) and `Shift+Arrows` / `Ctrl+Shift+Left/Right`. `rangeText()` rejoins hyphenated end-of-line wraps. In ink tools double-clicking a word selects without leaving a dot.
+- **Lazy indexing priority (`DesktopPdfIndex.kt`):** switching to an unloaded PDF page prioritizes that page immediately in the background loop and exposes a reactive `revision`; `pdfTextAvailabilityOf` reports `INDEXING` until the current sheet finishes instead of showing a false *No text on this page*.
+- **Rendering, handles, 2× Loupe & floating action bar:** `PdfGlyphBoxMath` uses transformed
   `textMatrix` (`vLen`) and clamped font descriptors so glyph bounds match visual text scale accurately;
   `PdfTextIndex.hitWord` prioritizes containment and box-edge distance with `MIN_WORD_SLACK_PT` so small
-  footnotes stay easy to select. `PdfSelectionSpans` renders continuous rounded line bands; `PdfTextHandles`
-  draws vertical stems with teardrop knobs (`DesignTokens.TEXT_SELECTION_HANDLE_DP` /
-  `TEXT_SELECTION_HANDLE_TOUCH_DP = 40.0`) and Android renders a 2× **Loupe** magnifier above the dragged
-  handle (`PdfTextSelectionHandles.drawTextSelectionLoupe`). Both `TextSelectionBar` (`PdfTextBars.kt`) and
-  `PdfTextCopyBar` use a unified single-row capsule (`FloatingSurface` / `glassSurface`, `SelectionActionBar`-sized
-  slots using `ToolGlyph.HIGHLIGHTER` and `ChromeGlyph` icons with steel active state and accent ink, clamped
-  inside safe canvas insets `safeLeftPx`/`safeTopPx`/`safeRightPx`/`safeBottomPx` with pane-width cap and
-  horizontal scroll fallback so the bar stays on-screen even on 360 dp phones): **Copy**, **Highlight**,
-  **Underline**, **Strike** (with no style pre-selected until tapped, and staying open after applying Copy or
-  a style until dismissed by tapping outside), an active circular colour dot that expands inline to the 5 quick
-  colours (`PenPalette.PDF_QUICK_COLORS`, with no `+` colour picker), and optional **Find**. Android measures and places the capsule synchronously (`placeOverPdfSpans`) with dynamic
-  above/below `TransformOrigin` on `liquidGlassSpringAnimation`.
-- **Proportionate geometry & Tap-to-Edit:** Highlights use tight proportional padding
+  footnotes stay easy to select. `PdfSelectionSpans` renders continuous rounded line bands.
+  `PdfTextHandles` draws vertical stems with teardrop knobs (`DesignTokens.TEXT_SELECTION_HANDLE_DP` /
+  `TEXT_SELECTION_HANDLE_TOUCH_DP = 40.0`) on Android (with a 2× **Loupe** magnifier above the dragged
+  handle in `PdfTextSelectionHandles.drawTextSelectionLoupe`); on Windows desktop those teardrop handles
+  are **touch-only** (`tab.pdfTextTouchHandles`) and stay hidden for mouse and keyboard selections.
+  Both `TextSelectionBar` (`PdfTextBars.kt`) and `PdfTextCopyBar` render a unified single-row capsule
+  clamped inside safe canvas insets (`safeLeftPx`/`safeTopPx`/`safeRightPx`/`safeBottomPx`):
+  **Copy** (with `Ctrl+C` tooltip and brief *Copied* confirmation on desktop), **Highlight**,
+  **Underline**, **Strike** (active states derived directly from the document so Undo/Redo updates the
+  bar immediately), and an active colour dot exposing the **first 5 colours of the active palette**
+  (`PdfAnnotationPalette.quickColorsFor`: active highlighter palette for Highlight, active pen palette
+  for Underline/Strike). On desktop the 5 swatches open in an anchored `QuickColourPopover` so the
+  capsule never jumps horizontally, and `focusSpanOf` matches X and Y so multi-column PDFs anchor to the
+  active column.
+- **Proportionate geometry & multi-line Tap-to-Edit:** Highlights use tight proportional padding
   (`BAND_PAD_PT = 0.5`) and `capStyle = "butt"`, while Underline and Strikethrough (`strokesAdaptive`)
   scale thickness to the selected line height (`proportionalWidthPt`) with flush `"butt"` caps rendered
   across screen painters and PDF exporters (`PdfPagePlan` / `PdfVectorPainter` / `DesktopPdfPainter`).
-  Tapping an existing highlight, underline, or strikethrough in Hand mode (`PdfAnnotationEdit`) opens a
-  matching unified single-row Tap-to-Edit capsule (`PdfAnnotationEditBar`: styles, expandable 5-colour quick
-  swatch dot, and delete) and updates the element slot in-place via
-  `PdfAnnotationEdit.withUpdatedStroke` so changing style never jumps onto neighbouring marks. Everything
-  saves as ordinary `Stroke` elements in `.mobix` and `.xopp`.
+  Tapping an existing highlight, underline, or strikethrough in Hand mode (`PdfAnnotationEdit`) groups
+  adjacent matching strokes on the same layer and opens `PdfAnnotationEditBar` (styles, active-palette
+  5-colour swatch picker, and delete), recolouring, converting, or deleting the whole multi-line group in
+  one atomic edit and Undo step via `PdfAnnotationEdit.withUpdatedGroup`. Everything saves as ordinary
+  `Stroke` elements in `.mobix` and `.xopp`.
 - **Empty/unavailable feedback:** `PdfTextAvailability` shows reading status, *No text on this page* for scans, or a retryable error line per pane. The selection is view-only and never written into `.xopp` or `.mobix`.
 
 **The hold's precedence is the canvas's own** (`CanvasGestureRouter`'s order): a grip, an object

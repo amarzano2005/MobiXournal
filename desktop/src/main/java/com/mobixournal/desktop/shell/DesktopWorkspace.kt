@@ -128,6 +128,10 @@ internal fun WorkspaceCanvas(
         PdfIndexLoader(tab)
         DesktopPagePrefetch(tab)
         syncShapePrefs(tab, state)
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.mobixournal.desktop.io.LocalDesktopPdfPalettes provides
+                com.mobixournal.desktop.io.DesktopPdfPalettes(state.penPalette, state.highlighterPalette),
+        ) {
         PageCanvas(
             tab = tab,
             panMode = state.panMode,
@@ -189,6 +193,7 @@ internal fun WorkspaceCanvas(
             ),
             onFocusPane = { state.panes.focusPane(paneIndex) },
         )
+        }
         com.mobixournal.desktop.math.MathGhostOverlay(state, tab)
         DesktopShapeCandidatesBar(
             state = tab.shapeCandidates,

@@ -187,6 +187,7 @@ internal fun dismissSelection(tab: DesktopTab?): Boolean {
     // the words, then the page pick.
     if (tab.pdfTextSelection != null) {
         tab.pdfTextSelection = null
+        tab.pdfTextTouchHandles = false
         tab.pdfAppliedSelection.clear()
         tab.activePdfAnnotation = null
         return true

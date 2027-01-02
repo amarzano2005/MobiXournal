@@ -191,6 +191,8 @@ class DesktopTab internal constructor(
 
     internal var pdfTextSelection: DesktopPdfTextSelection? by mutableStateOf(null)
     internal var pdfTextSelecting by mutableStateOf(false)
+    /** True only when the active PDF selection was started via touch (shows desktop teardrop handles). */
+    internal var pdfTextTouchHandles by mutableStateOf(false)
     internal var pdfAnnotationPalette: PdfAnnotationPalette by mutableStateOf(PdfAnnotationPalette())
     internal val pdfAppliedSelection = com.mobixournal.desktop.io.DesktopPdfAppliedSelection()
     internal var activePdfAnnotation: PdfAnnotationMatch? by mutableStateOf(null)

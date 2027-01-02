@@ -2,13 +2,18 @@ package com.mobixournal.desktop.io
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.format.model.Background
 import com.mobixournal.render.PdfOutline
 import com.mobixournal.render.PdfTextIndex
 import com.mobixournal.render.PdfWord
 import java.lang.ref.SoftReference
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
@@ -21,6 +26,9 @@ internal class DesktopPdfIndex(
     val text: PdfTextIndex,
     val outline: PdfOutline,
 ) {
+    /** Compose-observable revision bumped whenever a lazy page finishes extracting. */
+    var revision: Long by mutableStateOf(text.revision)
+
     /** The words of **PDF page** [pdfPage] (a page's `Background.Pdf.pageNo`), never by document index. */
     fun words(pdfPage: Int): List<PdfWord> = text.words(pdfPage)
 
@@ -101,6 +109,8 @@ internal fun PdfIndexLoader(tab: DesktopTab) {
         background?.let { tab.document.backdrop.reference(it) }
     }
     val initialPdfPage = (page?.background as? Background.Pdf)?.pageNo ?: 0
+    val priorityPdfPage = remember(tab, sourceRef) { AtomicInteger(initialPdfPage) }
+    SideEffect { priorityPdfPage.set(initialPdfPage) }
     val retry = DesktopPdfTextStatus.retryToken
 
     LaunchedEffect(tab, sourceRef, retry) {
@@ -152,24 +162,17 @@ internal fun PdfIndexLoader(tab: DesktopTab) {
             }
             if (!isActive) return@LaunchedEffect
 
-            tab.pdfIndex = DesktopPdfIndex(lazyText, PdfOutline.EMPTY)
+            val liveIndex = DesktopPdfIndex(lazyText, PdfOutline.EMPTY)
+            tab.pdfIndex = liveIndex
             tab.pdfIndexKey = key
             tab.pdfTextSelection = null
+            tab.pdfTextTouchHandles = false
             tab.activePdfAnnotation = null
             DesktopPdfTextStatus.ready(key)
 
-            val full = withContext(Dispatchers.Default) {
-                val outline = runCatching { DesktopPdfOutline.of(doc) }.getOrDefault(PdfOutline.EMPTY)
-                for (i in 0 until pageCount) {
-                    if (!isActive) break
-                    if (!lazyText.isPageLoaded(i)) {
-                        val words = runCatching { DesktopPdfText.extractPage(doc, i) }.getOrDefault(emptyList())
-                        lazyText.setPageWords(i, words)
-                    }
-                }
-                DesktopPdfIndex(lazyText, outline)
-            }
+            val outline = extractRemainingPages(doc, pageCount, lazyText, liveIndex, priorityPdfPage)
             if (isActive) {
+                val full = DesktopPdfIndex(lazyText, outline)
                 DesktopPdfIndexCache.put(key, full)
                 tab.pdfIndex = full
             }
@@ -177,4 +180,34 @@ internal fun PdfIndexLoader(tab: DesktopTab) {
             runCatching { doc.close() }
         }
     }
+}
+
+private suspend fun extractRemainingPages(
+    doc: PDDocument,
+    pageCount: Int,
+    lazyText: PdfTextIndex,
+    liveIndex: DesktopPdfIndex,
+    priorityPdfPage: AtomicInteger,
+): PdfOutline {
+    val outline = withContext(Dispatchers.Default) {
+        runCatching { DesktopPdfOutline.of(doc) }.getOrDefault(PdfOutline.EMPTY)
+    }
+    var scanCursor = 0
+    while (kotlinx.coroutines.currentCoroutineContext().isActive) {
+        val prio = priorityPdfPage.get()
+        val next = when {
+            prio in 0 until pageCount && !lazyText.isPageLoaded(prio) -> prio
+            else -> {
+                while (scanCursor < pageCount && lazyText.isPageLoaded(scanCursor)) scanCursor++
+                if (scanCursor < pageCount) scanCursor else -1
+            }
+        }
+        if (next < 0) break
+        val words = withContext(Dispatchers.Default) {
+            runCatching { DesktopPdfText.extractPage(doc, next) }.getOrDefault(emptyList())
+        }
+        lazyText.setPageWords(next, words)
+        liveIndex.revision = lazyText.revision
+    }
+    return outline
 }

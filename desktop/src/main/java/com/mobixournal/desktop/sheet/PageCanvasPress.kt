@@ -166,6 +166,10 @@ internal object PdfWordPresses {
     fun tolerancePt(density: Float, zoom: Float): Double =
         PdfHitTolerance.ofScreenPx(PdfHitTolerance.PRESS_SLOP_DP * density, (zoom * density).toDouble())
 
+    /** Tighter mouse hit slack in page points so dense PDF pages still leave whitespace for panning. */
+    fun mouseTolerancePt(density: Float, zoom: Float): Double =
+        PdfHitTolerance.ofScreenPx(PdfHitTolerance.MOUSE_SLOP_DP * density, (zoom * density).toDouble())
+
     /**
      * Read one press.
      *
@@ -265,7 +269,7 @@ internal fun isOverPdfWord(
     if (tab.pdfIndex == null) return false
     val (px, py) = sheet.viewport.toPage(hover.x / density, hover.y / density)
     if (px !in 0f..sheet.pageW || py !in 0f..sheet.pageH) return false
-    val tol = PdfWordPresses.tolerancePt(density, sheet.zoom)
+    val tol = PdfWordPresses.mouseTolerancePt(density, sheet.zoom)
     return DesktopPdfTextSelect.begin(tab, px.toDouble(), py.toDouble(), tol) != null
 }
 
@@ -290,10 +294,10 @@ internal suspend fun AwaitPointerEventScope.handPdfTextPress(
         pdfTextDrag(down, tab, view, shiftPressed = true)
         return true
     }
-    val tol = PdfWordPresses.tolerancePt(density, viewport.zoom)
+    val tol = PdfWordPresses.mouseTolerancePt(density, viewport.zoom)
     if (DesktopPdfTextSelect.begin(tab, x, y, tol) == null) {
         if (tab.pdfTextSelection != null) dismissSelection(tab)
-        return DesktopPdfAnnotationEdit.tapAt(tab, x, y, tol)
+        return DesktopPdfAnnotationEdit.tapAt(tab, x, y, PdfWordPresses.tolerancePt(density, viewport.zoom))
     }
     val pxPerPt = viewport.zoom * density
     val count = clicks.nextCount(System.currentTimeMillis(), x * pxPerPt, y * pxPerPt)
@@ -301,9 +305,12 @@ internal suspend fun AwaitPointerEventScope.handPdfTextPress(
     return true
 }
 
+private enum class PdfDragMode { CHAR, WORD, LINE, SHIFT_EXTEND }
+
 /**
- * PDF text selection drag: Shift+Click extends an active selection, 1-click drags character-by-character,
- * 2-click selects a word, and 3-click selects a visual line.
+ * PDF text selection drag with edge auto-scroll: Shift+Click extends an active selection,
+ * 1-click drags symmetrically by caret boundary (deferred past touchSlop so clicks never flash),
+ * 2-click anchors and extends word-by-word, and 3-click anchors and extends visual line-by-line.
  */
 internal suspend fun AwaitPointerEventScope.pdfTextDrag(
     start: PointerInputChange,
@@ -314,62 +321,119 @@ internal suspend fun AwaitPointerEventScope.pdfTextDrag(
     clickCount: Int = 1,
 ) {
     val (x, y) = pagePointOf(start.position.x, start.position.y, density, view.current())
-    if (tab.pdfIndex == null) {
-        val availability = pdfTextAvailabilityOf(tab)
-        if (availability.canRetry) {
-            DesktopPdfTextNotice.unavailable(availability) { tab.retryPdfIndex() }
-        } else if (availability.phase == PdfTextPhase.INDEXING) {
-            DesktopPdfTextNotice.reading()
-        }
+    val index = tab.pdfIndex
+    val pdfPage = DesktopPdfTextSelect.pdfPageOf(tab)
+    if (index == null || pdfPage == null) {
+        reportPdfTextUnavailable(tab)
         return
     }
-    val tol = PdfHitTolerance.ofScreenPx(
-        PdfHitTolerance.PRESS_SLOP_DP * density,
-        (view.current().zoom * density).toDouble(),
-    )
-    val existing = tab.pdfTextSelection
-    val begun = when {
-        shiftPressed && existing != null && existing.page == tab.page ->
-            DesktopPdfTextSelect.extend(tab, existing, x, y)
-        clickCount >= 3 -> DesktopPdfTextSelect.selectLine(tab, x, y, tol)
-        clickCount == 2 -> DesktopPdfTextSelect.begin(tab, x, y, tol)
-        else -> DesktopPdfTextSelect.beginChar(tab, x, y, tol)
+    val slopDp = if (start.type == PointerType.Mouse) PdfHitTolerance.MOUSE_SLOP_DP else PdfHitTolerance.PRESS_SLOP_DP
+    val tol = PdfHitTolerance.ofScreenPx(slopDp * density, (view.current().zoom * density).toDouble())
+    val existing = tab.pdfTextSelection?.takeIf { it.page == tab.page }
+    val mode = when {
+        shiftPressed && existing != null -> PdfDragMode.SHIFT_EXTEND
+        clickCount >= 3 -> PdfDragMode.LINE
+        clickCount == 2 -> PdfDragMode.WORD
+        else -> PdfDragMode.CHAR
     }
-    if (begun == null) {
+    val anchorCaret = if (mode == PdfDragMode.CHAR) index.text.hitCaret(pdfPage, x, y, tol) else null
+    val anchorLine = if (mode == PdfDragMode.LINE) index.text.lineRangeAt(pdfPage, x, y, tol) else null
+    val initial: com.mobixournal.desktop.io.DesktopPdfTextSelection? = when (mode) {
+        PdfDragMode.SHIFT_EXTEND -> DesktopPdfTextSelect.extend(tab, existing!!, x, y)
+        PdfDragMode.LINE -> anchorLine?.let { (lo, hi) -> com.mobixournal.desktop.io.DesktopPdfTextSelection(tab.page, lo, hi) }
+        PdfDragMode.WORD -> DesktopPdfTextSelect.begin(tab, x, y, tol)
+        PdfDragMode.CHAR -> if (anchorCaret != null) DesktopPdfTextSelect.beginChar(tab, x, y, tol) else null
+    }
+    if (initial == null) {
         dismissSelection(tab)
-        val availability = pdfTextAvailabilityOf(tab)
-        if (availability.canRetry) {
-            DesktopPdfTextNotice.unavailable(availability) { tab.retryPdfIndex() }
-        } else if (availability.wordsOnPage > 0) {
-            DesktopPdfTextNotice.missedWord()
-        } else {
-            DesktopPdfTextNotice.noText()
-        }
+        reportPdfTextMiss(tab)
         return
     }
     DesktopPdfTextNotice.clear()
-    tab.activePdfAnnotation = null
-    tab.pdfTextSelection = begun
-    tab.pdfTextSelecting = true
+    tab.pdfTextTouchHandles = (start.type == PointerType.Touch)
+    val deferInitial = mode == PdfDragMode.CHAR && clearOnClickWithoutDrag
+    if (!deferInitial) {
+        tab.activePdfAnnotation = null
+        tab.pdfTextSelection = initial
+        tab.pdfTextSelecting = true
+    }
     var dragged = false
     val slop = viewConfiguration.touchSlop
+    fun updateAtScreen(sx: Float, sy: Float) {
+        val (px, py) = pagePointOf(sx, sy, density, view.current())
+        val next = resolvePdfDragSelection(mode, tab, index.text, pdfPage, initial, anchorCaret, anchorLine, px, py)
+        if (next != null) tab.pdfTextSelection = next
+    }
+    view.beginDrag(start.position.x, start.position.y) { sx, sy -> if (dragged) updateAtScreen(sx, sy) }
     try {
         while (true) {
             val change = awaitPointerEvent().changes.firstOrNull() ?: break
-            if ((change.position - start.position).getDistance() > slop) dragged = true
-            if (dragged) {
-                val (px, py) = pagePointOf(change.position.x, change.position.y, density, view.current())
-                tab.pdfTextSelection = DesktopPdfTextSelect.extend(tab, begun, px, py)
+            view.moved(change.position.x, change.position.y)
+            if (!dragged && (change.position - start.position).getDistance() > slop) {
+                dragged = true
+                tab.activePdfAnnotation = null
+                tab.pdfTextSelecting = true
             }
+            if (dragged) updateAtScreen(change.position.x, change.position.y)
             if (change.changedToUpIgnoreConsumed() || !change.pressed) break
             change.consume()
         }
     } finally {
+        view.endDrag()
         tab.pdfTextSelecting = false
     }
     if (!dragged && clearOnClickWithoutDrag && clickCount == 1 && !shiftPressed) {
         dismissSelection(tab)
-        DesktopPdfAnnotationEdit.tapAt(tab, x, y, tol)
+        DesktopPdfAnnotationEdit.tapAt(tab, x, y, PdfWordPresses.tolerancePt(density, view.current().zoom))
+    }
+}
+
+private fun resolvePdfDragSelection(
+    mode: PdfDragMode,
+    tab: DesktopTab,
+    text: com.mobixournal.render.PdfTextIndex,
+    pdfPage: Int,
+    initial: com.mobixournal.desktop.io.DesktopPdfTextSelection,
+    anchorCaret: com.mobixournal.render.PdfCaret?,
+    anchorLine: Pair<Int, Int>?,
+    px: Double,
+    py: Double,
+): com.mobixournal.desktop.io.DesktopPdfTextSelection? = when (mode) {
+    PdfDragMode.CHAR -> {
+        val a = anchorCaret ?: return DesktopPdfTextSelect.extend(tab, initial, px, py)
+        val f = text.anchorCaret(pdfPage, px, py) ?: return null
+        val range = text.caretSelection(pdfPage, a, f) ?: return null
+        com.mobixournal.desktop.io.DesktopPdfTextSelection(tab.page, range.anchor, range.focus, range.anchorChar, range.focusChar)
+    }
+    PdfDragMode.LINE -> {
+        val (aLo, aHi) = anchorLine ?: return DesktopPdfTextSelect.extend(tab, initial, px, py)
+        val w = text.anchorWord(pdfPage, px, py) ?: return null
+        val (tLo, tHi) = text.lineRangeForWord(pdfPage, w) ?: return null
+        if (tLo < aLo) com.mobixournal.desktop.io.DesktopPdfTextSelection(tab.page, anchor = aHi, focus = tLo)
+        else com.mobixournal.desktop.io.DesktopPdfTextSelection(tab.page, anchor = aLo, focus = tHi)
+    }
+    PdfDragMode.WORD, PdfDragMode.SHIFT_EXTEND -> DesktopPdfTextSelect.extend(tab, initial, px, py)
+}
+
+private fun reportPdfTextUnavailable(tab: DesktopTab) {
+    val availability = pdfTextAvailabilityOf(tab)
+    if (availability.canRetry) {
+        DesktopPdfTextNotice.unavailable(availability) { tab.retryPdfIndex() }
+    } else if (availability.phase == PdfTextPhase.INDEXING) {
+        DesktopPdfTextNotice.reading()
+    }
+}
+
+private fun reportPdfTextMiss(tab: DesktopTab) {
+    val availability = pdfTextAvailabilityOf(tab)
+    if (availability.canRetry) {
+        DesktopPdfTextNotice.unavailable(availability) { tab.retryPdfIndex() }
+    } else if (availability.phase == PdfTextPhase.INDEXING) {
+        DesktopPdfTextNotice.reading()
+    } else if (availability.wordsOnPage > 0) {
+        DesktopPdfTextNotice.missedWord()
+    } else {
+        DesktopPdfTextNotice.noText()
     }
 }
 
@@ -418,6 +482,7 @@ internal suspend fun AwaitPointerEventScope.pdfTextHandleDrag(
     tab: DesktopTab,
     view: DragView,
 ): Boolean {
+    if (!tab.pdfTextTouchHandles) return false
     if (down.type == PointerType.Stylus) return false
     val (x, y) = pagePointOf(down.position.x, down.position.y, density, view.current())
     val grab = DesktopPdfTextHandles.grab(tab, x, y, density, view.current().zoom) ?: return false

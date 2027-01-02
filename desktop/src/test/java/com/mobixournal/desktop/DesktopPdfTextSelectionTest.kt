@@ -317,4 +317,114 @@ class DesktopPdfTextSelectionTest {
             tab.document.close()
         }
     }
+
+    @Test
+    fun `focusSpanOf picks the matching column on two-column layouts`() {
+        val leftCol = PdfWord("LeftWord", 20.0, 100.0, 120.0, 112.0)
+        val rightCol = PdfWord("RightWord", 300.0, 100.0, 410.0, 112.0)
+        val spans = listOf(
+            com.mobixournal.render.PdfSelectionSpan(20.0, 100.0, 120.0, 112.0),
+            com.mobixournal.render.PdfSelectionSpan(300.0, 100.0, 410.0, 112.0),
+        )
+        val picked = com.mobixournal.desktop.io.focusSpanOf(
+            DesktopPdfTextSelection(page = 0, anchor = 0, focus = 1),
+            listOf(leftCol, rightCol),
+            spans,
+        )
+        assertEquals(300.0, picked!!.left, 1e-6)
+    }
+
+    @Test
+    fun `keyboard shortcuts support Ctrl+A and Shift+Arrows without turning pages`() {
+        val words = listOf(
+            PdfWord("One", 20.0, 40.0, 60.0, 52.0),
+            PdfWord("Two", 70.0, 40.0, 110.0, 52.0),
+            PdfWord("Three", 20.0, 60.0, 70.0, 72.0),
+        )
+        val tab = DesktopPdfFixture.tab(temp.root, words = listOf(words))
+        try {
+            assertTrue(
+                com.mobixournal.desktop.io.handlePdfTextKey(
+                    tab, com.mobixournal.desktop.tools.DesktopTool.HAND,
+                    androidx.compose.ui.input.key.Key.A, ctrl = true, shift = false, alt = false,
+                ),
+            )
+            assertEquals(0, tab.pdfTextSelection!!.first)
+            assertEquals(2, tab.pdfTextSelection!!.last)
+            assertFalse("keyboard selection never shows touch handles", tab.pdfTextTouchHandles)
+
+            tab.pdfTextSelection = DesktopPdfTextSelection(page = 0, anchor = 0, focus = 0)
+            assertTrue(
+                com.mobixournal.desktop.io.handlePdfTextKey(
+                    tab, com.mobixournal.desktop.tools.DesktopTool.HAND,
+                    androidx.compose.ui.input.key.Key.DirectionRight, ctrl = true, shift = true, alt = false,
+                ),
+            )
+            assertEquals(1, tab.pdfTextSelection!!.focus)
+            assertTrue(
+                com.mobixournal.desktop.io.handlePdfTextKey(
+                    tab, com.mobixournal.desktop.tools.DesktopTool.HAND,
+                    androidx.compose.ui.input.key.Key.DirectionDown, ctrl = false, shift = true, alt = false,
+                ),
+            )
+            assertEquals(2, tab.pdfTextSelection!!.focus)
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `pdfTextAvailabilityOf reports INDEXING for unloaded lazy pages`() {
+        val tab = DesktopPdfFixture.tab(temp.root)
+        try {
+            val lazy = com.mobixournal.render.PdfTextIndex.lazy(2)
+            lazy.setPageWords(1, DesktopPdfFixture.LINE)
+            val key = "lazy-test-key"
+            tab.pdfIndexKey = key
+            tab.pdfIndex = DesktopPdfIndex(lazy, com.mobixournal.render.PdfOutline.EMPTY)
+            com.mobixournal.desktop.io.DesktopPdfTextStatus.ready(key)
+            val avail = com.mobixournal.desktop.io.pdfTextAvailabilityOf(tab)
+            assertEquals(com.mobixournal.render.PdfTextPhase.INDEXING, avail.phase)
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `pdfTextCopyUi hides handles for mouse selections and exposes them for touch`() {
+        val tab = DesktopPdfFixture.tab(temp.root)
+        try {
+            tab.pdfTextSelection = DesktopPdfTextSelection(page = 0, anchor = 0, focus = 1)
+            tab.pdfTextTouchHandles = false
+            val mouseUi = pdfTextCopyUi(tab, 0xFFFFFF00.toInt(), com.mobixournal.desktop.ink.DesktopInk(0xFF000000.toInt(), 1.5f))
+            assertTrue(mouseUi.handles.isEmpty())
+
+            tab.pdfTextTouchHandles = true
+            val touchUi = pdfTextCopyUi(tab, 0xFFFFFF00.toInt(), com.mobixournal.desktop.ink.DesktopInk(0xFF000000.toInt(), 1.5f))
+            assertEquals(2, touchUi.handles.size)
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `appliedStylesFor reflects Undo and Redo directly from document`() {
+        val tab = DesktopPdfFixture.tab(temp.root)
+        try {
+            tab.pdfTextSelection = DesktopPdfTextSelection(page = 0, anchor = 0, focus = 1)
+            assertTrue(DesktopPdfTextHighlight.highlight(tab, 0xFFFFEB3B.toInt()))
+            val uiAfter = pdfTextCopyUi(tab, 0xFFFFEB3B.toInt(), com.mobixournal.desktop.ink.DesktopInk(0xFF000000.toInt(), 1.5f))
+            assertTrue(PdfAnnotationKind.HIGHLIGHT in uiAfter.initialStyles)
+
+            assertTrue(tab.undo())
+            val uiUndo = pdfTextCopyUi(tab, 0xFFFFEB3B.toInt(), com.mobixournal.desktop.ink.DesktopInk(0xFF000000.toInt(), 1.5f))
+            assertFalse("undo clears highlight style in popup", PdfAnnotationKind.HIGHLIGHT in uiUndo.initialStyles)
+
+            assertTrue(tab.redo())
+            val uiRedo = pdfTextCopyUi(tab, 0xFFFFEB3B.toInt(), com.mobixournal.desktop.ink.DesktopInk(0xFF000000.toInt(), 1.5f))
+            assertTrue("redo restores highlight style in popup", PdfAnnotationKind.HIGHLIGHT in uiRedo.initialStyles)
+        } finally {
+            tab.document.close()
+        }
+    }
 }

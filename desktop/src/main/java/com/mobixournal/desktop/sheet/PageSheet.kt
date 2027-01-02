@@ -167,6 +167,7 @@ private fun SheetOverlaysOf(
     liveSelectionBounds: Bounds? = null,
     onTextDragCursor: (Int?) -> Unit = {},
 ) {
+    val pdfPalettes = com.mobixournal.desktop.io.LocalDesktopPdfPalettes.current
     SheetOverlays(
         text = text,
         zoom = sheet.zoom,
@@ -182,8 +183,16 @@ private fun SheetOverlaysOf(
         pageH = sheet.pageH,
         viewport = sheet.viewport,
         onViewport = onViewport,
-        pdfText = pdfTextCopyUi(tab, highlightInk.colour, penInk, onEdited),
-        pdfAnnotationEdit = DesktopPdfAnnotationEdit.editUi(tab, onEdited),
+        pdfText = pdfTextCopyUi(
+            tab, highlightInk.colour, penInk, onEdited,
+            penPalette = pdfPalettes.pen,
+            highlighterPalette = pdfPalettes.highlighter,
+        ),
+        pdfAnnotationEdit = DesktopPdfAnnotationEdit.editUi(
+            tab, onEdited,
+            penPalette = pdfPalettes.pen,
+            highlighterPalette = pdfPalettes.highlighter,
+        ),
         chrome = sheet.chrome,
         onDragCursor = onTextDragCursor,
     )

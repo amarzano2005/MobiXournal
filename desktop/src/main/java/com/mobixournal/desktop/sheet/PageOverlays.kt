@@ -104,6 +104,7 @@ internal fun SheetOverlays(
             offsetX = offsetX,
             offsetY = offsetY,
             canvas = surface,
+            chrome = chrome,
         )
     }
     pdfAnnotationEdit?.let { edit ->
@@ -114,6 +115,7 @@ internal fun SheetOverlays(
             offsetX = offsetX,
             offsetY = offsetY,
             canvas = surface,
+            chrome = chrome,
         )
     }
     // Both the selection bar and the paste-only stand-in own their own GlassPresence inside

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.PenPalette
 import com.mobixournal.render.PdfAnnotationKind
 import com.mobixournal.render.PdfAnnotationPalette
 import com.mobixournal.render.PdfBarBox
@@ -37,6 +38,8 @@ internal fun TextSelectionAnchor(
     onFind: (() -> Unit)? = null,
     onDeselect: () -> Unit,
     canEdit: Boolean = true,
+    penColors: List<Int> = PenPalette.COLORS,
+    highlighterColors: List<Int> = PenPalette.HIGHLIGHTER_COLORS,
     safeInsets: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
 ) {
@@ -69,6 +72,8 @@ internal fun TextSelectionAnchor(
     ) {
         TextSelectionBar(
             palette = palette,
+            penColors = penColors,
+            highlighterColors = highlighterColors,
             onCopy = onCopy,
             onSelectStyle = onSelectStyle,
             onApplyStyleColor = onApplyStyleColor,

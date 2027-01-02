@@ -72,6 +72,8 @@ internal fun PaneSelectionBars(
             pane = pane,
             canvasSizePx = canvasSizePx,
             palette = pane.pdfAnnotationPalette,
+            penColors = settings.penColors,
+            highlighterColors = settings.highlighterColors,
             safeInsets = safeInsets,
             initialStyles = pane.surface?.seedAppliedSelectionStyles().orEmpty(),
             selectionKey = pane.surface?.textSelectionIdentity(),
@@ -102,6 +104,8 @@ internal fun PaneSelectionBars(
         PdfAnnotationEditAnchor(
             pane = pane,
             canvasSizePx = canvasSizePx,
+            penColors = settings.penColors,
+            highlighterColors = settings.highlighterColors,
             safeInsets = safeInsets,
             modifier = modifier,
         )

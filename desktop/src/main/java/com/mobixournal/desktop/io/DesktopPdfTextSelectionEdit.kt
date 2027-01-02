@@ -1,7 +1,7 @@
 package com.mobixournal.desktop.io
 
-import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.audio.withAudio
+import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.ink.warmInk
 import com.mobixournal.desktop.ink.withElement
 import com.mobixournal.desktop.shell.DesktopTab
@@ -10,6 +10,8 @@ import com.mobixournal.format.model.Stroke
 import com.mobixournal.render.MagneticHighlighter
 import com.mobixournal.render.PdfAnnotationEdit
 import com.mobixournal.render.PdfAnnotationKind
+import com.mobixournal.render.PdfAnnotationMatch
+import com.mobixournal.render.PdfAnnotationMember
 import com.mobixournal.render.PdfTextStrikethrough
 import com.mobixournal.render.PdfTextUnderline
 import com.mobixournal.render.PdfWord
@@ -35,24 +37,30 @@ internal class DesktopPdfAppliedSelection {
 /** Combinable style toggles and in-place recolouring for desktop PDF text selections. */
 internal object DesktopPdfTextSelectionEdit {
 
-    fun seedAppliedStyles(tab: DesktopTab, allWords: List<PdfWord>, selectedWords: List<PdfWord>): Map<PdfAnnotationKind, Int> {
-        val selection = tab.pdfTextSelection ?: return emptyMap()
+    /**
+     * Pure, side-effect-free lookup of styles currently present on [selectedWords] in the document.
+     * Reading `tab.document.edits` ensures Compose recomposes immediately after Undo/Redo.
+     */
+    fun appliedStylesFor(
+        tab: DesktopTab,
+        allWords: List<PdfWord>,
+        selectedWords: List<PdfWord>,
+    ): Map<PdfAnnotationKind, Int> {
+        @Suppress("UNUSED_VARIABLE")
+        val rev = tab.document.edits
         if (selectedWords.isEmpty()) return emptyMap()
-        tab.pdfAppliedSelection.sync(selection)
         val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return emptyMap()
         val existing = PdfAnnotationEdit.matchingSelection(page, allWords, selectedWords, tab.hiddenOn(tab.page))
-        for ((kind, strokes) in existing) {
-            if (tab.pdfAppliedSelection.strokesByKind[kind].isNullOrEmpty()) {
-                tab.pdfAppliedSelection.strokesByKind[kind] = strokes
-            }
-        }
         val colors = LinkedHashMap<PdfAnnotationKind, Int>()
-        for ((kind, strokes) in tab.pdfAppliedSelection.strokesByKind) {
+        for ((kind, strokes) in existing) {
             val last = strokes.lastOrNull() ?: continue
             colors[kind] = last.color or (0xFF shl 24)
         }
         return colors
     }
+
+    fun seedAppliedStyles(tab: DesktopTab, allWords: List<PdfWord>, selectedWords: List<PdfWord>): Map<PdfAnnotationKind, Int> =
+        appliedStylesFor(tab, allWords, selectedWords)
 
     fun buildStrokes(kind: PdfAnnotationKind, colour: Int, words: List<PdfWord>): List<Stroke> {
         if (words.isEmpty()) return emptyList()
@@ -66,15 +74,24 @@ internal object DesktopPdfTextSelectionEdit {
         }
     }
 
+    private fun currentStrokesFor(tab: DesktopTab, kind: PdfAnnotationKind): List<Stroke> {
+        val selection = tab.pdfTextSelection ?: return emptyList()
+        val currentPage = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return emptyList()
+        val allWords = DesktopPdfTextSelect.wordsOf(tab)
+        val selectedWords = DesktopPdfTextSelect.boxes(tab, selection)
+        val matched = PdfAnnotationEdit.matchingSelection(currentPage, allWords, selectedWords, tab.hiddenOn(tab.page))[kind].orEmpty()
+        val tracked = tab.pdfAppliedSelection.strokesByKind[kind].orEmpty()
+            .filter { s -> currentPage.layers.any { l -> l.elements.any { it === s } } }
+        return (matched + tracked).distinctBy { System.identityHashCode(it) }
+    }
+
     fun toggleStyle(tab: DesktopTab, kind: PdfAnnotationKind, colour: Int, onEdited: (Int) -> Unit = {}): Boolean {
         if (tab.document.readOnly) return false
         val selection = tab.pdfTextSelection ?: return false
         tab.pdfAppliedSelection.sync(selection)
-        val existing = tab.pdfAppliedSelection.strokesByKind[kind]
-        val currentPage = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
-        val present = existing != null && currentPage.layers.any { l -> l.elements.any { el -> existing.any { it === el } } }
-        if (present) {
-            if (replaceStrokes(tab, existing!!, emptyList(), onEdited) != null) {
+        val existing = currentStrokesFor(tab, kind)
+        if (existing.isNotEmpty()) {
+            if (replaceStrokes(tab, existing, emptyList(), onEdited) != null) {
                 tab.pdfAppliedSelection.strokesByKind.remove(kind)
                 return false
             }
@@ -91,7 +108,7 @@ internal object DesktopPdfTextSelectionEdit {
         val words = DesktopPdfTextSelect.boxes(tab, selection)
         val strokes = buildStrokes(kind, colour, words)
         if (strokes.isEmpty()) return false
-        val existing = tab.pdfAppliedSelection.strokesByKind[kind].orEmpty()
+        val existing = currentStrokesFor(tab, kind)
         val inserted = replaceStrokes(tab, existing, strokes, onEdited) ?: return false
         tab.pdfAppliedSelection.strokesByKind[kind] = inserted
         when (kind) {
@@ -132,5 +149,64 @@ internal object DesktopPdfTextSelectionEdit {
         tab.warmInk()
         onEdited(pageIdx)
         return stamped
+    }
+}
+
+/** Atomic multi-line Tap-to-Edit updates for desktop PDF annotation groups (one edit, one undo step). */
+internal object DesktopPdfAnnotationGroupOps {
+
+    fun replaceGroup(
+        tab: DesktopTab,
+        match: PdfAnnotationMatch,
+        updates: List<Pair<PdfAnnotationMember, Stroke>>,
+        newKind: PdfAnnotationKind,
+        onEdited: (Int) -> Unit,
+    ) {
+        if (tab.document.readOnly || updates.isEmpty()) return
+        val pageIdx = tab.page
+        val before = tab.document.snapshot()
+        val byLayer = updates.groupBy { it.first.layerIndex }
+        tab.document.editPage(pageIdx) { page ->
+            val layers = page.layers.toMutableList()
+            for ((layerIdx, layerUpdates) in byLayer) {
+                val layer = layers.getOrNull(layerIdx) ?: continue
+                val elements = layer.elements.toMutableList()
+                for ((member, stroke) in layerUpdates) {
+                    if (member.elementIndex in elements.indices) {
+                        elements[member.elementIndex] = stroke
+                    }
+                }
+                layers[layerIdx] = layer.copy(elements = elements)
+            }
+            page.copy(layers = layers)
+        } ?: return
+        tab.record(before)
+        tab.warmInk()
+        tab.activePdfAnnotation = PdfAnnotationEdit.withUpdatedGroup(match, updates, newKind)
+        onEdited(pageIdx)
+    }
+
+    fun deleteGroup(tab: DesktopTab, match: PdfAnnotationMatch, onEdited: (Int) -> Unit) {
+        if (tab.document.readOnly) return
+        val pageIdx = tab.page
+        val before = tab.document.snapshot()
+        val byLayer = match.allMembers().groupBy { it.layerIndex }
+        tab.document.editPage(pageIdx) { page ->
+            val layers = page.layers.toMutableList()
+            for ((layerIdx, members) in byLayer) {
+                val layer = layers.getOrNull(layerIdx) ?: continue
+                val elements = layer.elements.toMutableList()
+                val indicesDesc = members.map { it.elementIndex }.distinct().sortedDescending()
+                for (elIdx in indicesDesc) {
+                    if (elIdx in elements.indices) elements.removeAt(elIdx)
+                }
+                layers[layerIdx] = layer.copy(elements = elements)
+            }
+            page.copy(layers = layers)
+        } ?: return
+        tab.record(before)
+        tab.warmInk()
+        tab.activePdfAnnotation = null
+        onEdited(pageIdx)
     }
 }

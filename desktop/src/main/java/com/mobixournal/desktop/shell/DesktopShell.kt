@@ -551,6 +551,8 @@ class DesktopShellState(
             toggleToolPicker()
             return true
         }
+        val activeTab = tabs.active
+        if (activeTab != null && com.mobixournal.desktop.io.handlePdfTextKey(activeTab, tools.current, event.key, event.isCtrlPressed, event.isShiftPressed, event.isAltPressed)) return true
         // The order is the table's: a `Ctrl` command first (`Ctrl+1` stays fit width), then the ink keys
         // (digits and brackets, none of which is a tool's letter), then the tools.
         // The window's own table (`interface.shortcuts` laid over the factory rows).

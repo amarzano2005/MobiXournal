@@ -69,11 +69,33 @@ data class PdfWord(
 }
 
 /**
+ * A caret position sitting **between** two characters of a [PdfWord]: [boundary] `0` is before the
+ * first glyph, `word.text.length` is after the last glyph.
+ */
+data class PdfCaret(val word: Int, val boundary: Int) : Comparable<PdfCaret> {
+    override fun compareTo(other: PdfCaret): Int =
+        if (word != other.word) word.compareTo(other.word) else boundary.compareTo(other.boundary)
+}
+
+/**
+ * Inclusive `(anchor, focus)` word/char selection derived symmetrically from two [PdfCaret] endpoints.
+ */
+data class CaretRange(
+    val anchor: Int,
+    val focus: Int,
+    val anchorChar: Int,
+    val focusChar: Int,
+)
+
+/**
  * How far a press may sit outside a word's box and still count as a press on that word, in page points.
  */
 object PdfHitTolerance {
     /** The press radius a direct text gesture gets, in screen dp — one number for both shells. */
     const val PRESS_SLOP_DP = 8.0
+
+    /** Tighter mouse hover/click slack in screen dp so dense PDF text still leaves room to pan. */
+    const val MOUSE_SLOP_DP = 2.5
 
     /** The widest slack any press is given, in page points. */
     const val MAX_PT = 6.0
@@ -278,17 +300,134 @@ class PdfTextIndex private constructor(
     }
 
     /**
+     * Caret boundary index (`0..word.text.length`) closest to page-local [x] inside [wordIndex].
+     * Uses glyph midpoints so placing the pointer in a glyph's left half puts the caret before it
+     * and in the right half after it (standard desktop text-selection feel).
+     */
+    fun charBoundaryAt(page: Int, wordIndex: Int, x: Double): Int {
+        val word = words(page).getOrNull(wordIndex) ?: return 0
+        val len = word.text.length
+        if (len == 0) return 0
+        if (word.chars.size != len) return if (x < word.centerX) 0 else len
+        var best = 0
+        var bestDist = Double.MAX_VALUE
+        for (i in word.chars.indices) {
+            val c = word.chars[i]
+            val mid = (c.left + c.right) * 0.5
+            val d = kotlin.math.abs(mid - x)
+            if (d < bestDist) { bestDist = d; best = i }
+        }
+        val glyph = word.chars[best]
+        return if (x < (glyph.left + glyph.right) * 0.5) best else best + 1
+    }
+
+    /** Strict hit returning the nearest [PdfCaret] on a word within [tolerancePt], or null on whitespace. */
+    fun hitCaret(page: Int, x: Double, y: Double, tolerancePt: Double = 0.0): PdfCaret? {
+        val word = hitWord(page, x, y, tolerancePt) ?: return null
+        return PdfCaret(word, charBoundaryAt(page, word, x))
+    }
+
+    /** Nearest [PdfCaret] on [page] for drag extension across gaps or margins. */
+    fun anchorCaret(page: Int, x: Double, y: Double): PdfCaret? {
+        val word = anchorWord(page, x, y) ?: return null
+        return PdfCaret(word, charBoundaryAt(page, word, x))
+    }
+
+    /**
+     * Convert two [PdfCaret]s symmetrically into an inclusive [CaretRange], preserving direction
+     * (`anchor` vs `focus`). Returns null when the caret span is empty (`anchor == focus` or only
+     * sits between adjacent words with zero glyphs enclosed).
+     */
+    fun caretSelection(page: Int, anchor: PdfCaret, focus: PdfCaret): CaretRange? {
+        val ws = words(page)
+        if (ws.isEmpty() || anchor == focus) return null
+        val forward = anchor < focus
+        val rawStart = if (forward) anchor else focus
+        val rawEnd = if (forward) focus else anchor
+        var startWord = rawStart.word.coerceIn(0, ws.lastIndex)
+        var startChar = rawStart.boundary.coerceIn(0, ws[startWord].text.length)
+        if (startChar >= ws[startWord].text.length) {
+            startWord++
+            startChar = 0
+        }
+        var endWord = rawEnd.word.coerceIn(0, ws.lastIndex)
+        var endChar = rawEnd.boundary.coerceIn(0, ws[endWord].text.length) - 1
+        if (endChar < 0) {
+            endWord--
+            endChar = if (endWord in ws.indices) (ws[endWord].text.length - 1).coerceAtLeast(0) else 0
+        }
+        if (startWord !in ws.indices || endWord !in ws.indices) return null
+        if (startWord > endWord) return null
+        if (startWord == endWord && startChar > endChar) return null
+        return if (forward) {
+            CaretRange(startWord, endWord, startChar, endChar)
+        } else {
+            CaretRange(endWord, startWord, endChar, startChar)
+        }
+    }
+
+    /**
      * Inclusive `(startWord, endWord)` of the visual line (same column) under ([x], [y]), or null
      * when the press misses text.
      */
     fun lineRangeAt(page: Int, x: Double, y: Double, tolerancePt: Double = 0.0): Pair<Int, Int>? {
         val center = hitWord(page, x, y, tolerancePt) ?: return null
+        return lineRangeForWord(page, center)
+    }
+
+    /** Inclusive `(startWord, endWord)` of the visual line containing [wordIndex], or null if invalid. */
+    fun lineRangeForWord(page: Int, wordIndex: Int): Pair<Int, Int>? {
         val ws = words(page)
-        var lo = center
+        if (wordIndex !in ws.indices) return null
+        var lo = wordIndex
         while (lo > 0 && sameVisualSegment(ws[lo - 1], ws[lo])) lo--
-        var hi = center
+        var hi = wordIndex
         while (hi < ws.lastIndex && sameVisualSegment(ws[hi], ws[hi + 1])) hi++
         return lo to hi
+    }
+
+    /**
+     * Move focus from ([wordIndex], [charIndex]) vertically by [deltaLines] visual lines, landing on
+     * the word/character closest to the current X position. Returns null when already at edge.
+     */
+    fun stepLine(page: Int, wordIndex: Int, charIndex: Int, deltaLines: Int): Pair<Int, Int>? {
+        if (deltaLines == 0) return null
+        val ws = words(page)
+        if (wordIndex !in ws.indices) return null
+        val lines = visualLines(ws)
+        val curLineIdx = lines.indexOfFirst { wordIndex in it.first..it.second }
+        if (curLineIdx < 0) return null
+        val targetLineIdx = (curLineIdx + deltaLines).coerceIn(0, lines.lastIndex)
+        if (targetLineIdx == curLineIdx) return null
+        val curWord = ws[wordIndex]
+        val targetX = if (charIndex in curWord.chars.indices) {
+            (curWord.chars[charIndex].left + curWord.chars[charIndex].right) * 0.5
+        } else {
+            curWord.centerX
+        }
+        val (lo, hi) = lines[targetLineIdx]
+        var best = lo
+        var bestDx = Double.MAX_VALUE
+        for (i in lo..hi) {
+            val w = ws[i]
+            val dx = w.dxBox(targetX)
+            if (dx < bestDx) { bestDx = dx; best = i }
+        }
+        val ch = charIndexAt(page, best, targetX) ?: -1
+        return best to ch
+    }
+
+    private fun visualLines(ws: List<PdfWord>): List<Pair<Int, Int>> {
+        val out = ArrayList<Pair<Int, Int>>()
+        var start = 0
+        for (i in 1 until ws.size) {
+            if (!sameVisualSegment(ws[i - 1], ws[i])) {
+                out += start to (i - 1)
+                start = i
+            }
+        }
+        if (ws.isNotEmpty()) out += start to ws.lastIndex
+        return out
     }
 
     private fun sameVisualSegment(leftWord: PdfWord, rightWord: PdfWord): Boolean {
@@ -404,9 +543,21 @@ class PdfTextIndex private constructor(
                 val currH = (curr.bottom - curr.top).coerceAtLeast(1.0)
                 val overlap = minOf(prev.bottom, curr.bottom) - maxOf(prev.top, curr.top)
                 val sameLine = overlap >= PdfSelectionSpans.LINE_OVERLAP_RATIO * minOf(prevH, currH)
-                append(if (sameLine) ' ' else '\n')
-                append(curr.text)
+                if (!sameLine && isHyphenatedWrap(prev.text, curr.text)) {
+                    deleteCharAt(lastIndex)
+                    append(curr.text)
+                } else {
+                    append(if (sameLine) ' ' else '\n')
+                    append(curr.text)
+                }
             }
         }
     }
+
+    private fun isHyphenatedWrap(prevText: String, currText: String): Boolean =
+        prevText.length >= 2 &&
+            prevText.endsWith('-') &&
+            prevText[prevText.length - 2].isLetter() &&
+            currText.isNotEmpty() &&
+            currText.first().isLowerCase()
 }

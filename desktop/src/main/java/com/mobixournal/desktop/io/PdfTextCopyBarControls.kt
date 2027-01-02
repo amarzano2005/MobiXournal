@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -35,6 +37,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.PenPalette
 import com.mobixournal.design.ToolGlyph
@@ -43,14 +47,27 @@ import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.settings.desktopFocusRing
+import com.mobixournal.desktop.tools.ClampedPopupPositionProvider
+import com.mobixournal.desktop.tools.DESKTOP_POPUP_MARGIN
 import com.mobixournal.desktop.tools.DesktopTooltip
+import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
+import com.mobixournal.desktop.tools.pointerBarrier
 import com.mobixournal.render.PdfAnnotationKind
+import com.mobixournal.render.PdfAnnotationPalette
 
-internal val PDF_BAR_BUTTON_SIZE = 26.dp
-private val PDF_BAR_INNER_SIZE = 24.dp
-private val PDF_BAR_DOT_SLOT = 24.dp
+internal val PDF_BAR_BUTTON_SIZE = 28.dp
+private val PDF_BAR_INNER_SIZE = 26.dp
+private val PDF_BAR_DOT_SLOT = 26.dp
 private val PDF_BAR_DOT_FACE = 16.dp
+
+/** Active pen and highlighter palettes supplied to PDF selection/annotation popups without altering `PageCanvas`. */
+internal data class DesktopPdfPalettes(
+    val pen: List<Int> = PenPalette.COLORS,
+    val highlighter: List<Int> = PenPalette.HIGHLIGHTER_COLORS,
+)
+
+internal val LocalDesktopPdfPalettes = compositionLocalOf { DesktopPdfPalettes() }
 
 @Composable
 internal fun DividerBar() {
@@ -110,7 +127,7 @@ internal fun StyleSlot(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Canvas(Modifier.size(15.dp)) {
+                Canvas(Modifier.size(16.dp)) {
                     if (kind == PdfAnnotationKind.HIGHLIGHT) drawToolGlyph(ToolGlyph.HIGHLIGHTER, tint)
                     else drawChromeGlyph(kind.chromeGlyph(), tint)
                 }
@@ -127,6 +144,7 @@ internal fun ActiveColourDotTrigger(
     enabled: Boolean,
     blockedReason: String?,
     onClick: () -> Unit,
+    popover: @Composable () -> Unit = {},
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -166,26 +184,52 @@ internal fun ActiveColourDotTrigger(
                     .border(width = if (expanded || showFocus) 2.dp else 1.5.dp, color = ring, shape = CircleShape),
             )
         }
-        DesktopTooltip(label = "Choose colour", visible = hovered)
+        if (!expanded) DesktopTooltip(label = "Choose colour", visible = hovered)
+        popover()
     }
 }
 
+/**
+ * Anchored 5-colour quick popover opened from [ActiveColourDotTrigger] so the parent capsule never
+ * changes width or shifts horizontally while picking a colour.
+ */
 @Composable
-internal fun ExpandableQuickColourDrawer(
+internal fun QuickColourPopover(
     visible: Boolean,
     kind: PdfAnnotationKind,
+    penPalette: List<Int>,
+    highlighterPalette: List<Int>,
     selectedRgb: Int?,
     enabled: Boolean,
     blockedReason: String?,
     onPickColour: (Int) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    if (visible) {
+    if (!visible) return
+    val colors = remember(kind, penPalette, highlighterPalette) {
+        PdfAnnotationPalette.quickColorsFor(kind, penPalette, highlighterPalette)
+    }
+    val density = LocalDensity.current
+    val provider = remember(density) {
+        ClampedPopupPositionProvider(
+            gapPx = with(density) { 6.dp.roundToPx() },
+            marginPx = with(density) { DESKTOP_POPUP_MARGIN.roundToPx() },
+        )
+    }
+    val barrier = pointerBarrier()
+    Popup(
+        popupPositionProvider = provider,
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(focusable = false),
+    ) {
         Row(
-            modifier = Modifier.padding(horizontal = 2.dp),
+            modifier = barrier
+                .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
+                .padding(horizontal = 5.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            for (argb in PenPalette.PDF_QUICK_COLORS) {
+            for (argb in colors) {
                 val isSelected = selectedRgb != null && (argb and 0x00FFFFFF) == selectedRgb
                 QuickColourDot(
                     kind = kind,
@@ -298,7 +342,7 @@ internal fun IconAction(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.size(14.dp)) {
+            Canvas(Modifier.size(16.dp)) {
                 drawChromeGlyph(glyph, if (enabled) tint else tint.copy(alpha = 0.4f))
             }
         }
@@ -312,12 +356,16 @@ internal fun BarWord(
     glyph: ChromeGlyph?,
     onClick: (() -> Unit)?,
     blockedReason: String? = null,
+    shortcut: String = "",
+    copiedFeedback: Boolean = false,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
     val showFocus = focused && LocalKeyboardFocusVisible.current
     val enabled = onClick != null
+    val shownLabel = if (copiedFeedback) "Copied" else label
+    val tint = if (copiedFeedback) DesktopTheme.accent else DesktopTheme.inkSecondary
     Box {
         Box(
             modifier = Modifier
@@ -353,16 +401,22 @@ internal fun BarWord(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (glyph != null) {
-                    Canvas(Modifier.size(13.dp)) { drawChromeGlyph(glyph, DesktopTheme.inkSecondary) }
+                    Canvas(Modifier.size(14.dp)) { drawChromeGlyph(glyph, tint) }
                 }
                 Text(
-                    text = label,
-                    color = if (enabled) DesktopTheme.ink else DesktopTheme.ink.copy(alpha = 0.45f),
+                    text = shownLabel,
+                    color = when {
+                        !enabled -> DesktopTheme.ink.copy(alpha = 0.45f)
+                        copiedFeedback -> DesktopTheme.accent
+                        else -> DesktopTheme.ink
+                    },
                     style = DesktopTheme.label,
                 )
             }
         }
-        DesktopTooltip(label = label, visible = hovered)
+        if (shortcut.isNotEmpty() && !copiedFeedback) {
+            DesktopTooltip(label = label, shortcut = shortcut, visible = hovered)
+        }
     }
 }
 
@@ -372,11 +426,20 @@ private fun PdfAnnotationKind.chromeGlyph(): ChromeGlyph = when (this) {
     PdfAnnotationKind.STRIKETHROUGH -> ChromeGlyph.STRIKETHROUGH
 }
 
-private fun quickColourName(argb: Int): String = when (argb) {
-    PenPalette.YELLOW -> "Yellow"
-    PenPalette.GREEN -> "Green"
-    PenPalette.BLUE -> "Blue"
-    PenPalette.MAGENTA -> "Magenta"
-    PenPalette.RED -> "Red"
-    else -> "Custom"
+internal fun quickColourName(argb: Int): String {
+    val opaque = PenPalette.opaque(argb)
+    return when (opaque) {
+        PenPalette.BLACK -> "Black"
+        PenPalette.RED -> "Red"
+        PenPalette.GREEN -> "Green"
+        PenPalette.BLUE -> "Blue"
+        PenPalette.ORANGE -> "Orange"
+        PenPalette.YELLOW -> "Yellow"
+        PenPalette.MAGENTA -> "Magenta"
+        PenPalette.WHITE -> "White"
+        PenPalette.CYAN -> "Cyan"
+        PenPalette.PASTEL_PINK -> "Pink"
+        PenPalette.LAVENDER -> "Lavender"
+        else -> "#%06X".format(opaque and 0x00FFFFFF)
+    }
 }

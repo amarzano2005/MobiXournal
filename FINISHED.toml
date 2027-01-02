@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "redesign-pdf-text-selection-and-popups"
+title = "Redesign PDF text selection, lazy index priority, and floating popups"
+description = "Upgraded mobix-core (PdfText.kt: MOUSE_SLOP_DP, PdfCaret/CaretRange, charBoundaryAt, caretSelection, lineRangeForWord, stepLine, rangeText de-hyphenation; PdfTextAnnotation.kt: PdfAnnotationPalette.quickColorsFor, PdfAnnotationMember, multi-line expandGroup/recolorGroup/convertGroupKind/withUpdatedGroup, refined matchingSelection overlap), desktop lazy index (DesktopPdfIndex.kt reactive revision + priorityPdfPage + extractRemainingPages; DesktopPdfTextSelection.kt INDEXING status for unloaded pages), desktop gestures/handles/keyboard (touch-only pdfTextTouchHandles, DesktopPdfTextKeyboard Ctrl+A and Shift+Arrows, DragView edge auto-scroll, deferred 1-click char drag, word/line drag, mouseTolerancePt, secondary-click guard), desktop popups (chrome safe insets with safeBottomPx=0f, real handle avoid box, 2-column focusSpanOf, document-derived Undo/Redo-synced styles, LocalDesktopPdfPalettes, anchored QuickColourPopover, Copy Ctrl+C tooltip + Copied feedback, CopyBarColourTrigger helper, multi-line DesktopPdfAnnotationGroupOps), and Android parity (SelectionBars/TextSelectionAnchor/PdfTextBars using active pen/highlighter palettes via quickColorsFor, keyed paletteExpanded, full colour names + hex fallback, multi-line atomic PdfAnnotationActions). Updated docs/pdf.md and tests across mobix-core, desktop, and Android; verified :mobix-core:test, :desktop:test, :app:testGithubDebugUnitTest (DocsGuardTest, SourceStructureTest, PdfText*, PdfAnnotation*), refreshed :desktop:createDistributable, and rebuilt signed MobiXournal-2.7.3.apk."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2027-01-02
+completed = 2027-01-02
+tags = []
+design = "material: matched glassSurface and 28dp/16dp SelectionBar proportions; tokens: used DesktopTheme/PenPalette tokens with zero hardcoded hex outside theme; glyph: reused ChromeGlyph/ToolGlyph; states: hover/focus/selected/disabled/copied feedback plus Undo/Redo-derived active states; copy: English labels, Ctrl+C tooltip, Copied confirmation, named palette swatches with hex fallback; keyboard: added Ctrl+A, Shift+Left/Right/Up/Down, Ctrl+Shift+Left/Right; parity: active highlighter/pen 5-colour quick swatches and multi-line atomic Tap-to-Edit on both Android and desktop, touch-only handles on desktop; docs: updated docs/pdf.md within line and budget caps; tests: added unit and Compose tests across mobix-core, desktop, and Android."
+
+[[task]]
 id = "restore-desktop-hand-tooltip-label"
 title = "Restore desktop Hand tool tooltip label"
 description = "Removed DesktopTool.tooltipLabel() from ToolSelection.kt and switched DesktopToolbarSlots.kt and ToolStrips.kt back to tool.label so the Hand tool tooltip reads 'Hand' again. Removed the corresponding assertion/import in DesktopCursorTest.kt and updated docs/pdf.md. Verified :desktop:test (DesktopCursorTest.pdf* and ToolStripsTest*), :app:testGithubDebugUnitTest (DocsGuardTest, SourceStructureTest), and refreshed :desktop:createDistributable. No Android source changes."

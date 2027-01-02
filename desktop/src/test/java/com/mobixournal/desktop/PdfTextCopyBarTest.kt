@@ -313,6 +313,7 @@ class PdfTextCopyBarTest {
         var found = 0
         val applied = mutableListOf<Pair<PdfAnnotationKind, Int>>()
         var palette by mutableStateOf(PdfAnnotationPalette())
+        var styles by mutableStateOf<Map<PdfAnnotationKind, Int>>(emptyMap())
         var canvasPressed = 0
         val sceneBounds = Bounds(100.0, 100.0, 300.0, 140.0)
         compose.setContent {
@@ -333,10 +334,12 @@ class PdfTextCopyBarTest {
                         ui = PdfTextCopyUi(
                             bounds = sceneBounds,
                             palette = palette,
+                            initialStyles = styles,
                             onCopy = { copied++ },
                             onSelectStyle = { kind -> palette = palette.withActive(kind) },
                             onApplyStyleColor = { kind, argb ->
                                 palette = palette.withActive(kind).withColor(kind, argb)
+                                styles = styles + (kind to argb)
                                 applied += kind to argb
                             },
                             onFind = { found++ },
@@ -446,6 +449,7 @@ class PdfTextCopyBarTest {
     @Test
     fun `re-clicking active style toggles it off and picking colour recolours focused style`() {
         val active = linkedSetOf<PdfAnnotationKind>()
+        var activeMap by mutableStateOf<Map<PdfAnnotationKind, Int>>(emptyMap())
         val events = mutableListOf<String>()
         var palette by mutableStateOf(PdfAnnotationPalette())
         compose.setContent {
@@ -455,14 +459,17 @@ class PdfTextCopyBarTest {
                         ui = PdfTextCopyUi(
                             bounds = Bounds(100.0, 100.0, 300.0, 140.0),
                             palette = palette,
+                            initialStyles = activeMap,
                             onCopy = {},
                             onSelectStyle = { kind -> palette = palette.withActive(kind) },
-                            onToggleStyle = { kind, _ ->
+                            onToggleStyle = { kind, argb ->
                                 val nowOn = if (kind in active) {
                                     active.remove(kind)
+                                    activeMap = activeMap - kind
                                     false
                                 } else {
                                     active.add(kind)
+                                    activeMap = activeMap + (kind to argb)
                                     true
                                 }
                                 events += "${kind.name}:$nowOn"
@@ -470,6 +477,7 @@ class PdfTextCopyBarTest {
                             },
                             onApplyStyleColor = { kind, argb ->
                                 palette = palette.withActive(kind).withColor(kind, argb)
+                                activeMap = activeMap + (kind to argb)
                                 events += "RECOLOR:${kind.name}:$argb"
                             },
                         ),

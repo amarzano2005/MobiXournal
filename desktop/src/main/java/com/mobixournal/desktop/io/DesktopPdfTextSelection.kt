@@ -89,6 +89,8 @@ internal object DesktopPdfTextSelect {
     /** The words the current page's text layer holds — empty for a scan, a photograph or a `.mobix`. */
     fun wordsOf(tab: DesktopTab): List<PdfWord> {
         val index = tab.pdfIndex ?: return emptyList()
+        @Suppress("UNUSED_VARIABLE")
+        val rev = index.revision
         val pdfPage = pdfPageOf(tab) ?: return emptyList()
         return index.words(pdfPage)
     }
@@ -156,18 +158,20 @@ internal fun pdfTextCopyUi(
     highlightColour: Int,
     pen: com.mobixournal.desktop.ink.DesktopInk,
     onEdited: (Int) -> Unit = {},
+    penPalette: List<Int> = com.mobixournal.design.PenPalette.COLORS,
+    highlighterPalette: List<Int> = com.mobixournal.design.PenPalette.HIGHLIGHTER_COLORS,
 ): PdfTextCopyUi {
     val selection = tab.pdfTextSelection
     val allWords = if (selection == null) emptyList() else DesktopPdfTextSelect.wordsOf(tab)
     val words = if (selection == null) emptyList() else DesktopPdfTextSelect.boxes(tab, selection)
     val bands = PdfSelectionSpans.of(words)
-    val handles = if (selection == null) emptyList() else DesktopPdfTextHandles.points(tab)
+    val handles = if (selection == null || !tab.pdfTextTouchHandles) emptyList() else DesktopPdfTextHandles.points(tab)
     val palette = tab.pdfAnnotationPalette
     val selectedQuery = if (selection == null) "" else DesktopPdfTextSelect.text(tab, selection).trim()
     val canFind = selectedQuery.length in 1..60 && !selectedQuery.contains('\n')
     val ro = tab.document.readOnly
     val initialStyles = if (selection != null && !tab.pdfTextSelecting) {
-        DesktopPdfTextSelectionEdit.seedAppliedStyles(tab, allWords, words)
+        DesktopPdfTextSelectionEdit.appliedStylesFor(tab, allWords, words)
     } else {
         emptyMap()
     }
@@ -178,6 +182,8 @@ internal fun pdfTextCopyUi(
         onUnderline = if (ro) null else ({ DesktopPdfTextUnderline.underline(tab, palette.underlineColor, onEdited = onEdited) }),
         onStrikethrough = if (ro) null else ({ DesktopPdfTextStrikethrough.strikethrough(tab, palette.strikethroughColor, onEdited = onEdited) }),
         palette = palette,
+        penPalette = penPalette,
+        highlighterPalette = highlighterPalette,
         onSelectStyle = { kind -> tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind) },
         onToggleStyle = if (ro) null else { kind, argb ->
             tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind).withColor(kind, argb)
@@ -207,17 +213,21 @@ internal fun pdfTextCopyUi(
 }
 
 /**
- * The washed band the selection's **focus** end is on — looking up [selection.focus] against the sheet's
- * full [allWords] reading order (never the sliced range).
+ * The washed band the selection's **focus** end is on — matching vertically AND horizontally so
+ * multi-column pages anchor the floating popup to the active column instead of a sibling column.
  */
-private fun focusSpanOf(
+internal fun focusSpanOf(
     selection: DesktopPdfTextSelection,
     allWords: List<PdfWord>,
     bands: List<PdfSelectionSpan>,
 ): PdfSelectionSpan? {
     val focus = allWords.getOrNull(selection.focus) ?: return null
     val middle = (focus.top + focus.bottom) / 2.0
-    return bands.firstOrNull { middle >= it.top && middle <= it.bottom }
+    val sameY = bands.filter { middle >= it.top && middle <= it.bottom }
+    if (sameY.isEmpty()) return null
+    if (sameY.size == 1) return sameY.first()
+    return sameY.firstOrNull { focus.right >= it.left - 2.0 && focus.left <= it.right + 2.0 }
+        ?: sameY.minByOrNull { kotlin.math.abs((it.left + it.right) * 0.5 - focus.centerX) }
 }
 
 internal object DesktopPdfTextHighlight {
@@ -282,64 +292,33 @@ internal object DesktopPdfAnnotationEdit {
         return true
     }
 
-    fun editUi(tab: DesktopTab, onEdited: (Int) -> Unit = {}): PdfAnnotationEditUi? {
+    fun editUi(
+        tab: DesktopTab,
+        onEdited: (Int) -> Unit = {},
+        penPalette: List<Int> = com.mobixournal.design.PenPalette.COLORS,
+        highlighterPalette: List<Int> = com.mobixournal.design.PenPalette.HIGHLIGHTER_COLORS,
+    ): PdfAnnotationEditUi? {
         val match = tab.activePdfAnnotation ?: return null
         val ro = tab.document.readOnly
         return PdfAnnotationEditUi(
             match = match,
             canEdit = !ro,
+            penPalette = penPalette,
+            highlighterPalette = highlighterPalette,
             onRecolor = { argb ->
                 tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withColor(match.kind, argb)
-                replace(tab, match, PdfAnnotationEdit.recolor(match.stroke, argb), match.kind, onEdited)
+                val updates = PdfAnnotationEdit.recolorGroup(match, argb)
+                DesktopPdfAnnotationGroupOps.replaceGroup(tab, match, updates, match.kind, onEdited)
             },
             onConvertKind = { kind ->
                 if (match.kind != kind) {
                     tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind)
-                    replace(tab, match, PdfAnnotationEdit.convertKind(match, kind, match.stroke.color), kind, onEdited)
+                    val updates = PdfAnnotationEdit.convertGroupKind(match, kind, match.stroke.color)
+                    DesktopPdfAnnotationGroupOps.replaceGroup(tab, match, updates, kind, onEdited)
                 }
             },
-            onDelete = { delete(tab, match, onEdited) },
+            onDelete = { DesktopPdfAnnotationGroupOps.deleteGroup(tab, match, onEdited) },
         )
-    }
-
-    private fun replace(
-        tab: DesktopTab,
-        match: PdfAnnotationMatch,
-        updated: Stroke,
-        newKind: PdfAnnotationKind,
-        onEdited: (Int) -> Unit,
-    ) {
-        if (tab.document.readOnly) return
-        val pageIdx = tab.page
-        val before = tab.document.snapshot()
-        tab.document.editPage(pageIdx) { page ->
-            val layer = page.layers.getOrNull(match.layerIndex) ?: return@editPage page
-            if (match.elementIndex !in layer.elements.indices) return@editPage page
-            val elements = layer.elements.toMutableList().apply { this[match.elementIndex] = updated }
-            val layers = page.layers.toMutableList().apply { this[match.layerIndex] = layer.copy(elements = elements) }
-            page.copy(layers = layers)
-        } ?: return
-        tab.record(before)
-        tab.warmInk()
-        tab.activePdfAnnotation = PdfAnnotationEdit.withUpdatedStroke(match, updated, newKind)
-        onEdited(pageIdx)
-    }
-
-    private fun delete(tab: DesktopTab, match: PdfAnnotationMatch, onEdited: (Int) -> Unit) {
-        if (tab.document.readOnly) return
-        val pageIdx = tab.page
-        val before = tab.document.snapshot()
-        tab.document.editPage(pageIdx) { page ->
-            val layer = page.layers.getOrNull(match.layerIndex) ?: return@editPage page
-            if (match.elementIndex !in layer.elements.indices) return@editPage page
-            val elements = layer.elements.toMutableList().apply { removeAt(match.elementIndex) }
-            val layers = page.layers.toMutableList().apply { this[match.layerIndex] = layer.copy(elements = elements) }
-            page.copy(layers = layers)
-        } ?: return
-        tab.record(before)
-        tab.warmInk()
-        tab.activePdfAnnotation = null
-        onEdited(pageIdx)
     }
 }
 
@@ -506,7 +485,10 @@ internal fun pdfTextAvailabilityOf(tab: DesktopTab): PdfTextAvailability {
     val stored = DesktopPdfTextStatus.of(tab.pdfIndexKey)
     if (stored.phase != PdfTextPhase.READY) return stored
     val index = tab.pdfIndex ?: return stored
+    @Suppress("UNUSED_VARIABLE")
+    val rev = index.revision
     val sheet = DesktopPdfTextSelect.pdfPageOf(tab) ?: return stored.copy(wordsOnPage = 0)
+    if (!index.text.isPageLoaded(sheet)) return PdfTextAvailability(PdfTextPhase.INDEXING)
     return stored.copy(wordsOnPage = index.text.words(sheet).size)
 }
 

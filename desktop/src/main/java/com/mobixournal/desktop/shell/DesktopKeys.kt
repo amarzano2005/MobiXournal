@@ -309,6 +309,7 @@ internal fun selectPage(tab: DesktopTab, index: Int) {
     tab.selection = null
     // A text selection names words of one sheet: a page change drops it, exactly as `Esc` does.
     tab.pdfTextSelection = null
+    tab.pdfTextTouchHandles = false
     tab.activePdfAnnotation = null
 }
 

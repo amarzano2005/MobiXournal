@@ -248,6 +248,7 @@ private suspend fun PointerInputScope.pageGestureLoop(
         if (packetsOwn()) return@awaitEachGesture
         val buttons = currentEvent.buttons
         val vp = viewport()
+        if (!panMode && tool == DesktopTool.HAND && down.type == PointerType.Mouse && buttons.isSecondaryPressed && tab.pdfTextSelection != null) return@awaitEachGesture
         if (!panMode && tool == DesktopTool.HAND &&
             down.type == PointerType.Mouse &&
             !buttons.isSecondaryPressed && !buttons.isTertiaryPressed &&

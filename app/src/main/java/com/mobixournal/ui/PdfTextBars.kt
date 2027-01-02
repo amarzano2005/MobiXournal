@@ -94,6 +94,8 @@ fun TextSelectionBar(
     onFind: (() -> Unit)? = null,
     onDeselect: () -> Unit,
     canEdit: Boolean = true,
+    penColors: List<Int> = PenPalette.COLORS,
+    highlighterColors: List<Int> = PenPalette.HIGHLIGHTER_COLORS,
     modifier: Modifier = Modifier,
 ) {
     var paletteExpanded by remember(selectionKey) { mutableStateOf(false) }
@@ -159,6 +161,8 @@ fun TextSelectionBar(
             ExpandableQuickColorDrawer(
                 visible = paletteExpanded,
                 kind = targetKind,
+                penColors = penColors,
+                highlighterColors = highlighterColors,
                 selectedRgb = activeColor and 0x00FFFFFF,
                 enabled = canEdit,
                 onPickColor = { argb ->
@@ -184,6 +188,8 @@ fun TextSelectionBar(
 internal fun PdfAnnotationEditAnchor(
     pane: PaneState,
     canvasSizePx: IntSize,
+    penColors: List<Int> = PenPalette.COLORS,
+    highlighterColors: List<Int> = PenPalette.HIGHLIGHTER_COLORS,
     safeInsets: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
 ) {
@@ -210,6 +216,8 @@ internal fun PdfAnnotationEditAnchor(
         PdfAnnotationEditBar(
             overlay = overlay,
             canEdit = !pane.isReadOnly,
+            penColors = penColors,
+            highlighterColors = highlighterColors,
             onRecolor = { argb ->
                 pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withColor(overlay.kind, argb)
                 pane.surface?.recolorActivePdfAnnotation(argb)
@@ -233,9 +241,11 @@ internal fun PdfAnnotationEditBar(
     onRecolor: (Int) -> Unit,
     onConvertKind: (PdfAnnotationKind) -> Unit,
     onDelete: () -> Unit,
+    penColors: List<Int> = PenPalette.COLORS,
+    highlighterColors: List<Int> = PenPalette.HIGHLIGHTER_COLORS,
     modifier: Modifier = Modifier,
 ) {
-    var paletteExpanded by remember { mutableStateOf(false) }
+    var paletteExpanded by remember(overlay.pageIndex, overlay.layerIndex, overlay.elementIndex) { mutableStateOf(false) }
     val activeRgb = overlay.colorArgb and 0x00FFFFFF
     FloatingSurface(modifier = modifier.blockCanvasPointers()) {
         Row(
@@ -264,6 +274,8 @@ internal fun PdfAnnotationEditBar(
             ExpandableQuickColorDrawer(
                 visible = paletteExpanded,
                 kind = overlay.kind,
+                penColors = penColors,
+                highlighterColors = highlighterColors,
                 selectedRgb = activeRgb,
                 enabled = canEdit,
                 onPickColor = { argb ->
@@ -477,10 +489,15 @@ private fun ActiveColorDotTrigger(
 private fun ExpandableQuickColorDrawer(
     visible: Boolean,
     kind: PdfAnnotationKind,
+    penColors: List<Int>,
+    highlighterColors: List<Int>,
     selectedRgb: Int?,
     enabled: Boolean,
     onPickColor: (Int) -> Unit,
 ) {
+    val quickColors = remember(kind, penColors, highlighterColors) {
+        PdfAnnotationPalette.quickColorsFor(kind, penColors, highlighterColors)
+    }
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(150)) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = tween(180)),
@@ -491,7 +508,7 @@ private fun ExpandableQuickColorDrawer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(1.dp),
         ) {
-            for (argb in PenPalette.PDF_QUICK_COLORS) {
+            for (argb in quickColors) {
                 val isSelected = selectedRgb != null && (argb and 0x00FFFFFF) == selectedRgb
                 QuickColorDot(
                     kind = kind,
@@ -608,11 +625,20 @@ private fun PdfAnnotationKind.styleIcon(): ImageVector = when (this) {
     PdfAnnotationKind.STRIKETHROUGH -> ChromeGlyph.STRIKETHROUGH.imageVector()
 }
 
-private fun quickTextColorName(argb: Int): String = when (argb) {
-    PenPalette.YELLOW -> "Yellow"
-    PenPalette.GREEN -> "Green"
-    PenPalette.BLUE -> "Blue"
-    PenPalette.MAGENTA -> "Magenta"
-    PenPalette.RED -> "Red"
-    else -> "Custom"
+private fun quickTextColorName(argb: Int): String {
+    val opaque = PenPalette.opaque(argb)
+    return when (opaque) {
+        PenPalette.BLACK -> "Black"
+        PenPalette.RED -> "Red"
+        PenPalette.GREEN -> "Green"
+        PenPalette.BLUE -> "Blue"
+        PenPalette.ORANGE -> "Orange"
+        PenPalette.YELLOW -> "Yellow"
+        PenPalette.MAGENTA -> "Magenta"
+        PenPalette.WHITE -> "White"
+        PenPalette.CYAN -> "Cyan"
+        PenPalette.PASTEL_PINK -> "Pink"
+        PenPalette.LAVENDER -> "Lavender"
+        else -> "#%06X".format(opaque and 0x00FFFFFF)
+    }
 }

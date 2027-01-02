@@ -208,4 +208,62 @@ class PdfTextAnnotationTest {
         assertEquals(112.0, finalHlMatch.lineBottom, 1e-6)
         assertTrue(finalHlMatch.bounds.bottom <= 112.5 + 1e-6)
     }
+
+    @Test
+    fun quickColorsComeFromActiveHighlighterOrPenPaletteCappedAtFive() {
+        val customPen = listOf(0xFF111111.toInt(), 0xFF222222.toInt(), 0xFF333333.toInt(), 0xFF444444.toInt(), 0xFF555555.toInt(), 0xFF666666.toInt())
+        val customHl = listOf(0xFFAAAAAA.toInt(), 0xFFBBBBBB.toInt(), 0xFFCCCCCC.toInt(), 0xFFDDDDDD.toInt(), 0xFFEEEEEE.toInt(), 0xFF999999.toInt())
+
+        assertEquals(
+            customHl.take(5),
+            PdfAnnotationPalette.quickColorsFor(PdfAnnotationKind.HIGHLIGHT, customPen, customHl),
+        )
+        assertEquals(
+            customPen.take(5),
+            PdfAnnotationPalette.quickColorsFor(PdfAnnotationKind.UNDERLINE, customPen, customHl),
+        )
+        assertEquals(
+            customPen.take(5),
+            PdfAnnotationPalette.quickColorsFor(PdfAnnotationKind.STRIKETHROUGH, customPen, customHl),
+        )
+        assertEquals(
+            PenPalette.HIGHLIGHTER_COLORS.take(5),
+            PdfAnnotationPalette.quickColorsFor(PdfAnnotationKind.HIGHLIGHT, emptyList(), emptyList()),
+        )
+        assertEquals(
+            PenPalette.COLORS.take(5),
+            PdfAnnotationPalette.quickColorsFor(PdfAnnotationKind.UNDERLINE, emptyList(), emptyList()),
+        )
+    }
+
+    @Test
+    fun tapToEditGroupsAdjacentMultiLineAnnotationsForAtomicEdit() {
+        val line1 = listOf(PdfWord("First", 20.0, 100.0, 100.0, 112.0))
+        val line2 = listOf(PdfWord("Second", 20.0, 118.0, 110.0, 130.0))
+        val other = listOf(PdfWord("Far", 20.0, 260.0, 60.0, 272.0))
+        val s1 = MagneticHighlighter.selectionStrokes(line1, PenPalette.YELLOW).single()
+        val s2 = MagneticHighlighter.selectionStrokes(line2, PenPalette.YELLOW).single()
+        val sFar = MagneticHighlighter.selectionStrokes(other, PenPalette.YELLOW).single()
+        val page = Page(
+            width = 595.0,
+            height = 842.0,
+            background = Background.Solid(-1, "plain"),
+            layers = listOf(Layer(listOf(s1, s2, sFar))),
+        )
+        val match = PdfAnnotationEdit.findAt(page, line1 + line2 + other, xPt = 50.0, yPt = 106.0)!!
+        assertEquals(2, match.allMembers().size)
+        assertTrue(match.bounds.top <= 100.0 && match.bounds.bottom >= 130.0)
+
+        val recolored = PdfAnnotationEdit.recolorGroup(match, PenPalette.GREEN)
+        assertEquals(2, recolored.size)
+        assertTrue(recolored.all { (_, st) -> (st.color and 0x00FFFFFF) == (PenPalette.GREEN and 0x00FFFFFF) })
+
+        val converted = PdfAnnotationEdit.convertGroupKind(match, PdfAnnotationKind.UNDERLINE, PenPalette.BLUE)
+        assertEquals(2, converted.size)
+        assertTrue(converted.all { (_, st) -> st.tool == Tool.PEN && st.capStyle == "butt" })
+
+        val updated = PdfAnnotationEdit.withUpdatedGroup(match, converted, PdfAnnotationKind.UNDERLINE)
+        assertEquals(PdfAnnotationKind.UNDERLINE, updated.kind)
+        assertEquals(2, updated.allMembers().size)
+    }
 }

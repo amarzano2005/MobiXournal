@@ -72,16 +72,16 @@ fun DrawingSurfaceView.clearActivePdfAnnotation() {
 fun DrawingSurfaceView.recolorActivePdfAnnotation(argb: Int): Boolean {
     val match = pdfTextState.activeAnnotation ?: return false
     if (isReadOnly) return false
-    val updated = PdfAnnotationEdit.recolor(match.stroke, argb)
-    return updateActiveAnnotation(match, updated, match.kind)
+    val updates = PdfAnnotationEdit.recolorGroup(match, argb)
+    return updateActiveAnnotationGroup(match, updates, match.kind)
 }
 
 fun DrawingSurfaceView.convertActivePdfAnnotation(targetKind: PdfAnnotationKind, argb: Int): Boolean {
     val match = pdfTextState.activeAnnotation ?: return false
     if (isReadOnly) return false
     if (match.kind == targetKind) return true
-    val updated = PdfAnnotationEdit.convertKind(match, targetKind, argb)
-    return updateActiveAnnotation(match, updated, targetKind)
+    val updates = PdfAnnotationEdit.convertGroupKind(match, targetKind, argb)
+    return updateActiveAnnotationGroup(match, updates, targetKind)
 }
 
 fun DrawingSurfaceView.deleteActivePdfAnnotation(): Boolean {
@@ -89,11 +89,17 @@ fun DrawingSurfaceView.deleteActivePdfAnnotation(): Boolean {
     val pageIndex = pdfTextState.activeAnnotationPage
     if (isReadOnly || pageIndex < 0) return false
     val before = doc
+    val byLayer = match.allMembers().groupBy { it.layerIndex }
     windowEditPage(pageIndex) { page ->
-        val layer = page.layers.getOrNull(match.layerIndex) ?: return@windowEditPage page
-        if (match.elementIndex !in layer.elements.indices) return@windowEditPage page
-        val elements = layer.elements.toMutableList().apply { removeAt(match.elementIndex) }
-        val layers = page.layers.toMutableList().apply { this[match.layerIndex] = Layer(elements, layer.name) }
+        val layers = page.layers.toMutableList()
+        for ((layerIdx, members) in byLayer) {
+            val layer = layers.getOrNull(layerIdx) ?: continue
+            val elements = layer.elements.toMutableList()
+            for (elIdx in members.map { it.elementIndex }.distinct().sortedDescending()) {
+                if (elIdx in elements.indices) elements.removeAt(elIdx)
+            }
+            layers[layerIdx] = Layer(elements, layer.name)
+        }
         page.copy(layers = layers)
     } ?: return false
     history.record(before)
@@ -103,23 +109,29 @@ fun DrawingSurfaceView.deleteActivePdfAnnotation(): Boolean {
     return true
 }
 
-private fun DrawingSurfaceView.updateActiveAnnotation(
+private fun DrawingSurfaceView.updateActiveAnnotationGroup(
     match: PdfAnnotationMatch,
-    updated: Stroke,
+    updates: List<Pair<PdfAnnotationMember, Stroke>>,
     newKind: PdfAnnotationKind,
 ): Boolean {
     val pageIndex = pdfTextState.activeAnnotationPage
-    if (pageIndex < 0) return false
+    if (pageIndex < 0 || updates.isEmpty()) return false
     val before = doc
+    val byLayer = updates.groupBy { it.first.layerIndex }
     windowEditPage(pageIndex) { page ->
-        val layer = page.layers.getOrNull(match.layerIndex) ?: return@windowEditPage page
-        if (match.elementIndex !in layer.elements.indices) return@windowEditPage page
-        val elements = layer.elements.toMutableList().apply { this[match.elementIndex] = updated }
-        val layers = page.layers.toMutableList().apply { this[match.layerIndex] = Layer(elements, layer.name) }
+        val layers = page.layers.toMutableList()
+        for ((layerIdx, layerUpdates) in byLayer) {
+            val layer = layers.getOrNull(layerIdx) ?: continue
+            val elements = layer.elements.toMutableList()
+            for ((member, stroke) in layerUpdates) {
+                if (member.elementIndex in elements.indices) elements[member.elementIndex] = stroke
+            }
+            layers[layerIdx] = Layer(elements, layer.name)
+        }
         page.copy(layers = layers)
     } ?: return false
     history.record(before)
-    pdfTextState.activeAnnotation = PdfAnnotationEdit.withUpdatedStroke(match, updated, newKind)
+    pdfTextState.activeAnnotation = PdfAnnotationEdit.withUpdatedGroup(match, updates, newKind)
     relayout()
     notifyHistory()
     reportActivePdfAnnotation()

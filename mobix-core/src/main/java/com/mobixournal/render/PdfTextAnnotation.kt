@@ -40,9 +40,37 @@ data class PdfAnnotationPalette(
         PdfAnnotationKind.UNDERLINE -> copy(underlineColor = argb)
         PdfAnnotationKind.STRIKETHROUGH -> copy(strikethroughColor = argb)
     }
+
+    companion object {
+        const val QUICK_COLOR_COUNT = 5
+
+        /** First 5 opaque colours of the active highlighter palette (for HIGHLIGHT) or pen palette (for UNDERLINE/STRIKETHROUGH). */
+        fun quickColorsFor(
+            kind: PdfAnnotationKind,
+            penColors: List<Int>,
+            highlighterColors: List<Int>,
+        ): List<Int> {
+            val source = if (kind == PdfAnnotationKind.HIGHLIGHT) highlighterColors else penColors
+            val fallback = if (kind == PdfAnnotationKind.HIGHLIGHT) PenPalette.HIGHLIGHTER_COLORS else PenPalette.COLORS
+            return source.ifEmpty { fallback }
+                .map(PenPalette::opaque)
+                .distinct()
+                .take(QUICK_COLOR_COUNT)
+        }
+    }
 }
 
-/** A tapped PDF text annotation resolved back to its page layer/element and underlying text line. */
+/** One line stroke belonging to a tapped PDF text annotation group. */
+data class PdfAnnotationMember(
+    val layerIndex: Int,
+    val elementIndex: Int,
+    val stroke: Stroke,
+    val lineTop: Double,
+    val lineBottom: Double,
+    val bounds: Bounds,
+)
+
+/** A tapped PDF text annotation resolved back to its page layer/element(s) and underlying text line(s). */
 data class PdfAnnotationMatch(
     val layerIndex: Int,
     val elementIndex: Int,
@@ -51,7 +79,14 @@ data class PdfAnnotationMatch(
     val bounds: Bounds,
     val lineTop: Double,
     val lineBottom: Double,
-)
+    val members: List<PdfAnnotationMember> = emptyList(),
+) {
+    /** All strokes in this annotation group (single-element fallback when [members] is empty). */
+    fun allMembers(): List<PdfAnnotationMember> =
+        members.ifEmpty {
+            listOf(PdfAnnotationMember(layerIndex, elementIndex, stroke, lineTop, lineBottom, bounds))
+        }
+}
 
 /**
  * Pure geometry and stroke transforms for **Tap-to-Edit** on existing PDF highlights, underlines, and
@@ -73,10 +108,96 @@ object PdfAnnotationEdit {
             for (elIdx in elements.indices.reversed()) {
                 val stroke = elements[elIdx] as? Stroke ?: continue
                 val match = matchStroke(layerIdx, elIdx, stroke, words, xPt, yPt, tolerancePt)
-                if (match != null) return match
+                if (match != null) return expandGroup(page.layers[layerIdx].elements, layerIdx, match, words)
             }
         }
         return null
+    }
+
+    private fun expandGroup(
+        elements: List<com.mobixournal.format.model.Element>,
+        layerIdx: Int,
+        seed: PdfAnnotationMatch,
+        words: List<PdfWord>,
+    ): PdfAnnotationMatch {
+        val candidates = ArrayList<PdfAnnotationMember>()
+        for (i in elements.indices) {
+            val s = elements[i] as? Stroke ?: continue
+            if (s.color != seed.stroke.color) continue
+            val m = classifyStroke(layerIdx, i, s, words) ?: continue
+            if (m.kind != seed.kind) continue
+            candidates += PdfAnnotationMember(m.layerIndex, m.elementIndex, m.stroke, m.lineTop, m.lineBottom, m.bounds)
+        }
+        val seedMember = PdfAnnotationMember(seed.layerIndex, seed.elementIndex, seed.stroke, seed.lineTop, seed.lineBottom, seed.bounds)
+        if (candidates.size <= 1) return seed.copy(members = listOf(seedMember))
+        val connected = ArrayList<PdfAnnotationMember>()
+        val remaining = candidates.toMutableList()
+        remaining.removeAll { it.elementIndex == seed.elementIndex }
+        connected += seedMember
+        val queue = ArrayDeque<PdfAnnotationMember>().apply { add(seedMember) }
+        while (queue.isNotEmpty()) {
+            val cur = queue.removeFirst()
+            val it = remaining.iterator()
+            while (it.hasNext()) {
+                val other = it.next()
+                if (areAdjacentMembers(cur, other)) {
+                    it.remove()
+                    connected += other
+                    queue.add(other)
+                }
+            }
+        }
+        if (connected.size <= 1) return seed.copy(members = listOf(seedMember))
+        val ordered = connected.sortedWith(compareBy<PdfAnnotationMember>({ it.lineTop }, { it.bounds.left }))
+        val union = Bounds(
+            left = ordered.minOf { it.bounds.left },
+            top = ordered.minOf { it.bounds.top },
+            right = ordered.maxOf { it.bounds.right },
+            bottom = ordered.maxOf { it.bounds.bottom },
+        )
+        return seed.copy(bounds = union, members = ordered)
+    }
+
+    private fun areAdjacentMembers(a: PdfAnnotationMember, b: PdfAnnotationMember): Boolean {
+        val hA = (a.lineBottom - a.lineTop).coerceAtLeast(4.0)
+        val hB = (b.lineBottom - b.lineTop).coerceAtLeast(4.0)
+        val maxH = maxOf(hA, hB)
+        val vGap = maxOf(b.lineTop - a.lineBottom, a.lineTop - b.lineBottom)
+        if (vGap > maxH * 1.35 || vGap < -maxH * 0.5) return false
+        val hOverlap = minOf(a.bounds.right, b.bounds.right) - maxOf(a.bounds.left, b.bounds.left)
+        if (hOverlap > 4.0) return true
+        return false
+    }
+
+    private fun classifyStroke(
+        layerIdx: Int,
+        elIdx: Int,
+        stroke: Stroke,
+        words: List<PdfWord>,
+    ): PdfAnnotationMatch? {
+        if (stroke.points.size != 2 || !stroke.uniformWidth || stroke.lineStyle != LineStyle.PLAIN) return null
+        val p0 = stroke.points[0]
+        val p1 = stroke.points[1]
+        if (abs(p0.y - p1.y) > 1.0) return null
+        val left = minOf(p0.x, p1.x)
+        val right = maxOf(p0.x, p1.x)
+        if (right - left < 3.0) return null
+        val midY = (p0.y + p1.y) * 0.5
+        val w = p0.width.coerceAtLeast(0.5)
+        if (stroke.tool != Tool.HIGHLIGHTER && stroke.tool != Tool.PEN) return null
+        val overlapped = resolveLineWords(words, stroke.tool, left, right, midY, w)
+        if (stroke.tool == Tool.PEN && overlapped.isEmpty()) return null
+        val lineTop = overlapped.minOfOrNull { it.top } ?: (midY - w * 0.5)
+        val lineBottom = overlapped.maxOfOrNull { it.bottom } ?: (midY + w * 0.5)
+        val lineH = (lineBottom - lineTop).coerceAtLeast(4.0)
+        val kind = when {
+            stroke.tool == Tool.HIGHLIGHTER -> PdfAnnotationKind.HIGHLIGHT
+            midY >= lineTop + lineH * 0.78 -> PdfAnnotationKind.UNDERLINE
+            else -> PdfAnnotationKind.STRIKETHROUGH
+        }
+        val boxTop = minOf(lineTop, midY - w * 0.5)
+        val boxBottom = maxOf(lineBottom, midY + w * 0.5)
+        return PdfAnnotationMatch(layerIdx, elIdx, stroke, kind, Bounds(left, boxTop, right, boxBottom), lineTop, lineBottom)
     }
 
     private fun matchStroke(
@@ -206,6 +327,58 @@ object PdfAnnotationEdit {
         )
     }
 
+    /** Recolour every member stroke in [match]. */
+    fun recolorGroup(match: PdfAnnotationMatch, argb: Int): List<Pair<PdfAnnotationMember, Stroke>> =
+        match.allMembers().map { member -> member to recolor(member.stroke, argb) }
+
+    /** Convert every member stroke in [match] to [targetKind] with [argb]. */
+    fun convertGroupKind(
+        match: PdfAnnotationMatch,
+        targetKind: PdfAnnotationKind,
+        argb: Int,
+    ): List<Pair<PdfAnnotationMember, Stroke>> =
+        match.allMembers().map { member ->
+            val single = PdfAnnotationMatch(
+                member.layerIndex, member.elementIndex, member.stroke,
+                match.kind, member.bounds, member.lineTop, member.lineBottom,
+            )
+            member to convertKind(single, targetKind, argb)
+        }
+
+    /** Build an updated group [PdfAnnotationMatch] in place after recolouring or converting. */
+    fun withUpdatedGroup(
+        match: PdfAnnotationMatch,
+        updates: List<Pair<PdfAnnotationMember, Stroke>>,
+        newKind: PdfAnnotationKind,
+    ): PdfAnnotationMatch {
+        if (updates.isEmpty()) return match
+        val updatedMembers = updates.map { (member, stroke) ->
+            val single = PdfAnnotationMatch(
+                member.layerIndex, member.elementIndex, member.stroke,
+                match.kind, member.bounds, member.lineTop, member.lineBottom,
+            )
+            val updated = withUpdatedStroke(single, stroke, newKind)
+            member.copy(stroke = stroke, bounds = updated.bounds)
+        }
+        val lead = updatedMembers.firstOrNull { it.elementIndex == match.elementIndex } ?: updatedMembers.first()
+        val union = Bounds(
+            left = updatedMembers.minOf { it.bounds.left },
+            top = updatedMembers.minOf { it.bounds.top },
+            right = updatedMembers.maxOf { it.bounds.right },
+            bottom = updatedMembers.maxOf { it.bounds.bottom },
+        )
+        return match.copy(
+            layerIndex = lead.layerIndex,
+            elementIndex = lead.elementIndex,
+            stroke = lead.stroke,
+            kind = newKind,
+            bounds = union,
+            lineTop = lead.lineTop,
+            lineBottom = lead.lineBottom,
+            members = updatedMembers,
+        )
+    }
+
     /**
      * Find all PDF text annotation strokes on [page] overlapping [selectedWords], grouped by
      * [PdfAnnotationKind] so re-selecting annotated text lights up and toggles existing marks.
@@ -237,8 +410,10 @@ object PdfAnnotationEdit {
                 if (stroke.tool == Tool.PEN && overlapped.isEmpty()) continue
                 val lineTop = overlapped.minOfOrNull { it.top } ?: (midY - w * 0.5)
                 val lineBottom = overlapped.maxOfOrNull { it.bottom } ?: (midY + w * 0.5)
+                val strokeWidth = right - left
                 val matchesSpan = spans.any { span ->
-                    if (minOf(right, span.right) - maxOf(left, span.left) <= 2.0) return@any false
+                    val overlapX = minOf(right, span.right) - maxOf(left, span.left)
+                    if (overlapX <= 2.0 || overlapX < minOf(strokeWidth, span.width) * 0.45) return@any false
                     val bandTop = minOf(lineTop, midY - w * 0.5)
                     val bandBottom = maxOf(lineBottom, midY + w * 0.5)
                     minOf(bandBottom, span.bottom) - maxOf(bandTop, span.top) > 1.0

@@ -217,4 +217,39 @@ class PdfTextTest {
         val inGap = PdfTextSelection.extend(stacked, begun, sheet, 46.0, 19.0)
         assertEquals("mid1 mid2", PdfTextSelection.text(stacked, inGap))
     }
+
+    @Test fun caretBoundariesSelectSymmetricallyForwardAndBackward() {
+        val w0 = PdfWordGrouper.group(
+            listOf(CharBox('a', 0.0, 0.0, 10.0, 12.0), CharBox('b', 10.0, 0.0, 20.0, 12.0), CharBox('c', 20.0, 0.0, 30.0, 12.0)),
+        ).single()
+        val w1 = PdfWordGrouper.group(
+            listOf(CharBox('d', 40.0, 0.0, 50.0, 12.0), CharBox('e', 50.0, 0.0, 60.0, 12.0)),
+        ).single()
+        val idx = PdfTextIndex(listOf(listOf(w0, w1)))
+        // Left half of 'b' (12) -> boundary 1; right half of 'b' (18) -> boundary 2.
+        assertEquals(1, idx.charBoundaryAt(0, 0, 12.0))
+        assertEquals(2, idx.charBoundaryAt(0, 0, 18.0))
+        // Identical carets produce null (zero-width selection).
+        assertNull(idx.caretSelection(0, PdfCaret(0, 1), PdfCaret(0, 1)))
+        // Forward from boundary 1 of w0 to boundary 1 of w1 -> "bc d".
+        val fwd = idx.caretSelection(0, PdfCaret(0, 1), PdfCaret(1, 1))!!
+        assertEquals("bc d", PdfTextSelection.text(idx, PdfTextRange(sheet, fwd.anchor, fwd.focus, fwd.anchorChar, fwd.focusChar)))
+        // Backward from boundary 1 of w1 to boundary 1 of w0 -> exact same text, reversed anchor/focus.
+        val bwd = idx.caretSelection(0, PdfCaret(1, 1), PdfCaret(0, 1))!!
+        val bwdRange = PdfTextRange(sheet, bwd.anchor, bwd.focus, bwd.anchorChar, bwd.focusChar)
+        assertTrue(bwdRange.reversed)
+        assertEquals("bc d", PdfTextSelection.text(idx, bwdRange))
+    }
+
+    @Test fun rangeTextDeHyphenatesWrappedLowercaseWordsAndStepsLines() {
+        val w1 = PdfWord("computa-", 0.0, 0.0, 60.0, 12.0)
+        val w2 = PdfWord("tion", 0.0, 18.0, 30.0, 30.0)
+        val w3 = PdfWord("next", 40.0, 18.0, 70.0, 30.0)
+        val idx = PdfTextIndex(listOf(listOf(w1, w2, w3)))
+        assertEquals("computation next", idx.rangeText(0, 0, 2))
+        assertEquals(0 to 0, idx.lineRangeForWord(0, 0))
+        assertEquals(1 to 2, idx.lineRangeForWord(0, 2))
+        assertEquals(1, idx.stepLine(0, 0, -1, 1)!!.first)
+        assertNull(idx.stepLine(0, 0, -1, -1))
+    }
 }
