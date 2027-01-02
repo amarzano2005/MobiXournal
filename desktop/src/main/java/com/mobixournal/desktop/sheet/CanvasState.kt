@@ -185,7 +185,8 @@ internal fun rememberedPage(tab: DesktopTab): Result<Page> =
  */
 @Composable
 internal fun rememberSheetPicture(tab: DesktopTab): PagePicture {
-    val picture = remember(tab, tab.page) { PagePicture() }
+    val gpuHost = LocalSkiaGpuHost.current
+    val picture = remember(tab, tab.page, gpuHost) { PagePicture(gpuHost = gpuHost) }
     DisposableEffect(tab, picture) {
         tab.livePicture = picture
         onDispose {

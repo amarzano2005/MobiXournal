@@ -27,7 +27,10 @@ import org.jetbrains.skia.Rect
  * and zooming are transforms, and live drafts paint over the picture. Appended top-layer strokes
  * record into incremental tails (up to [MAX_TAIL_ELEMENTS]) before folding back into chunks.
  */
-internal class PagePicture {
+internal class PagePicture(
+    gpuHost: SkiaGpuHost? = null,
+    deferredResolver: ((org.jetbrains.skia.Canvas) -> ResolvedContext)? = null,
+) {
 
     /** Paper and backdrop as of the last full record. */
     private var underlay: Picture? = null
@@ -69,9 +72,17 @@ internal class PagePicture {
     private var shiftLine = Double.NaN
     private var shiftKey: Key? = null
 
+    /** Shared monitor protecting [Picture] lifecycles between EDT updates and deferred GPU playback. */
+    private val renderLock = Any()
+
     /** Viewport-sized offscreen surface cache so steady-state frames blit once instead of replaying vectors. */
-    private val surfaceCache = PageSurfaceCache()
+    private val surfaceCache = PageSurfaceCache(
+        gpuHost = gpuHost,
+        renderLock = renderLock,
+        deferredResolver = deferredResolver,
+    )
     private var hasMultiplyInk: Boolean = false
+    private val extUnderlay = ExternalUnderlayCache(renderLock)
 
     /** How many times the **whole** page was recorded — the number a test and the watchdog assert on. */
     var records: Int = 0
@@ -147,13 +158,15 @@ internal class PagePicture {
             skipPdfUnderlay = externalPdf,
         )
         val current = shown
-        if (wanted != key || current == null || (underlay == null && layerChunks.isEmpty())) {
-            recordAll(wanted, page, measurer, skipRefs)
-        } else if (page !== current) {
-            if (skipRefs != activeSkipRefs) updateSkipRefs(wanted, current, measurer, skipRefs)
-            adopt(page, wanted, measurer, skipRefs)
-        } else if (skipRefs != activeSkipRefs) {
-            updateSkipRefs(wanted, page, measurer, skipRefs)
+        synchronized(renderLock) {
+            if (wanted != key || current == null || (underlay == null && layerChunks.isEmpty())) {
+                recordAll(wanted, page, measurer, skipRefs)
+            } else if (page !== current) {
+                if (skipRefs != activeSkipRefs) updateSkipRefs(wanted, current, measurer, skipRefs)
+                adopt(page, wanted, measurer, skipRefs)
+            } else if (skipRefs != activeSkipRefs) {
+                updateSkipRefs(wanted, page, measurer, skipRefs)
+            }
         }
         target.drawIntoCanvas { canvas ->
             val ox = viewport.offsetX * density
@@ -161,25 +174,25 @@ internal class PagePicture {
             val viewW = kotlin.math.ceil(target.size.width).toInt()
             val viewH = kotlin.math.ceil(target.size.height).toInt()
             val allowOffscreen = !(externalPdf && externalUnderlay == null && hasMultiplyInk)
-            val tailPics = if (tails.isEmpty()) emptyList() else tails.map { it.picture }
-            surfaceCache.drawOrReplay(
-                native = canvas.nativeCanvas, viewW = viewW, viewH = viewH,
-                offsetX = ox, offsetY = oy, zoom = zoom,
-                records = records, chunkRecords = chunkRecords,
-                tails = tailPics, allowOffscreen = allowOffscreen,
-                underlayVersion = if (externalUnderlay != null) externalUnderlayVersion else -1,
-            ) { dest ->
-                if (externalUnderlay != null) {
-                    CanvasDrawScope().draw(
-                        density = Density(density),
-                        layoutDirection = target.layoutDirection,
-                        canvas = dest.asComposeCanvas(),
-                        size = target.size,
-                        block = externalUnderlay,
-                    )
-                }
-                replayInto(dest, ox, oy, zoom)
+            val extVerNow = if (externalUnderlay != null) externalUnderlayVersion else -1
+            val extPic = if (externalUnderlay != null && viewW > 0 && viewH > 0) {
+                extUnderlay.ensure(viewW, viewH, ox, oy, zoom, extVerNow, density, target.layoutDirection, externalUnderlay)
+            } else {
+                extUnderlay.clear()
+                null
             }
+            val frame = synchronized(renderLock) {
+                val chunkPics = ArrayList<Picture>()
+                for (chunks in layerChunks) for (chunk in chunks) chunkPics.add(chunk.picture)
+                val tailPics = if (tails.isEmpty()) emptyList() else tails.map { it.picture }
+                DeferredFrame(
+                    viewW = viewW, viewH = viewH, offsetX = ox, offsetY = oy, zoom = zoom,
+                    records = records, chunkRecords = chunkRecords, underlayVersion = extVerNow,
+                    allowOffscreen = allowOffscreen, externalUnderlay = extPic,
+                    underlay = underlay, chunks = chunkPics, tails = tailPics,
+                )
+            }
+            surfaceCache.drawDeferred(canvas.nativeCanvas, frame)
         }
         replays++
     }
@@ -242,25 +255,17 @@ internal class PagePicture {
     /** Release the native pictures — a canvased page holds a few megabytes of drawing instructions. */
     fun close() {
         surfaceCache.close()
-        underlay?.close()
-        underlay = null
-        for (chunks in layerChunks) {
-            for (chunk in chunks) chunk.picture.close()
+        synchronized(renderLock) {
+            extUnderlay.clear()
+            underlay?.close(); underlay = null
+            for (chunks in layerChunks) for (chunk in chunks) chunk.picture.close()
+            layerChunks.clear()
+            for (tail in tails) tail.picture.close()
+            tails.clear()
+            tailCount = 0; basePage = null; shown = null; key = null
+            activeSkipRefs = emptySet(); tailElements = emptyList()
         }
-        layerChunks.clear()
-        for (tail in tails) tail.picture.close()
-        tails.clear()
-        tailCount = 0
-        basePage = null
-        shown = null
-        key = null
-        activeSkipRefs = emptySet()
-        tailElements = emptyList()
-        shift?.close()
-        shift = null
-        shiftPage = null
-        shiftLine = Double.NaN
-        shiftKey = null
+        shift?.close(); shift = null; shiftPage = null; shiftLine = Double.NaN; shiftKey = null
     }
 
     /**

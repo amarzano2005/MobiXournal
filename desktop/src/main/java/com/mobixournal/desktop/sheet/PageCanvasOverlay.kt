@@ -22,6 +22,12 @@ import com.mobixournal.format.model.Page
 import com.mobixournal.render.CircuitSnapping
 import com.mobixournal.render.FigurePins
 import com.mobixournal.render.ElementInteraction
+import com.mobixournal.render.InkGeometry
+import com.mobixournal.render.StrokePredictor
+import com.mobixournal.render.TimedInkSample
+import com.mobixournal.format.model.Stroke as InkStroke
+import com.mobixournal.format.model.StrokePoint
+import com.mobixournal.format.model.Tool
 import com.mobixournal.render.Vec2
 import com.mobixournal.render.MagneticHighlighter
 import com.mobixournal.render.PageSelection
@@ -257,19 +263,72 @@ private fun DrawScope.paintDraftPreviews(
             samples,
             previewInk.lineStyle,
         ))?.let { draftStroke ->
-            // The draft is a stroke growing by a few samples per frame: its geometry is cached by the
-            // list it lives in and the length it has reached, so a frame that only redraws (a scroll, a
-            // hover, a selection moving) does not rebuild the whole outline again.
-            val shapes = StrokePathCache.draft(
-                identity = draft,
-                tool = draftStroke.tool,
-                lineStyle = draftStroke.lineStyle,
-                points = draftStroke.points,
-                scale = pxPerPt,
-                smooth = !isFigure,
-            )
-            drawStrokeShapes(draftStroke, shapes, pxPerPt)
+            val predicted = if (!isFigure && samples.size >= 3 && DraftPredictionFreshness.isFresh(draft, samples.size)) {
+                val from = (samples.size - 6).coerceAtLeast(0)
+                val recent = ArrayList<TimedInkSample>(samples.size - from)
+                for (i in from until samples.size) {
+                    val s = samples[i]
+                    recent.add(TimedInkSample(s.x, s.y, (previewInk.width * s.factor).toDouble(), s.pointer.timeMs))
+                }
+                StrokePredictor.predict(recent, pxPerPt, density = drawContext.density.density)
+            } else {
+                emptyList()
+            }
+            val translucent = draftStroke.tool == Tool.HIGHLIGHTER || (draftStroke.color ushr 24) != 0xFF
+            if (predicted.isNotEmpty() && translucent && draftStroke.points.size <= 512) {
+                val combined = ArrayList<StrokePoint>(draftStroke.points.size + predicted.size).apply {
+                    addAll(draftStroke.points)
+                    addAll(predicted)
+                }
+                val combinedStroke = draftStroke.copy(points = combined)
+                drawStrokeShapes(combinedStroke, buildUncachedShapes(combinedStroke, pxPerPt, smooth = true), pxPerPt)
+            } else {
+                // The draft is a stroke growing by a few samples per frame: its geometry is cached by the
+                // list it lives in and the length it has reached, so a frame that only redraws (a scroll, a
+                // hover, a selection moving) does not rebuild the whole outline again.
+                val shapes = StrokePathCache.draft(
+                    identity = draft,
+                    tool = draftStroke.tool,
+                    lineStyle = draftStroke.lineStyle,
+                    points = draftStroke.points,
+                    scale = pxPerPt,
+                    smooth = !isFigure,
+                )
+                drawStrokeShapes(draftStroke, shapes, pxPerPt)
+                if (predicted.isNotEmpty() && !translucent && draftStroke.points.isNotEmpty()) {
+                    val tailPts = ArrayList<StrokePoint>(predicted.size + 1).apply {
+                        add(draftStroke.points.last())
+                        addAll(predicted)
+                    }
+                    val tailStroke = draftStroke.copy(points = tailPts)
+                    drawStrokeShapes(tailStroke, buildUncachedShapes(tailStroke, pxPerPt, smooth = true), pxPerPt)
+                }
+            }
         }
+    }
+}
+
+private fun buildUncachedShapes(stroke: InkStroke, pxPerPt: Float, smooth: Boolean): StrokePathCache.Shapes {
+    val useTaper = !stroke.uniformWidth && stroke.tool != Tool.HIGHLIGHTER && !InkGeometry.uniformWidth(stroke.points)
+    val taper = if (useTaper) PageInk.taperPath(stroke.points, pxPerPt, smooth = smooth) else null
+    val poly = if (!useTaper || stroke.fill != null) PageInk.polyline(stroke.points, pxPerPt, smooth = smooth) else null
+    val band = if (stroke.tool == Tool.HIGHLIGHTER) (InkGeometry.bandWidth(stroke.points) * pxPerPt).toFloat() else null
+    return StrokePathCache.Shapes(polyline = poly, taper = taper, bandWidthPx = band)
+}
+
+/** Tracks when each live draft last grew so a resting tip waiting for dwell clears prediction immediately. */
+private object DraftPredictionFreshness {
+    private const val STALE_NANOS = 40_000_000L
+    private class Entry(var size: Int, var changedAtNanos: Long)
+    private val entries = java.util.WeakHashMap<Any, Entry>()
+
+    fun isFresh(draft: Any, size: Int, nowNanos: Long = System.nanoTime()): Boolean {
+        val prev = entries[draft]
+        if (prev == null || prev.size != size) {
+            entries[draft] = Entry(size, nowNanos)
+            return true
+        }
+        return nowNanos - prev.changedAtNanos <= STALE_NANOS
     }
 }
 

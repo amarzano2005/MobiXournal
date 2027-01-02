@@ -230,8 +230,9 @@ class PagePictureTest {
         val picture = PagePicture()
         val scene = ImageComposeScene(width, height, Density(1f)) {
             val measurer = rememberTextMeasurer()
+            val current = shot.value
             Canvas(Modifier.fillMaxSize()) {
-                picture.draw(this, shot.value, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
+                picture.draw(this, current, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
             }
         }
         try {
@@ -276,8 +277,9 @@ class PagePictureTest {
         val picture = PagePicture()
         val scene = ImageComposeScene(width, height, Density(1f)) {
             val measurer = rememberTextMeasurer()
+            val current = shot.value
             Canvas(Modifier.fillMaxSize()) {
-                picture.draw(this, shot.value, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
+                picture.draw(this, current, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
             }
         }
         try {
@@ -311,8 +313,9 @@ class PagePictureTest {
         val picture = PagePicture()
         val scene = ImageComposeScene(width, height, Density(1f)) {
             val measurer = rememberTextMeasurer()
+            val current = shot.value
             Canvas(Modifier.fillMaxSize()) {
-                picture.draw(this, shot.value, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
+                picture.draw(this, current, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
             }
         }
         try {
@@ -345,8 +348,9 @@ class PagePictureTest {
         val picture = PagePicture()
         val scene = ImageComposeScene(width, height, Density(1f)) {
             val measurer = rememberTextMeasurer()
+            val current = shot.value
             Canvas(Modifier.fillMaxSize()) {
-                picture.draw(this, shot.value, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
+                picture.draw(this, current, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
             }
         }
         try {
@@ -420,9 +424,12 @@ class PagePictureTest {
     }
 
     /** One frame of [scene], as ARGB pixels. */
+    private var frameNano = 0L
+
     private fun frame(scene: ImageComposeScene): IntArray {
         Snapshot.sendApplyNotifications()
-        val png = scene.render().encodeToData()?.bytes ?: error("Skia produced no image")
+        frameNano += 16_000_000L
+        val png = scene.render(frameNano).encodeToData()?.bytes ?: error("Skia produced no image")
         val image = ImageIO.read(ByteArrayInputStream(png))
         return IntArray(image.width * image.height).also {
             image.getRGB(0, 0, image.width, image.height, it, 0, image.width)
@@ -496,8 +503,9 @@ class PagePictureTest {
         val picture = PagePicture()
         val scene = ImageComposeScene(width, height, Density(1f)) {
             val measurer = rememberTextMeasurer()
+            val current = shot.value
             Canvas(Modifier.fillMaxSize()) {
-                picture.draw(this, shot.value, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
+                picture.draw(this, current, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
             }
         }
         try {
@@ -535,8 +543,9 @@ class PagePictureTest {
         val picture = PagePicture()
         val scene = ImageComposeScene(width, height, Density(1f)) {
             val measurer = rememberTextMeasurer()
+            val current = shot.value
             Canvas(Modifier.fillMaxSize()) {
-                picture.draw(this, shot.value, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
+                picture.draw(this, current, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
             }
         }
         try {
@@ -854,7 +863,9 @@ class PagePictureTest {
     @Test
     fun `surface cache keys context identity by native pointer and rebuilds when pointer changes`() {
         var ctxPtr = 1001L
-        val cache = com.mobixournal.desktop.sheet.PageSurfaceCache { null to ctxPtr }
+        val cache = com.mobixournal.desktop.sheet.PageSurfaceCache(
+            resolveContext = { com.mobixournal.desktop.sheet.ResolvedContext(null, ctxPtr, owned = false) },
+        )
         val target = org.jetbrains.skia.Surface.makeRasterN32Premul(64, 64)
         var replays = 0
         try {
@@ -921,6 +932,90 @@ class PagePictureTest {
         } finally {
             cache.close()
             recorder.close()
+        }
+    }
+
+    @Test
+    fun `deferred PictureRecorder playback via Drawable caches surface and matches direct pixels`() {
+        val w = 320
+        val h = 160
+        val baseInk = Stroke(
+            points = listOf(StrokePoint(24.0, 60.0, 3.0), StrokePoint(280.0, 60.0, 3.0)),
+            color = 0xFF112233.toInt(),
+            tool = Tool.PEN,
+            capStyle = "round",
+            uniformWidth = true,
+        )
+        val hl = Stroke(
+            points = listOf(StrokePoint(40.0, 60.0, 18.0), StrokePoint(240.0, 60.0, 18.0)),
+            color = 0x78FFFF00,
+            tool = Tool.HIGHLIGHTER,
+            capStyle = "round",
+            uniformWidth = true,
+        )
+        val initial = Page(
+            width = w.toDouble(),
+            height = h.toDouble(),
+            background = Background.Pdf(filename = "sample.pdf", pageNo = 1, domain = "attach"),
+            layers = listOf(Layer(listOf(baseInk, hl), "Layer 1")),
+        )
+        val measurer = captureMeasurer()
+        val playbackSurface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
+        val directSurface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
+        val picture = PagePicture(
+            deferredResolver = {
+                com.mobixournal.desktop.sheet.ResolvedContext(null, 0L, owned = false)
+            },
+        )
+        val vp = Viewport(zoom = 1f)
+        fun drawUnderlay(scope: androidx.compose.ui.graphics.drawscope.DrawScope, tint: Color) {
+            scope.drawRect(color = Color.White, size = androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat()))
+            scope.drawRect(
+                color = tint,
+                topLeft = Offset(20f, 30f),
+                size = androidx.compose.ui.geometry.Size(260f, 60f),
+            )
+        }
+        try {
+            // 1) Without a live DirectContext, deferred Drawable still replays cleanly without CPU fallback.
+            fun playFrame(page: Page, ver: Int): IntArray {
+                val rec = org.jetbrains.skia.PictureRecorder()
+                val recCanvas = rec.beginRecording(org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()))
+                androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
+                    density = Density(1f),
+                    layoutDirection = androidx.compose.ui.unit.LayoutDirection.Ltr,
+                    canvas = recCanvas.asComposeCanvas(),
+                    size = androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat()),
+                ) {
+                    picture.draw(
+                        target = this, page = page, viewport = vp, zoom = 1f, density = 1f,
+                        backdrop = null, hiddenLayers = emptySet(), measurer = measurer,
+                        skipPdfUnderlay = true,
+                        externalUnderlay = { drawUnderlay(this, Color(0xFFE6ECF5)) },
+                        externalUnderlayVersion = ver,
+                    )
+                }
+                val pic = rec.finishRecordingAsPicture()
+                try {
+                    playbackSurface.canvas.clear(0xFFFFFFFF.toInt())
+                    playbackSurface.canvas.drawPicture(pic)
+                } finally {
+                    pic.close()
+                    rec.close()
+                }
+                return readPixels(playbackSurface)
+            }
+            val noCtxPixels = playFrame(initial, 0)
+            assertEquals("deferred Drawable without DirectContext must not build CPU cache", 0, picture.surfaceBuilds)
+            val directInitial = drawOnSurface(directSurface) {
+                drawUnderlay(this, Color(0xFFE6ECF5))
+                drawPageContent(initial, 1f, measurer, skipPdfUnderlay = true)
+            }
+            assertTrue("deferred Drawable without DirectContext matches direct paint", noCtxPixels.contentEquals(directInitial))
+        } finally {
+            picture.close()
+            playbackSurface.close()
+            directSurface.close()
         }
     }
 

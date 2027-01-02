@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-gpu-surface-cache-and-stroke-predictor"
+title = "Restore GPU PageSurfaceCache via Skia Drawable and add desktop StrokePredictor"
+description = "Restored GPU-backed PageSurfaceCache on SkiaLayer via deferred Skia Drawable playback in desktop/src/main/java/com/mobixournal/desktop/sheet/PageSurfaceCache.kt (SkiaGpuHost borrowed DirectContext, GPU-thread disposal queue, ExternalUnderlayCache, findSkiaLayer, LocalSkiaGpuHost, zero CPU software fallback), wired in PagePicture.kt (shared renderLock), DesktopApp.kt, and CanvasState.kt. Added pure kinematic stylus predictor in mobix-core/src/main/java/com/mobixournal/render/StrokePredictor.kt (with StrokePredictorTest.kt) wired into desktop/src/main/java/com/mobixournal/desktop/sheet/PageCanvasOverlay.kt with DraftPredictionFreshness (uncached tail for opaque pen, single pass for translucent/highlighter up to 512 pts). Deflaked PagePictureTest.kt by advancing frameNano in frame(scene) and reading shot.value in composition, added deferred Drawable parity test, updated docs/rendering.md (291 lines), and refreshed desktop distributable. Verified StrokePredictorTest, desktop suites (PagePictureTest 17/17, DesktopWritingCostTest, DesktopShapeRecognitionTest, StrokePathCacheTest), live Windows D3D12 SkiaLayer probe (builds=1, blits=1..4, exact multiply highlighter pixels, clean GPU-thread drain), and all 5 guard tests. Android GLFrontBufferedRenderer/androidx.ink was intentionally skipped because child SurfaceControl overlays re-introduce the HWC post-stroke blink removed in d73b4907 and cannot multiply-blend highlighters against SurfaceView."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2027-01-02
+completed = 2027-01-02
+tags = []
+design = "none: rendering pipeline and visual-only live ink prediction change without UI chrome or layout changes"
+
+[[task]]
 id = "restore-highlighter-recognition-and-skip-cpu-surface-fallback"
 title = "Restore highlighter ON_LIFT recognition and bypass CPU PageSurfaceCache fallback on PictureRecorder"
 description = "Restored automatic ON_LIFT shape recognition on Tool.HIGHLIGHTER in DrawingSurfaceFigures.kt and PageInkShapeCommit.kt (keeping magnetic PDF highlighting before recognition and StrokePathCache.isFigure smoothing freehand highlighters). Updated PageSurfaceCache.kt with isDeferredPictureCanvas() so PictureRecorder canvases (used by Skiko SkiaLayer.update$skiko on Windows D3D12 and ImageComposeScene) bypass the silent CPU Surface.makeRasterN32Premul fallback and replay PagePicture vectors directly on the GPU matching ShiftPictures.draw. Updated DesktopShapeRecognitionTest.kt, moved surface cache pixel-parity tests in PagePictureTest.kt onto a real Surface.makeRasterN32Premul canvas plus a new PictureRecorder bypass regression test, and updated docs/rendering.md. Verified desktop targeted suites (PagePictureTest 16/16, StrokePathCacheTest, DesktopShapeRecognitionTest, DesktopWritingCostTest), Android guards (DocsGuardTest, DocClaimsTest, SourceStructureTest, AgentInstructionsTest, CanvasFluidityGuardTest), refreshed :desktop:createDistributable -PdesktopOnly, and rebuilt signed release APK MobiXournal-2.7.3.apk via scripts/release-apk.sh --fast."
