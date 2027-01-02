@@ -387,6 +387,7 @@ internal fun BoxScope.InlineTextBoxOverlay(
         pane.scrollX,
         pane.zoom,
         pane.selectionLiveTick,
+        canvasSizePx,
     ) {
         surface.pageTransform(session.pageIndex)
     } ?: return
@@ -425,6 +426,9 @@ internal fun BoxScope.InlineTextBoxOverlay(
     )
 }
 
+private const val INLINE_FRAME_PAD_PT = 8.0
+private const val INLINE_MIN_HEIGHT_PT = 24.0
+
 @Composable
 private fun InlineTextBoxFrame(
     session: InlineTextSession,
@@ -437,13 +441,12 @@ private fun InlineTextBoxFrame(
     focusRequester: FocusRequester,
 ) {
     val density = LocalDensity.current
-    val framePad = 8.dp
-    val framePadPx = with(density) { framePad.roundToPx() }
-    val boxWidthPx = (state.widthPt * transform.scale).toFloat().coerceAtLeast(with(density) { 72.dp.toPx() })
+    val framePadPx = (INLINE_FRAME_PAD_PT * transform.scale).roundToInt().coerceAtLeast(0)
+    val framePad = with(density) { framePadPx.toDp() }
+    val boxWidthPx = (state.widthPt * transform.scale).toFloat().coerceAtLeast(1f)
     val boxWidthDp = with(density) { boxWidthPx.toDp() }
-    val minHeightDp = with(density) {
-        max(state.baseSize * 1.4, state.minHeightPt).toFloat().let { (it * transform.scale).toDp() }
-    }.coerceAtLeast(28.dp)
+    val minHeightPt = maxOf(state.baseSize * 1.4, state.minHeightPt, INLINE_MIN_HEIGHT_PT)
+    val minHeightDp = with(density) { (minHeightPt * transform.scale).toFloat().coerceAtLeast(1f).toDp() }
     var measuredSizePx by remember(session.id) { mutableStateOf(IntSize.Zero) }
     var textLayoutResult by remember(session.id) { mutableStateOf<TextLayoutResult?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current

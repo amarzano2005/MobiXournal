@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.TextMeasurer
@@ -104,7 +105,7 @@ internal fun PageSheet(
     val scroller = rememberSmoothScroller()
     DisposableEffect(tab) { onDispose { scroller.cancel() } }
     val wheelMod = pageWheelModifier(tab, sheet, dialWheel, density, navigation, scroller, onFit, onViewport, pointer.edge, onDialWheel)
-    Box(Modifier.fillMaxSize().then(wheelMod)) {
+    Box(Modifier.fillMaxSize().clipToBounds().then(wheelMod)) {
         SheetCanvas(
             tab = tab, page = page, sheet = sheet, tool = tool, ink = ink, eraserWidth = eraserWidth,
             shapeInk = shapeInk, circuitKind = circuitKind, figures = figures,

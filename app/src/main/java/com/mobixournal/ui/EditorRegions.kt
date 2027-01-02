@@ -1292,7 +1292,7 @@ fun EditorPaneView(
         // the surface's own view px, so the box the surface reports needs no conversion here.
         var canvasSizePx by remember { mutableStateOf(IntSize.Zero) }
         Box(
-            modifier = Modifier.weight(1f).fillMaxWidth().onSizeChanged { size ->
+            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds().onSizeChanged { size ->
                 canvasSizePx = size
                 // The pane changed size with no touch reaching the canvas — a split-divider drag, a pane
                 // handed back to the single-pane layout, or the page-list lane leaving the row. The canvas

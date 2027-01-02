@@ -379,4 +379,123 @@ class DesktopTextPaintTest {
             ratio in 1.7..2.3,
         )
     }
+
+    @Test
+    fun `the framed text box stays locked to page coordinates across zoom levels`() {
+        val previousLight = DesktopTheme.isLight
+        DesktopTheme.use(false)
+        try {
+            val boxX = 120.0
+            val boxY = 80.0
+            val boxW = 180.0
+            val boxH = 80.0
+            val padPt = 8.0
+            val draft = TextBoxDraft(
+                tabKey = "zoom-lock",
+                page = 0,
+                pageW = 800.0,
+                pageH = 600.0,
+                x = boxX,
+                y = boxY,
+                size = 16.0,
+                colour = 0xFF000000.toInt(),
+                widthPt = boxW,
+                minHeightPt = boxH,
+                typing = TextFieldValue("Hello zoom", TextRange(5)),
+            )
+            val cases = listOf(
+                Triple(0.5f, 40f, 30f),
+                Triple(1.0f, 25f, 18f),
+                Triple(2.0f, -15f, -10f),
+            )
+            val measured = mutableListOf<DoubleArray>()
+            for ((zoom, ox, oy) in cases) {
+                val scene = ImageComposeScene(800, 500, Density(1f)) {
+                    DesktopTheme.Apply {
+                        Box(Modifier.fillMaxSize().background(Color.White)) {
+                            TextBoxHost(box = draft, zoom = zoom, density = 1f, offsetX = ox, offsetY = oy, onChange = {})
+                        }
+                    }
+                }
+                val image = try {
+                    val png = scene.render().encodeToData()?.bytes ?: error("Skia produced no image")
+                    ImageIO.read(ByteArrayInputStream(png))
+                } finally {
+                    scene.close()
+                }
+                val expL = ((boxX - padPt) * zoom + ox).toInt()
+                val expT = ((boxY - padPt) * zoom + oy).toInt()
+                val expR = ((boxX + boxW + padPt) * zoom + ox).toInt()
+                val expB = ((boxY + boxH + padPt) * zoom + oy).toInt()
+                val scanX = expL + ((expR - expL) * 0.25).toInt()
+                val scanY = expT + ((expB - expT) * 0.25).toInt()
+                val topPx = firstAccentY(image, scanX, expT - 10, expT + 10)
+                val botPx = lastAccentY(image, scanX, expB - 10, expB + 10)
+                val leftPx = firstAccentX(image, scanY, expL - 10, expL + 10)
+                val rightPx = lastAccentX(image, scanY, expR - 10, expR + 10)
+                val lPt = (leftPx - ox) / zoom.toDouble()
+                val tPt = (topPx - oy) / zoom.toDouble()
+                val rPt = (rightPx + 1 - ox) / zoom.toDouble()
+                val bPt = (botPx + 1 - oy) / zoom.toDouble()
+                assertEquals("left edge at zoom=$zoom", boxX - padPt, lPt, 1.5)
+                assertEquals("top edge at zoom=$zoom", boxY - padPt, tPt, 1.5)
+                assertEquals("right edge at zoom=$zoom", boxX + boxW + padPt, rPt, 1.5)
+                assertEquals("bottom edge at zoom=$zoom", boxY + boxH + padPt, bPt, 1.5)
+                measured += doubleArrayOf(rPt - lPt, bPt - tPt)
+            }
+            for (i in 1 until measured.size) {
+                assertEquals("page-space width stays constant across zoom", measured[0][0], measured[i][0], 2.0)
+                assertEquals("page-space height stays constant across zoom", measured[0][1], measured[i][1], 2.0)
+            }
+
+            // A compact single-line box at zoom=0.5 must stay scaled in page points (<= 24 px), not 44 px.
+            val compactDraft = draft.copy(size = 12.0, minHeightPt = null, typing = TextFieldValue("Hi"))
+            val compactScene = ImageComposeScene(600, 300, Density(1f)) {
+                DesktopTheme.Apply {
+                    Box(Modifier.fillMaxSize().background(Color.White)) {
+                        TextBoxHost(box = compactDraft, zoom = 0.5f, density = 1f, offsetX = 40f, offsetY = 30f, onChange = {})
+                    }
+                }
+            }
+            val compactImg = try {
+                val png = compactScene.render().encodeToData()?.bytes ?: error("Skia produced no image")
+                ImageIO.read(ByteArrayInputStream(png))
+            } finally {
+                compactScene.close()
+            }
+            val cScanX = ((boxX + boxW * 0.25) * 0.5 + 40).toInt()
+            val cTop = firstAccentY(compactImg, cScanX, 55, 80)
+            val cBot = lastAccentY(compactImg, cScanX, 70, 130)
+            val compactHeightPx = cBot - cTop + 1
+            assertTrue("compact single-line box at zoom=0.5 should be <= 24 px tall, was $compactHeightPx", compactHeightPx <= 24)
+        } finally {
+            DesktopTheme.use(previousLight)
+        }
+    }
+
+    private fun isAccent(argb: Int): Boolean {
+        val r = argb shr 16 and 0xFF
+        val b = argb and 0xFF
+        return b > 140 && b > r + 25
+    }
+
+    private fun firstAccentY(image: BufferedImage, x: Int, y0: Int, y1: Int): Int {
+        for (y in y0..y1) if (x in 0 until image.width && y in 0 until image.height && isAccent(image.getRGB(x, y))) return y
+        error("no accent pixel on vertical scan x=$x y=$y0..$y1")
+    }
+
+    private fun lastAccentY(image: BufferedImage, x: Int, y0: Int, y1: Int): Int {
+        for (y in y1 downTo y0) if (x in 0 until image.width && y in 0 until image.height && isAccent(image.getRGB(x, y))) return y
+        error("no accent pixel on vertical scan x=$x y=$y0..$y1")
+    }
+
+    private fun firstAccentX(image: BufferedImage, y: Int, x0: Int, x1: Int): Int {
+        for (x in x0..x1) if (x in 0 until image.width && y in 0 until image.height && isAccent(image.getRGB(x, y))) return x
+        error("no accent pixel on horizontal scan y=$y x=$x0..$x1")
+    }
+
+    private fun lastAccentX(image: BufferedImage, y: Int, x0: Int, x1: Int): Int {
+        for (x in x1 downTo x0) if (x in 0 until image.width && y in 0 until image.height && isAccent(image.getRGB(x, y))) return x
+        error("no accent pixel on horizontal scan y=$y x=$x0..$x1")
+    }
 }

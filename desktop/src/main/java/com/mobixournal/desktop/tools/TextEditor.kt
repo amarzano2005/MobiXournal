@@ -69,6 +69,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign as ComposeTextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -155,18 +156,18 @@ internal fun TextBoxHost(
     val visual = rememberRichVisualTransformation(box, zoom, density, densityObj.fontScale, showUnfocusedSelection = !fieldFocused)
     val scalePx = (zoom * density).coerceAtLeast(0.1f)
     val hasFrame = box.widthPt != null
-    val padPx = if (hasFrame) with(densityObj) { TEXT_FRAME_PAD.roundToPx() } else 0
-    val widthMod = if (box.widthPt != null) Modifier.requiredWidth((box.widthPt.toFloat() * zoom).dp) else Modifier.wrapContentWidth(unbounded = true)
+    val padDp = if (hasFrame) (TEXT_FRAME_PAD_PT * zoom).toFloat().coerceAtLeast(0f).dp else 0.dp
+    val padPx = if (hasFrame) with(densityObj) { padDp.roundToPx() } else 0
+    val widthMod = if (box.widthPt != null) Modifier.requiredWidth((box.widthPt.toFloat() * zoom).coerceAtLeast(1f).dp) else Modifier.wrapContentWidth(unbounded = true)
     val minHMod = Modifier.requiredHeightIn(min = textFrameMinHeight(box, zoom).dp)
-    val frameBorderMod = if (hasFrame) textFrameModifier(borderMoveActive) else Modifier
+    val frameBorderMod = if (hasFrame) textFrameModifier(borderMoveActive, padDp) else Modifier
 
     Box(
         modifier
-            .then(barrier)
             .wrapContentSize(align = Alignment.TopStart, unbounded = true)
             .offset { IntOffset(leftPx - padPx, topPx - padPx) },
     ) {
-        Box(frameBorderMod) {
+        Box(frameBorderMod.then(barrier)) {
             val selectionColors = remember(DesktopTheme.accent) {
                 TextSelectionColors(
                     handleColor = DesktopTheme.accent,
@@ -192,7 +193,7 @@ internal fun TextBoxHost(
         // The handles and draggable perimeter strips sit on the outer edge of the frame. The matched box
         // keeps their measured size out of the frame's own layout, so the border stays its true width.
         Box(Modifier.matchParentSize()) {
-            TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi, hasFrame, { borderMoveActive = it }, onDragCursor, onEdgeScroll)
+            TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi, hasFrame, padDp, { borderMoveActive = it }, onDragCursor, onEdgeScroll)
         }
     }
 }
@@ -315,20 +316,20 @@ private fun applySelectionOverlay(
 
 private val HANDLE_HIT = 18.dp
 private val HANDLE_BORDER = Color.White.copy(alpha = 0.9f)
-private val TEXT_FRAME_PAD = 8.dp
-private val TEXT_FRAME_MIN_HEIGHT = 28.dp
+private const val TEXT_FRAME_PAD_PT = 8.0
+private const val TEXT_FRAME_MIN_HEIGHT_PT = 24.0
 private val BORDER_MOVE_BAND = 10.dp
 private val BORDER_MOVE_OUTSET = 4.dp
 private val BORDER_MOVE_BAND_UNFRAMED = 8.dp
 private val BORDER_MOVE_OUTSET_UNFRAMED = 6.dp
 
-private fun textFrameModifier(emphasized: Boolean): Modifier = Modifier
+private fun textFrameModifier(emphasized: Boolean, padDp: Dp): Modifier = Modifier
     .border(1.dp, DesktopTheme.accent.copy(alpha = if (emphasized) 1f else 0.78f), DesktopTheme.controlShape)
     .background(Color.White.copy(alpha = 0.03f), DesktopTheme.controlShape)
-    .padding(TEXT_FRAME_PAD)
+    .padding(padDp)
 
 private fun textFrameMinHeight(box: TextBoxDraft, zoom: Float): Float =
-    maxOf(TEXT_FRAME_MIN_HEIGHT.value, ((box.minHeightPt ?: 0.0) * zoom).toFloat())
+    (maxOf(box.minHeightPt ?: 0.0, box.lineHeight, TEXT_FRAME_MIN_HEIGHT_PT) * zoom).toFloat().coerceAtLeast(1f)
 
 @Composable
 private fun BoxScope.TextBoxHandles(
@@ -337,6 +338,7 @@ private fun BoxScope.TextBoxHandles(
     scalePx: Float,
     textUi: TextBoxUi,
     hasFrame: Boolean,
+    padDp: Dp,
     onBorderMoveActive: (Boolean) -> Unit,
     onDragCursor: (Int?) -> Unit,
     onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double>,
@@ -371,6 +373,7 @@ private fun BoxScope.TextBoxHandles(
     BorderMoveStrips(
         box = box,
         hasFrame = hasFrame,
+        padDp = padDp,
         scalePx = scalePx,
         onMoveBy = latestOnMoveBy,
         onDragCursor = latestOnDragCursor,
@@ -477,6 +480,7 @@ private fun EdgeMark(horizontal: Boolean) {
 private fun BoxScope.BorderMoveStrips(
     box: TextBoxDraft,
     hasFrame: Boolean,
+    padDp: Dp,
     scalePx: Float,
     onMoveBy: (Double, Double) -> Unit,
     onDragCursor: (Int?) -> Unit,
@@ -490,8 +494,8 @@ private fun BoxScope.BorderMoveStrips(
     var hoveredCount by remember { mutableStateOf(0) }
     var pointerWin by remember { mutableStateOf(Offset.Zero) }
     val key = box.tabKey to box.page
-    val band = if (hasFrame) BORDER_MOVE_BAND else BORDER_MOVE_BAND_UNFRAMED
     val outset = if (hasFrame) BORDER_MOVE_OUTSET else BORDER_MOVE_OUTSET_UNFRAMED
+    val band = if (hasFrame) outset + minOf(BORDER_MOVE_BAND - BORDER_MOVE_OUTSET, padDp) else BORDER_MOVE_BAND_UNFRAMED
 
     LaunchedEffect(dragging, hoveredCount) {
         latestOnActiveChange(dragging || hoveredCount > 0)

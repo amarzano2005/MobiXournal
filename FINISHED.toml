@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "lock-text-box-frame-to-page-zoom"
+title = "Lock inline text box frame to canvas page coordinates across zoom levels"
+description = "Locked live inline text box geometry to page points across zoom levels on both shells and clipped canvas overlays to their panes: desktop TextEditor.kt scales padding (TEXT_FRAME_PAD_PT = 8.0) and min height (TEXT_FRAME_MIN_HEIGHT_PT = 24.0) by zoom, removes screen-dp width floor, moves pointerBarrier() onto the offset frame box, and caps BorderMoveStrips inward reach by padDp; desktop PageSheet.kt adds clipToBounds() and PageOverlays.kt drops an unused clipToBounds import; Android InlineTextEditor.kt scales frame padding (INLINE_FRAME_PAD_PT = 8.0) and min height (INLINE_MIN_HEIGHT_PT = 24.0) by transform.scale, drops the 72 dp width and 28 dp height floors, and includes canvasSizePx in the transform remember key; Android EditorRegions.kt clips PaneViewport's canvas Box via clipToBounds(). Added multi-zoom (0.5x/1.0x/2.0x) and compact single-line 0.5x regression assertions in DesktopTextPaintTest.kt. Verified with :desktop:test (41/41), DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and signed release APK (scripts/release-apk.sh --fast)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2027-01-02
+completed = 2027-01-02
+tags = []
+design = "material: transparent page-content frame unchanged (border + faint 3% fill); states: idle/hover/drag BorderMoveStrips stay bounded to the frame at all zoom levels and pointerBarrier tracks the offset frame; parity: Desktop and Android now share 8 pt frame padding, 24 pt minimum height, no screen-dp width/height floors, and pane clipping."
+
+[[task]]
 id = "desktop-eraser-toolbar-and-text-settings-fixes"
 title = "Polish eraser toolbar UI and fix desktop text & settings UX"
 description = "Redesigned DesktopToolbarEraser and FocusEraserChipButton into icon-only 26x26 dp hollow-circle buttons (solid for partial, dashed for whole-stroke; exact diameter in tooltips) and reverted Android SizeOnlyPopup to showValues=false. Fixed DesktopSpinBox stepper focus stealing (canFocus=false) and added focus-return tick plus subtle unfocused text selection overlay across DesktopTextBox, DesktopToolbarText, DesktopWorkspace, and TextEditor. Hoisted pageWheelScroll onto PageSheet enclosing Box with PointerEventPass.Initial so scroll and Ctrl+wheel zoom work over active TextBoxHost. Confined SettingsSurface PreferencesTitleBar drag gestures to the title+spacer Row excluding the X close button, removed redundant PreferencesFooterBar, and surfaced transient action notices inline in the titlebar. Replaced TextEditor TopMovePillHandle with 4 draggable perimeter BorderMoveStrip bands beneath resize grips. Added DesktopPolishFixesTest, updated DesktopTextPaintTest, docs/desktop-settings.md, and docs/drawing-tools.md. Refreshed :desktop:createDistributable and signed Android release APK (updated on Drive)."
