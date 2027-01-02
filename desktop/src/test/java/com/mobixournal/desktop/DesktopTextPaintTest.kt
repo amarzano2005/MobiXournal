@@ -268,12 +268,12 @@ class DesktopTextPaintTest {
                 "the frame's top border is 8 dp above the text point",
                 anyAccent(image, frameLeft + 80, frameTop - 1, frameLeft + 120, frameTop + 2),
             )
-            // At rest the Move grip stays hidden until the frame is hovered or dragged.
+            // No floating Move pill is painted above the frame at rest or on hover; moving uses the 4-side border.
             assertFalse(
-                "the Move grip stays hidden at rest",
-                anyAccent(image, frameLeft + 110, frameTop - 22, frameLeft + 160, frameTop - 2),
+                "no floating Move pill is painted above the frame at rest",
+                anyAccent(image, frameLeft + 110, frameTop - 22, frameLeft + 160, frameTop - 5),
             )
-            // Hover the frame to reveal the Move grip flush above the top border.
+            // Hover the frame and verify no floating Move pill appears above it.
             scene.sendPointerEvent(
                 androidx.compose.ui.input.pointer.PointerEventType.Enter,
                 androidx.compose.ui.geometry.Offset(frameLeft + 40f, frameTop + 20f),
@@ -281,38 +281,75 @@ class DesktopTextPaintTest {
             val hoveredPng = scene.render().encodeToData()?.bytes ?: error("Skia produced no image")
             out.writeBytes(hoveredPng)
             val hoveredImage = ImageIO.read(ByteArrayInputStream(hoveredPng))
-            assertTrue(
-                "the Move grip is painted flush above the frame on hover",
-                anyAccent(hoveredImage, frameLeft + 110, frameTop - 21, frameLeft + 160, frameTop - 1),
+            assertFalse(
+                "no floating Move pill appears above the frame on hover",
+                anyAccent(hoveredImage, frameLeft + 110, frameTop - 21, frameLeft + 160, frameTop - 5),
             )
-            assertMoveLabelCentered(hoveredImage, frameTop, boxX.toInt())
         } finally {
             scene.close()
             DesktopTheme.use(previousLight)
         }
     }
 
-    /**
-     * The Move label's ink is centered in its 20 dp grip, level with the glyph.
-     */
-    private fun assertMoveLabelCentered(image: BufferedImage, frameTop: Int, boxX: Int) {
-        val pillTop = frameTop - 20
-        val pillCenter = pillTop + 10
-        val expectLightLabel = (DesktopTheme.onAccent.red + DesktopTheme.onAccent.green + DesktopTheme.onAccent.blue) / 3f > 0.5f
-        val inkRows = mutableListOf<Int>()
-        for (y in pillTop + 1 until pillTop + 19) {
-            for (x in boxX + 130..boxX + 158) {
-                val argb = image.getRGB(x, y)
-                val luma = ((argb shr 16 and 0xFF) + (argb shr 8 and 0xFF) + (argb and 0xFF)) / 3
-                if (if (expectLightLabel) luma > 200 else luma < 110) inkRows += y
+    @Test
+    fun `dragging the top border strip of a text box moves it with MOVE cursor`() {
+        val boxX = 80.0
+        val boxY = 60.0
+        var movedX = 0.0
+        var movedY = 0.0
+        val cursors = mutableListOf<Int?>()
+        val draft = TextBoxDraft(
+            tabKey = "move-border",
+            page = 0,
+            pageW = 500.0,
+            pageH = 300.0,
+            x = boxX,
+            y = boxY,
+            size = 16.0,
+            colour = 0xFF000000.toInt(),
+            widthPt = 200.0,
+            typing = TextFieldValue("Hello world", TextRange(5)),
+        )
+        val scene = ImageComposeScene(520, 220, Density(1f)) {
+            DesktopTheme.Apply {
+                Box(Modifier.fillMaxSize()) {
+                    TextBoxHost(
+                        box = draft,
+                        zoom = 1f,
+                        density = 1f,
+                        offsetX = 0f,
+                        offsetY = 0f,
+                        onChange = {},
+                        textUi = com.mobixournal.desktop.tools.TextBoxUi(
+                            box = draft,
+                            onMoveBy = { dx, dy -> movedX += dx; movedY += dy },
+                        ),
+                        onDragCursor = { cursors += it },
+                    )
+                }
             }
         }
-        assertTrue("the Move label is painted", inkRows.isNotEmpty())
-        val labelCenter = (inkRows.min() + inkRows.max()) / 2.0
-        assertTrue(
-            "the Move label is vertically centered on the pill's icon (label center $labelCenter, pill center $pillCenter)",
-            kotlin.math.abs(labelCenter - pillCenter) <= 1.0,
-        )
+        try {
+            scene.render()
+            // Top border strip sits at y = boxY - 8 (frameTop), offset -4 dp with height 10 dp -> centered around boxY - 7.
+            val start = androidx.compose.ui.geometry.Offset((boxX + 100.0).toFloat(), (boxY - 7.0).toFloat())
+            val mid = androidx.compose.ui.geometry.Offset(start.x + 25f, start.y + 15f)
+            val end = androidx.compose.ui.geometry.Offset(start.x + 50f, start.y + 30f)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, start)
+            scene.render()
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, mid)
+            scene.render()
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, end)
+            scene.render()
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, end)
+            scene.render()
+            assertTrue("dragging the top border should move horizontally (movedX=$movedX)", movedX > 20.0)
+            assertTrue("dragging the top border should move vertically (movedY=$movedY)", movedY > 10.0)
+            assertTrue("drag should request MOVE_CURSOR", java.awt.Cursor.MOVE_CURSOR in cursors)
+            assertEquals("release should clear drag cursor", null, cursors.lastOrNull())
+        } finally {
+            scene.close()
+        }
     }
 
     /** Any accent-blue pixel in the inclusive rectangle, on the white page. */

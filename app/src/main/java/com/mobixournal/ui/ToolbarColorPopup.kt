@@ -224,7 +224,7 @@ internal fun SizeOnlyPopup(
             widthSlots = callbacks.widthSlots,
             onWidth = { pt -> callbacks.onWidth(pt) },
             onEditSlot = { i -> editingSlot = i; dismiss() },
-            showValues = true,
+            showValues = false,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
         Text(

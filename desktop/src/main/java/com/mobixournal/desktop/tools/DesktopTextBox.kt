@@ -72,6 +72,15 @@ class DesktopTextBox {
     /** Whether the current box was opened from Select mode (so commit keeps selection in Select mode). */
     private var openedFromSelect: Boolean = false
 
+    /** Incremented when a toolbar input finishes an edit and keyboard focus should return to the text box. */
+    var focusRequestTick: Int by mutableStateOf(0)
+        private set
+
+    /** Ask the active text editor to reclaim keyboard focus (preserving its current selection). */
+    fun requestFocus() {
+        if (box != null) focusRequestTick++
+    }
+
     /**
      * Open a box at ([x], [y]) on [tab]'s page, or commit and close the open box when clicking empty
      * paper outside it (avoiding a phantom cursor on deselect).

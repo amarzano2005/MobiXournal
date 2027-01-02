@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
@@ -65,6 +66,7 @@ internal fun DesktopSpinBox(
     modifier: Modifier = Modifier,
     height: Dp = 28.dp,
     enabled: Boolean = true,
+    onCommitDone: () -> Unit = {},
 ) {
     var draft by remember(value, decimals) { mutableStateOf(formatSpinValue(value, decimals)) }
     var focused by remember { mutableStateOf(false) }
@@ -115,9 +117,15 @@ internal fun DesktopSpinBox(
                 when (event.key) {
                     Key.DirectionUp -> { stepBy(step); true }
                     Key.DirectionDown -> { stepBy(-step); true }
+                    Key.Enter, Key.NumPadEnter -> {
+                        commitText()
+                        onCommitDone()
+                        true
+                    }
                     Key.Escape -> {
                         draft = formatSpinValue(value, decimals)
                         focusManager.clearFocus()
+                        onCommitDone()
                         true
                     }
                     else -> false
@@ -131,7 +139,7 @@ internal fun DesktopSpinBox(
             enabled = enabled,
             suffix = suffix,
             onDraftChange = { draft = it },
-            onCommit = { commitText() },
+            onCommit = { commitText(); onCommitDone() },
             modifier = Modifier.weight(1f).padding(horizontal = 7.dp),
         )
         SpinStepperColumn(
@@ -224,6 +232,7 @@ private fun SpinStepButton(
     Box(
         modifier
             .background(fill)
+            .focusProperties { canFocus = false }
             .clickable(
                 interactionSource = interactions,
                 indication = null,

@@ -16,12 +16,17 @@ import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.PointerOwnership
 import com.mobixournal.desktop.tools.TextBoxUi
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.TextMeasurer
+import com.mobixournal.desktop.settings.LocalNavigationState
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.Bounds
 import com.mobixournal.render.LivingSlot
@@ -95,44 +100,49 @@ internal fun PageSheet(
         defaultFigureAspectLock = figures.defaultAspectLock, snapToGrid = figures.snapToGrid,
         packets = packets, hud = hud, onFocusPane = onFocusPane,
     )
-    SheetCanvas(
-        tab = tab,
-        page = page,
-        sheet = sheet,
-        tool = tool,
-        ink = ink, eraserWidth = eraserWidth,
-        shapeInk = shapeInk,
-        circuitKind = circuitKind,
-        figures = figures,
-        recognition = recognition,
-        recognitionSensitivity = recognitionSensitivity,
-        onPlaceLiving = onPlaceLiving,
-        onPlaceCircuit = onPlaceCircuit,
-        onTextPress = text.onPress,
-        hasOpenTextBox = text.box != null,
-        onDismissText = text.onDismissOutside,
-        // The words being retyped belong to the field: the sheet must not paint them underneath it.
-        editingText = text.box?.editing,
-        onEditLiving = onEditLiving,
-        draft = draft,
-        penDraft = penDraft,
-        pen = pen,
-        pointer = pointer,
-        sheetPicture = sheetPicture,
-        karaoke = karaoke,
-        paintProbe = paintProbe,
-        measurer = measurer,
-        density = density,
-        panMode = panMode,
-        dialWheel = dialWheel, onDialWheel = onDialWheel,
-        onLiveDrag = onLiveDrag,
-        onViewport = onViewport,
-        onFit = onFit,
-        onEdited = onEdited,
-        hud = hud,
-        hasPacketSource = packets != null,
+    val navigation = LocalNavigationState.current
+    val scroller = rememberSmoothScroller()
+    DisposableEffect(tab) { onDispose { scroller.cancel() } }
+    val wheelMod = pageWheelModifier(tab, sheet, dialWheel, density, navigation, scroller, onFit, onViewport, pointer.edge, onDialWheel)
+    Box(Modifier.fillMaxSize().then(wheelMod)) {
+        SheetCanvas(
+            tab = tab, page = page, sheet = sheet, tool = tool, ink = ink, eraserWidth = eraserWidth,
+            shapeInk = shapeInk, circuitKind = circuitKind, figures = figures,
+            recognition = recognition, recognitionSensitivity = recognitionSensitivity,
+            onPlaceLiving = onPlaceLiving, onPlaceCircuit = onPlaceCircuit,
+            onTextPress = text.onPress, hasOpenTextBox = text.box != null, onDismissText = text.onDismissOutside,
+            editingText = text.box?.editing, onEditLiving = onEditLiving,
+            draft = draft, penDraft = penDraft, pen = pen, pointer = pointer,
+            sheetPicture = sheetPicture, karaoke = karaoke, paintProbe = paintProbe,
+            measurer = measurer, density = density, panMode = panMode,
+            dialWheel = dialWheel, onDialWheel = onDialWheel, onLiveDrag = onLiveDrag,
+            onViewport = onViewport, onFit = onFit, onEdited = onEdited,
+            hud = hud, hasPacketSource = packets != null, navigation = navigation, scroller = scroller,
+        )
+        SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, shapeInk, onEdited, onViewport, pointer.liveSelection.value?.region?.bounds, onTextDragCursor)
+    }
+}
+
+/** Attach page wheel scrolling at the enclosing Box so wheel scroll and Ctrl+wheel zoom work inside an active TextBoxHost. */
+private fun pageWheelModifier(
+    tab: DesktopTab,
+    sheet: SheetLayout,
+    dialWheel: () -> Boolean,
+    density: Float,
+    navigation: com.mobixournal.desktop.settings.DesktopNavigationState,
+    scroller: SmoothScroller,
+    onFit: (FitMode) -> Unit,
+    onViewport: (Viewport) -> Unit,
+    edge: EdgeBumpState,
+    onDialWheel: ((Float, Float, Offset) -> Boolean)?,
+): Modifier = if (PointerOwnership.pageIsLive) {
+    Modifier.pageWheelScroll(
+        tab = tab, sheet = sheet, dialWheel = dialWheel, density = density,
+        navigation = navigation, scroller = scroller, onFit = onFit,
+        onViewport = onViewport, edge = edge, onDialWheel = onDialWheel,
     )
-    SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, shapeInk, onEdited, onViewport, pointer.liveSelection.value?.region?.bounds, onTextDragCursor)
+} else {
+    Modifier
 }
 
 /**

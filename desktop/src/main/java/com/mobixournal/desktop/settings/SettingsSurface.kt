@@ -4,8 +4,6 @@ import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.ink.DesktopTablet
 import com.mobixournal.desktop.tools.BandEdge
-import com.mobixournal.desktop.tools.DesktopButton
-import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.LocalGlassClosing
 import com.mobixournal.desktop.tools.PointerOwnership
@@ -19,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -34,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -147,11 +142,6 @@ internal fun SettingsSurface(
             ) {
                 PreferencesTitleBar(policy = policy, onDrag = onDragPanel)
                 SettingsModalBody(policy, searchFocus, palette, highlighterPalette, tablet, Modifier.weight(1f))
-                PreferencesFooterBar(
-                    statusText = policy.lastActionNotice ?: help.value.ifEmpty { "Changes apply immediately" },
-                    hasNotice = policy.lastActionNotice != null,
-                    onClose = policy::close,
-                )
             }
         }
         GlobalResetConfirmation(
@@ -199,7 +189,7 @@ private fun SettingsModalBody(
     }
 }
 
-/** Classic GTK3 draggable titlebar with icon, title, and close button. */
+/** Classic GTK3 draggable titlebar with icon, title, transient notice, and close button. */
 @Composable
 private fun PreferencesTitleBar(
     policy: DesktopSettingsState,
@@ -211,27 +201,47 @@ private fun PreferencesTitleBar(
             .height(TITLEBAR_HEIGHT)
             .background(DesktopTheme.bandAlt)
             .bandDivider(BandEdge.BOTTOM, DesktopTheme.borderSubtle)
-            .pointerInput(policy) {
-                detectDragGestures { change, drag ->
-                    change.consume()
-                    onDrag(drag.x, drag.y)
-                }
-            }
-            .padding(start = 12.dp, end = 8.dp),
+            .padding(end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(15.dp)) {
-            drawDesktopChromeGlyph(DesktopChromeGlyph.SETTINGS, DesktopTheme.accent)
+        // Confine the drag gesture to the title + spacer region so clicks on the Close button
+        // never get intercepted as a dialog drag.
+        Row(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .pointerInput(policy) {
+                    detectDragGestures { change, drag ->
+                        change.consume()
+                        onDrag(drag.x, drag.y)
+                    }
+                }
+                .padding(start = 12.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Canvas(Modifier.size(15.dp)) {
+                drawDesktopChromeGlyph(DesktopChromeGlyph.SETTINGS, DesktopTheme.accent)
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Preferences",
+                color = DesktopTheme.ink,
+                style = DesktopTheme.heading,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.weight(1f))
+            policy.lastActionNotice?.let { notice ->
+                Text(
+                    text = notice,
+                    color = DesktopTheme.accent,
+                    style = DesktopTheme.label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
         }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = "Preferences",
-            color = DesktopTheme.ink,
-            style = DesktopTheme.heading,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.weight(1f))
         DesktopIconButton(
             description = "Close preferences",
             onClick = policy::close,
@@ -344,46 +354,4 @@ private fun SettingsIndex(policy: DesktopSettingsState, searchFocus: FocusReques
     }
 }
 
-/** Full-width bottom footer carrying calm live feedback and a Secondary Close button. */
-@Composable
-private fun PreferencesFooterBar(
-    statusText: String,
-    hasNotice: Boolean,
-    onClose: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(FOOTER_HEIGHT)
-            .background(DesktopTheme.bandAlt)
-            .bandDivider(BandEdge.TOP, DesktopTheme.borderSubtle)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(if (hasNotice) DesktopTheme.accent else DesktopTheme.inkMuted),
-        )
-        Text(
-            text = statusText,
-            color = DesktopTheme.inkMuted,
-            style = DesktopTheme.label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        DesktopButton(
-            label = "Close",
-            variant = DesktopButtonVariant.Secondary,
-            minHeight = 26.dp,
-            style = DesktopTheme.label,
-            onClick = onClose,
-        )
-    }
-}
-
 private val TITLEBAR_HEIGHT = 36.dp
-private val FOOTER_HEIGHT = 36.dp

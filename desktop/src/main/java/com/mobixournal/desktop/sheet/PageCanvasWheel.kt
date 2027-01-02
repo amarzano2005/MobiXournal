@@ -3,6 +3,7 @@ package com.mobixournal.desktop.sheet
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -114,15 +115,17 @@ internal fun Modifier.pageWheelScroll(
     /** The canvas's edge reading, so a notch that hits a side flashes it (`EdgeBump`). */
     edge: EdgeBumpState? = null,
     onDialWheel: ((scrollDeltaX: Float, scrollDeltaY: Float, anchorDp: androidx.compose.ui.geometry.Offset) -> Boolean)? = null,
+    pass: PointerEventPass = PointerEventPass.Initial,
 ): Modifier = this
     // No press handler: cancelling the glide on a pointer press took the press with it, so the hand's
     // pan did nothing after a wheel notch until the tool was changed. A glide now ends by itself when
     // another writer moves the sheet (`SmoothScroller`), which is what a press that pans turns out to be.
-    .onPointerEvent(PointerEventType.Scroll) { event ->
+    .onPointerEvent(PointerEventType.Scroll, pass = pass) { event ->
         // A surface over the page owns the wheel as well as the press: a scroll inside a Settings page must
         // not carry the sheet along behind it.
         if (!PointerOwnership.pageIsLive) return@onPointerEvent
         val change = event.changes.firstOrNull() ?: return@onPointerEvent
+        change.consume()
         val scrollDelta = change.scrollDelta
         if (onDialWheel != null && onDialWheel(scrollDelta.x, scrollDelta.y, change.position / density)) {
             scroller.cancel()

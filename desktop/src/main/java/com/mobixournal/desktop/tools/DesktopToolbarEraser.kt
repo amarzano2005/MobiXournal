@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -32,7 +31,9 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -50,8 +51,9 @@ import kotlin.math.roundToInt
 
 /**
  * Dedicated eraser-size controls shown on the desktop toolbar (and Focus Deck) whenever either
- * eraser tool is active: three independent `S / M / L` diameter slots in points, with no colour
- * swatches or line-style dropdown. Right-clicking a slot opens an inline popover to adjust it.
+ * eraser tool is active: three icon-only `26 × 26 dp` hollow-circle buttons matching
+ * `ThicknessBarButton` — solid rings for partial erasing, dashed rings for whole-stroke erasing.
+ * Exact point diameters live in tooltips; right-clicking a slot opens an inline popover to adjust it.
  */
 @Composable
 internal fun DesktopToolbarEraser(
@@ -60,6 +62,7 @@ internal fun DesktopToolbarEraser(
     onWidth: (Float) -> Unit,
     onRedefineSlot: (Int, Float) -> Unit,
     modifier: Modifier = Modifier,
+    isWhole: Boolean = false,
 ) {
     Row(
         modifier,
@@ -73,6 +76,7 @@ internal fun DesktopToolbarEraser(
                 tierName = WIDTH_TIER_LABELS.getOrElse(idx) { "Size" },
                 diameterPt = diameterPt,
                 active = abs(eraserWidth - diameterPt) < 0.05f,
+                isWhole = isWhole,
                 onClick = { onWidth(diameterPt) },
                 onRedefine = { newPt -> onRedefineSlot(idx, newPt) },
             )
@@ -88,6 +92,7 @@ internal fun EraserSizeDotButton(
     tierName: String,
     diameterPt: Float,
     active: Boolean,
+    isWhole: Boolean = false,
     onClick: () -> Unit,
     onRedefine: (Float) -> Unit,
 ) {
@@ -105,14 +110,13 @@ internal fun EraserSizeDotButton(
         hovered -> DesktopTheme.borderSubtle
         else -> Color.Transparent
     }
-    val tint = if (active || editOpen) DesktopTheme.accent else DesktopTheme.chromeInk
+    val strokeColor = if (active || editOpen) DesktopTheme.accent else DesktopTheme.chromeInk
     val formatted = formatEraserPt(diameterPt)
-    val dotDp = (6f + index * 3.5f).coerceIn(6f, 13f).dp
 
     Box {
-        Row(
+        Box(
             Modifier
-                .height(TOOLBAR_BUTTON_SIZE)
+                .size(TOOLBAR_BUTTON_SIZE)
                 .clip(DesktopTheme.controlShape)
                 .background(fill, DesktopTheme.controlShape)
                 .then(
@@ -133,31 +137,27 @@ internal fun EraserSizeDotButton(
                     role = Role.Button,
                     onClick = onClick,
                 )
-                .semantics { contentDescription = "Eraser size $label, $formatted pt" }
-                .padding(horizontal = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .semantics { contentDescription = "Eraser size $label, $formatted pt" },
+            contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .size(dotDp)
-                        .clip(CircleShape)
-                        .border(1.4.dp, tint, CircleShape),
+            Canvas(Modifier.size(16.dp)) {
+                val radiusPx = when (index) {
+                    0 -> 2.8.dp
+                    1 -> 4.8.dp
+                    else -> 6.8.dp
+                }.toPx()
+                val dash = if (isWhole) {
+                    PathEffect.dashPathEffect(
+                        if (index == 0) floatArrayOf(2.2.dp.toPx(), 1.8.dp.toPx())
+                        else floatArrayOf(3.0.dp.toPx(), 2.0.dp.toPx()),
+                    )
+                } else null
+                drawCircle(
+                    color = strokeColor,
+                    radius = radiusPx,
+                    style = Stroke(width = 1.5.dp.toPx(), pathEffect = dash),
                 )
             }
-            Text(
-                text = label,
-                color = tint,
-                style = DesktopTheme.label,
-                maxLines = 1,
-            )
-            Text(
-                text = formatted,
-                color = if (active) DesktopTheme.ink else DesktopTheme.inkMuted,
-                style = DesktopTheme.numeric,
-                maxLines = 1,
-            )
         }
         DesktopTooltip(
             label = "$tierName \u2014 $formatted pt \u00b7 Right-click to adjust",
@@ -307,14 +307,15 @@ internal fun FocusEraserChipButton(
     var open by remember { mutableStateOf(false) }
     val guard = remember { DismissGuard() }
     val provider = com.mobixournal.desktop.shell.rememberFocusPopupProvider(dock)
-    val vertical = dock.isVertical
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    val isWhole = state.tools.current == DesktopTool.ERASER_WHOLE
+    val strokeColor = if (open) DesktopTheme.accent else DesktopTheme.chromeInk
+    val formatted = formatEraserPt(state.eraserWidth)
     Box {
-        Row(
+        Box(
             Modifier
-                .height(26.dp)
-                .then(if (vertical) Modifier.width(26.dp) else Modifier)
+                .size(26.dp)
                 .clip(DesktopTheme.controlShape)
                 .background(
                     when { open -> DesktopTheme.recessed; hovered -> DesktopTheme.hoverSlot; else -> Color.Transparent },
@@ -324,19 +325,21 @@ internal fun FocusEraserChipButton(
                 .clickable(interactionSource = interactions, indication = null, role = Role.Button) {
                     if (open) open = false else if (guard.mayOpen(Unit)) open = true
                 }
-                .padding(horizontal = if (vertical) 0.dp else 6.dp)
                 .semantics { contentDescription = "Eraser size" },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (vertical) Arrangement.Center else Arrangement.spacedBy(4.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(12.dp).clip(CircleShape).border(1.4.dp, DesktopTheme.chromeInk, CircleShape))
-            if (!vertical) {
-                Text(String.format(Locale.ROOT, "%.0f", state.eraserWidth), color = DesktopTheme.inkSecondary, style = DesktopTheme.numeric)
+            Canvas(Modifier.size(16.dp)) {
+                val dash = if (isWhole) PathEffect.dashPathEffect(floatArrayOf(3.0.dp.toPx(), 2.0.dp.toPx())) else null
+                drawCircle(
+                    color = strokeColor,
+                    radius = 5.dp.toPx(),
+                    style = Stroke(width = 1.5.dp.toPx(), pathEffect = dash),
+                )
             }
         }
-        DesktopTooltip(label = "Eraser size", visible = hovered && !open)
+        DesktopTooltip(label = "Eraser size \u2014 $formatted pt", visible = hovered && !open)
         if (open) {
-            com.mobixournal.desktop.shell.FocusPopupList(provider, { guard.closed(Unit); open = false }, minWidth = 172.dp) {
+            com.mobixournal.desktop.shell.FocusPopupList(provider, { guard.closed(Unit); open = false }, minWidth = 112.dp) {
                 Text("Eraser size", color = DesktopTheme.inkMuted, style = DesktopTheme.label, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                 DesktopToolbarEraser(
                     eraserWidth = state.eraserWidth,
@@ -344,6 +347,7 @@ internal fun FocusEraserChipButton(
                     onWidth = { state.pickWidth(it); open = false },
                     onRedefineSlot = state::redefineEraserSlot,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                    isWhole = isWhole,
                 )
             }
         }

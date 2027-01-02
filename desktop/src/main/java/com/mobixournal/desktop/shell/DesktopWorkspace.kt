@@ -163,6 +163,7 @@ internal fun WorkspaceCanvas(
                 onAlign = { align -> state.textBox.setAlign(align) },
                 onCommit = { state.textBox.commit(tab, state::edited) },
                 onDismissOutside = { state.textBox.dismissOutside(tab, state::edited) },
+                focusTick = state.textBox.focusRequestTick,
             ),
             pen = tablet?.pen,
             packets = tablet?.packets,

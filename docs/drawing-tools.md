@@ -234,9 +234,7 @@ shared across both `STANDARD` and `WHOLE_STROKE` modes. Both shells compute the 
 `effectiveEraserRadiusPt(diameterPt, mode, zoom)` (`diameterPt / 2`, floored at `1 pt`, with no hidden
 whole-stroke minimum) and render a matching **dual-contrast hollow circle** (white halo + dark ring) at
 that exact radius — **solid** for partial erasing and **dashed** for whole-stroke erasing — during both
-hover and active drag. On Android, the top-bar badge and `SizeOnlyPopup` expose the `S / M / L` slots for
-both eraser tools; on Desktop, the toolbar and Focus Deck show dedicated eraser-size controls (right-click
-a slot to adjust its diameter) with no colour or line-style controls. **Layer management** (`LayerOps`, pure, tested) adds/
+hover and active drag. On Android, the top-bar badge and icon-only `SizeOnlyPopup` expose the `S / M / L` slots for both eraser tools without inline numbers; on Desktop, the toolbar and Focus Deck show three icon-only hollow-circle buttons (solid for partial, dashed for whole-stroke; exact diameter in tooltips, right-click a slot to adjust) with no colour or line-style controls. **Layer management** (`LayerOps`, pure, tested) adds/
 deletes/renames/reorders/merges-down layers and moves a selection between them (all undoable;
 `mergeDown` appends the upper layer's elements after the lower one's so z-order survives, keeps the
 lower layer's name and attributes, and drops the emptied upper layer). Moving a selection leaves its

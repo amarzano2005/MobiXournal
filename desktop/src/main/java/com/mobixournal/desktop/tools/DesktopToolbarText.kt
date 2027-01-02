@@ -177,6 +177,7 @@ private fun ToolbarTextControlsRow(
             decimals = 0,
             height = 24.dp,
             modifier = Modifier.width(56.dp),
+            onCommitDone = { textBox.requestFocus() },
         )
         ToolbarSep()
         TextStyleToggles(isBold, isItalic, isUnderline, isStrike, textBox)

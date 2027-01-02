@@ -332,6 +332,7 @@ private fun ToolbarToolsRow(
                 eraserWidths = state.eraserWidths,
                 onWidth = state::pickWidth,
                 onRedefineSlot = state::redefineEraserSlot,
+                isWhole = tool == DesktopTool.ERASER_WHOLE,
             )
         } else {
             DesktopToolbarInk(

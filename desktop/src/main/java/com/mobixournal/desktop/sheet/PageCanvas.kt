@@ -355,12 +355,11 @@ internal fun SheetCanvas(
     onEdited: (Int) -> Unit,
     hud: HudUi = HudUi(),
     hasPacketSource: Boolean = false,
+    navigation: DesktopNavigationState = LocalNavigationState.current,
+    scroller: SmoothScroller = rememberSmoothScroller(),
 ) {
     // The pen's pointer: a ring the size of the tool instead of the desktop's arrow (`SheetMark`).
     val mark = sheetMark(tool, ink, shapeInk, sheet, density, pointer, eraserWidth)
-    val navigation = LocalNavigationState.current
-    val scroller = rememberSmoothScroller()
-    DisposableEffect(tab) { onDispose { scroller.cancel() } }
     val overPage = rememberOverPage(pointer, sheet, density)
     val overPdfWord = remember(tab, pointer, sheet, density, tool, panMode) {
         derivedStateOf { isOverPdfWord(tab, pointer.hover.value, sheet, density, tool, panMode) }

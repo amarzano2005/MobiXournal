@@ -1,15 +1,12 @@
 package com.mobixournal.desktop.tools
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -22,7 +19,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -35,10 +31,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -77,8 +72,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.TextAlign
@@ -109,6 +102,7 @@ data class TextBoxUi(
     val onAlign: (TextAlign) -> Unit = {},
     val onCommit: () -> Unit = {},
     val onDismissOutside: () -> Unit = {},
+    val focusTick: Int = 0,
 )
 
 /**
@@ -152,22 +146,25 @@ internal fun TextBoxHost(
         }
     }
 
-    val visual = rememberRichVisualTransformation(box, zoom, density, densityObj.fontScale)
+    var fieldFocused by remember { mutableStateOf(false) }
+    var borderMoveActive by remember { mutableStateOf(false) }
+    LaunchedEffect(textUi.focusTick) {
+        if (textUi.focusTick > 0) runCatching { focus.requestFocus() }
+    }
+
+    val visual = rememberRichVisualTransformation(box, zoom, density, densityObj.fontScale, showUnfocusedSelection = !fieldFocused)
     val scalePx = (zoom * density).coerceAtLeast(0.1f)
     val hasFrame = box.widthPt != null
     val padPx = if (hasFrame) with(densityObj) { TEXT_FRAME_PAD.roundToPx() } else 0
     val widthMod = if (box.widthPt != null) Modifier.requiredWidth((box.widthPt.toFloat() * zoom).dp) else Modifier.wrapContentWidth(unbounded = true)
     val minHMod = Modifier.requiredHeightIn(min = textFrameMinHeight(box, zoom).dp)
-    val frameBorderMod = if (hasFrame) textFrameModifier() else Modifier
+    val frameBorderMod = if (hasFrame) textFrameModifier(borderMoveActive) else Modifier
 
-    var frameHovered by remember { mutableStateOf(false) }
     Box(
         modifier
             .then(barrier)
             .wrapContentSize(align = Alignment.TopStart, unbounded = true)
-            .offset { IntOffset(leftPx - padPx, topPx - padPx) }
-            .onPointerEvent(PointerEventType.Enter) { frameHovered = true }
-            .onPointerEvent(PointerEventType.Exit) { frameHovered = false },
+            .offset { IntOffset(leftPx - padPx, topPx - padPx) },
     ) {
         Box(frameBorderMod) {
             val selectionColors = remember(DesktopTheme.accent) {
@@ -183,14 +180,19 @@ internal fun TextBoxHost(
                     textStyle = style,
                     cursorBrush = SolidColor(DesktopTheme.accent),
                     visualTransformation = visual,
-                    modifier = Modifier.focusRequester(focus).then(widthMod).then(minHMod).onPreviewKeyEvent { handleTextShortcut(it, textUi) },
+                    modifier = Modifier
+                        .focusRequester(focus)
+                        .onFocusChanged { fieldFocused = it.isFocused }
+                        .then(widthMod)
+                        .then(minHMod)
+                        .onPreviewKeyEvent { handleTextShortcut(it, textUi) },
                 )
             }
         }
-        // The handles sit on the outer edge of the frame, as on mobile. The matched box keeps
-        // their measured size out of the frame's own layout, so the border stays its true width.
+        // The handles and draggable perimeter strips sit on the outer edge of the frame. The matched box
+        // keeps their measured size out of the frame's own layout, so the border stays its true width.
         Box(Modifier.matchParentSize()) {
-            TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi, frameHovered, onDragCursor, onEdgeScroll)
+            TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi, hasFrame, { borderMoveActive = it }, onDragCursor, onEdgeScroll)
         }
     }
 }
@@ -230,13 +232,16 @@ private fun rememberRichVisualTransformation(
     zoom: Float,
     density: Float,
     fontScale: Float,
+    showUnfocusedSelection: Boolean = false,
 ): VisualTransformation {
     val selTint = DesktopTheme.accent.copy(alpha = 0.38f)
+    val unfocusedTint = DesktopTheme.accent.copy(alpha = 0.22f)
     val hasHighlight = box.runs?.any { it.highlightColor != null } == true
-    val selKey = if (hasHighlight) box.typing.selection else TextRange.Zero
-    return remember(box.runs, box.text, box.listKind, box.font, box.size, box.colour, zoom, density, fontScale, selKey, selTint) {
+    val selKey = if (hasHighlight || showUnfocusedSelection) box.typing.selection else TextRange.Zero
+    return remember(box.runs, box.text, box.listKind, box.font, box.size, box.colour, zoom, density, fontScale, selKey, selTint, unfocusedTint, showUnfocusedSelection) {
         val runs = box.runs
-        if (runs == null && box.listKind == TextListKind.NONE) {
+        val needsUnfocused = showUnfocusedSelection && !selKey.collapsed
+        if (runs == null && box.listKind == TextListKind.NONE && !needsUnfocused) {
             VisualTransformation.None
         } else {
             val base = if (runs != null) {
@@ -254,34 +259,7 @@ private fun rememberRichVisualTransformation(
             } else {
                 AnnotatedString(box.text)
             }
-            val withSelection = if (!selKey.collapsed && runs != null) {
-                val minSel = minOf(selKey.start, selKey.end).coerceIn(0, box.text.length)
-                val maxSel = maxOf(selKey.start, selKey.end).coerceIn(0, box.text.length)
-                androidx.compose.ui.text.buildAnnotatedString {
-                    append(base)
-                    var offset = 0
-                    for (run in runs) {
-                        val rEnd = offset + run.text.length
-                        val hl = run.highlightColor
-                        if (hl != null && rEnd > minSel && offset < maxSel) {
-                            val s = maxOf(offset, minSel)
-                            val e = minOf(rEnd, maxSel)
-                            if (e > s) {
-                                addStyle(
-                                    androidx.compose.ui.text.SpanStyle(
-                                        background = selTint.compositeOver(Color(hl)),
-                                    ),
-                                    s,
-                                    e,
-                                )
-                            }
-                        }
-                        offset = rEnd
-                    }
-                }
-            } else {
-                base
-            }
+            val withSelection = applySelectionOverlay(base, runs, box.text.length, selKey, selTint, unfocusedTint, needsUnfocused)
             val (finalAnnotated, mapping) = DesktopRichText.toListVisualAnnotatedString(
                 annotated = withSelection,
                 rawText = box.text,
@@ -298,15 +276,54 @@ private fun rememberRichVisualTransformation(
     }
 }
 
+private fun applySelectionOverlay(
+    base: AnnotatedString,
+    runs: List<com.mobixournal.format.model.TextRun>?,
+    textLength: Int,
+    selKey: TextRange,
+    selTint: Color,
+    unfocusedTint: Color,
+    showUnfocused: Boolean,
+): AnnotatedString {
+    if (selKey.collapsed) return base
+    val minSel = minOf(selKey.start, selKey.end).coerceIn(0, textLength)
+    val maxSel = maxOf(selKey.start, selKey.end).coerceIn(0, textLength)
+    if (maxSel <= minSel) return base
+    return androidx.compose.ui.text.buildAnnotatedString {
+        append(base)
+        if (showUnfocused) {
+            addStyle(androidx.compose.ui.text.SpanStyle(background = unfocusedTint), minSel, maxSel)
+        }
+        if (runs != null) {
+            val tint = if (showUnfocused) unfocusedTint else selTint
+            var offset = 0
+            for (run in runs) {
+                val rEnd = offset + run.text.length
+                val hl = run.highlightColor
+                if (hl != null && rEnd > minSel && offset < maxSel) {
+                    val s = maxOf(offset, minSel)
+                    val e = minOf(rEnd, maxSel)
+                    if (e > s) {
+                        addStyle(androidx.compose.ui.text.SpanStyle(background = tint.compositeOver(Color(hl))), s, e)
+                    }
+                }
+                offset = rEnd
+            }
+        }
+    }
+}
+
 private val HANDLE_HIT = 18.dp
 private val HANDLE_BORDER = Color.White.copy(alpha = 0.9f)
 private val TEXT_FRAME_PAD = 8.dp
 private val TEXT_FRAME_MIN_HEIGHT = 28.dp
-private val MOVE_PILL_HEIGHT = 20.dp
-private val MOVE_PILL_LIFT = 20.dp
+private val BORDER_MOVE_BAND = 10.dp
+private val BORDER_MOVE_OUTSET = 4.dp
+private val BORDER_MOVE_BAND_UNFRAMED = 8.dp
+private val BORDER_MOVE_OUTSET_UNFRAMED = 6.dp
 
-private fun textFrameModifier(): Modifier = Modifier
-    .border(1.dp, DesktopTheme.accent.copy(alpha = 0.78f), DesktopTheme.controlShape)
+private fun textFrameModifier(emphasized: Boolean): Modifier = Modifier
+    .border(1.dp, DesktopTheme.accent.copy(alpha = if (emphasized) 1f else 0.78f), DesktopTheme.controlShape)
     .background(Color.White.copy(alpha = 0.03f), DesktopTheme.controlShape)
     .padding(TEXT_FRAME_PAD)
 
@@ -319,7 +336,8 @@ private fun BoxScope.TextBoxHandles(
     widthPt: Double,
     scalePx: Float,
     textUi: TextBoxUi,
-    frameHovered: Boolean,
+    hasFrame: Boolean,
+    onBorderMoveActive: (Boolean) -> Unit,
     onDragCursor: (Int?) -> Unit,
     onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double>,
 ) {
@@ -349,13 +367,15 @@ private fun BoxScope.TextBoxHandles(
         latestOnResizeHeight(liveH)
     }
 
-    TopMovePillHandle(
+    // Perimeter drag strips sit below the resize grips in z-order so corners and edge resize handles win.
+    BorderMoveStrips(
         box = box,
+        hasFrame = hasFrame,
         scalePx = scalePx,
-        frameHovered = frameHovered,
         onMoveBy = latestOnMoveBy,
         onDragCursor = latestOnDragCursor,
         onEdgeScroll = onEdgeScroll,
+        onActiveChange = onBorderMoveActive,
     )
 
     ResizeGrip(Modifier.align(Alignment.TopStart).offset(x = (-9).dp, y = (-9).dp),
@@ -454,28 +474,27 @@ private fun EdgeMark(horizontal: Boolean) {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun BoxScope.TopMovePillHandle(
+private fun BoxScope.BorderMoveStrips(
     box: TextBoxDraft,
+    hasFrame: Boolean,
     scalePx: Float,
-    frameHovered: Boolean,
     onMoveBy: (Double, Double) -> Unit,
     onDragCursor: (Int?) -> Unit,
     onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double>,
+    onActiveChange: (Boolean) -> Unit,
 ) {
-    val latestScalePx by rememberUpdatedState(scalePx)
     val latestOnMoveBy by rememberUpdatedState(onMoveBy)
-    val latestOnDragCursor by rememberUpdatedState(onDragCursor)
     val latestOnEdgeScroll by rememberUpdatedState(onEdgeScroll)
-    var moveCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val latestOnActiveChange by rememberUpdatedState(onActiveChange)
     var dragging by remember { mutableStateOf(false) }
-    var pillHovered by remember { mutableStateOf(false) }
-    var graceVisible by remember { mutableStateOf(false) }
+    var hoveredCount by remember { mutableStateOf(0) }
     var pointerWin by remember { mutableStateOf(Offset.Zero) }
-    val barrier = pointerBarrier()
+    val key = box.tabKey to box.page
+    val band = if (hasFrame) BORDER_MOVE_BAND else BORDER_MOVE_BAND_UNFRAMED
+    val outset = if (hasFrame) BORDER_MOVE_OUTSET else BORDER_MOVE_OUTSET_UNFRAMED
 
-    LaunchedEffect(frameHovered, pillHovered, dragging) {
-        if (frameHovered || pillHovered || dragging) graceVisible = true
-        else if (graceVisible) { kotlinx.coroutines.delay(150L); graceVisible = false }
+    LaunchedEffect(dragging, hoveredCount) {
+        latestOnActiveChange(dragging || hoveredCount > 0)
     }
 
     LaunchedEffect(box.tabKey, box.page, dragging) {
@@ -491,64 +510,78 @@ private fun BoxScope.TopMovePillHandle(
         }
     }
 
-    if (!frameHovered && !pillHovered && !dragging && !graceVisible) return
+    val onHover: (Boolean) -> Unit = { entering ->
+        hoveredCount = (hoveredCount + if (entering) 1 else -1).coerceAtLeast(0)
+    }
+    val onDragState: (Boolean) -> Unit = { dragging = it }
+    val onPointerWin: (Offset) -> Unit = { pointerWin = it }
 
-    Row(
-        modifier = Modifier
+    val strips = listOf(
+        Modifier.align(Alignment.TopCenter).fillMaxWidth().height(band).offset(y = -outset).semantics { contentDescription = "Move text box" },
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(band).offset(y = outset),
+        Modifier.align(Alignment.CenterStart).fillMaxHeight().width(band).offset(x = -outset),
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(band).offset(x = outset),
+    )
+    for (stripMod in strips) {
+        BorderMoveStrip(stripMod, key, scalePx, onMoveBy, onDragCursor, onEdgeScroll, onHover, onDragState, onPointerWin)
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun BorderMoveStrip(
+    modifier: Modifier,
+    key: Any,
+    scalePx: Float,
+    onMoveBy: (Double, Double) -> Unit,
+    onDragCursor: (Int?) -> Unit,
+    onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double>,
+    onHover: (Boolean) -> Unit,
+    onDragState: (Boolean) -> Unit,
+    onPointerWin: (Offset) -> Unit,
+) {
+    val latestScalePx by rememberUpdatedState(scalePx)
+    val latestOnMoveBy by rememberUpdatedState(onMoveBy)
+    val latestOnDragCursor by rememberUpdatedState(onDragCursor)
+    val latestOnEdgeScroll by rememberUpdatedState(onEdgeScroll)
+    val latestOnHover by rememberUpdatedState(onHover)
+    val latestOnDragState by rememberUpdatedState(onDragState)
+    val latestOnPointerWin by rememberUpdatedState(onPointerWin)
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val barrier = pointerBarrier()
+
+    Box(
+        modifier
             .then(barrier)
-            .align(Alignment.TopCenter)
-            .offset(y = -MOVE_PILL_LIFT)
-            .height(MOVE_PILL_HEIGHT)
-            .clip(DesktopTheme.controlShape)
-            .background(DesktopTheme.accent, DesktopTheme.controlShape)
-            .border(1.dp, HANDLE_BORDER, DesktopTheme.controlShape)
-            .onGloballyPositioned { moveCoords = it }
-            .semantics { contentDescription = "Move text box" }
-            .onPointerEvent(PointerEventType.Enter) { pillHovered = true }
-            .onPointerEvent(PointerEventType.Exit) { pillHovered = false }
+            .onGloballyPositioned { coords = it }
+            .onPointerEvent(PointerEventType.Enter) { latestOnHover(true) }
+            .onPointerEvent(PointerEventType.Exit) { latestOnHover(false) }
             .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)))
             .onPointerEvent(PointerEventType.Press) { latestOnDragCursor(Cursor.MOVE_CURSOR) }
             .onPointerEvent(PointerEventType.Release) { latestOnDragCursor(null) }
-            .pointerInput(box.tabKey, box.page) {
+            .pointerInput(key) {
                 var lastPos = Offset.Zero
                 detectDragGestures(
                     onDragStart = { start ->
                         latestOnDragCursor(Cursor.MOVE_CURSOR)
-                        lastPos = moveCoords?.localToWindow(start) ?: start
-                        pointerWin = lastPos
+                        lastPos = coords?.localToWindow(start) ?: start
+                        latestOnPointerWin(lastPos)
                         latestOnEdgeScroll(lastPos.x, lastPos.y, 0f)
-                        dragging = true
+                        latestOnDragState(true)
                     },
-                    onDragEnd = { dragging = false; latestOnDragCursor(null) },
-                    onDragCancel = { dragging = false; latestOnDragCursor(null) },
+                    onDragEnd = { latestOnDragState(false); latestOnDragCursor(null) },
+                    onDragCancel = { latestOnDragState(false); latestOnDragCursor(null) },
                     onDrag = { change, _ ->
                         change.consume()
-                        val cur = moveCoords?.localToWindow(change.position) ?: change.position
-                        pointerWin = cur
-                        val s = latestScalePx
+                        val cur = coords?.localToWindow(change.position) ?: change.position
+                        latestOnPointerWin(cur)
+                        val s = latestScalePx.coerceAtLeast(0.001f)
                         latestOnMoveBy(((cur.x - lastPos.x) / s).toDouble(), ((cur.y - lastPos.y) / s).toDouble())
                         lastPos = cur
                     },
                 )
-            }
-            .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Canvas(Modifier.size(12.dp)) { drawChromeGlyph(ChromeGlyph.MOVE, DesktopTheme.onAccent) }
-        Text(
-            text = "Move",
-            color = DesktopTheme.onAccent,
-            style = DesktopTheme.handleLabel.copy(
-                lineHeightStyle = LineHeightStyle(
-                    alignment = LineHeightStyle.Alignment.Center,
-                    trim = LineHeightStyle.Trim.Both,
-                ),
-            ),
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
+            },
+    )
 }
 
 private fun handleTextShortcut(ev: androidx.compose.ui.input.key.KeyEvent, textUi: TextBoxUi): Boolean {

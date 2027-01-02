@@ -63,7 +63,6 @@ internal fun Modifier.sheetInput(
         else PointerIcon.Default,
     )
     .hoverTracking(pointer, followMouse)
-    .pageWheelScroll(tab, sheet, dialWheel, density, navigation, scroller, onFit, onViewport, edge = pointer.edge, onDialWheel = onDialWheel)
     .sheetGestures(
         tab, panMode, tool, ink, shapeInk, pen, sheet, pointer, draft, targets, onViewport, onEdited, eraserWidth = eraserWidth,
         hud = hud,
