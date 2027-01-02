@@ -273,6 +273,10 @@ Figures and replaced/shrunk drafts reset the smoothing and frozen chunks. The re
 retention.
 Backend path assembly/submission and the desktop bounds walk remain linear in stroke length; this is
 incremental geometry computation, not a claim of constant-time rendering for arbitrarily long ink.
+Desktop renders `Tool.HIGHLIGHTER` bands as single filled CCW winding paths (`InkGeometry.bandShapes`
+to `PageInk.bandPath`, cached as `Shapes.bandFill`) with `BlendMode.Multiply` rather than
+`PaintMode.STROKE`, bypassing Skia Ganesh D3D12 stroke-tessellator spike artifacts while preserving
+round, butt, and square caps with uniform single-pass multiply blending.
 On Android, `ElementRenderer` lays out plain and rich text at a zoom-invariant canonical scale (`TEXT_LAYOUT_SCALE = 4f`) with `SUBPIXEL_TEXT_FLAG | LINEAR_TEXT_FLAG | HINTING_OFF`, `RelativeSizeSpan`, and identity-cached `StaticLayout`s drawn via `canvas.scale`, `BackgroundRenderer` draws whole-page PDF/pixmap backdrops at exact float bounds so text and ink never wobble during zoom, and `InlineTextBoxOverlay` suppresses `ViewportReportThrottle` (`setInlineTextOverlayActive`) so pan/pinch updates stay locked to the page frame-by-frame.
 
 For live stylus ink on Android, `CanvasLowLatencyInk` pairs `androidx.input:input-motionprediction`

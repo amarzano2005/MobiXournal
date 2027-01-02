@@ -54,6 +54,18 @@ internal object PageInk {
         return taperShapesPath(InkGeometry.taperShapes(points, scale, offsetX = 0f, offsetY = 0f))
     }
 
+    /** Uniform highlighter band as one filled CCW winding path: [InkGeometry.bandShapes]. */
+    fun bandPath(
+        pts: List<StrokePoint>,
+        widthPt: Double,
+        scale: Float,
+        capStyle: String = "round",
+        smooth: Boolean = true,
+    ): Path {
+        val points = if (smooth && pts.size >= 3) smoothPointsForTaper(pts) else pts
+        return taperShapesPath(InkGeometry.bandShapes(points, widthPt, scale, capStyle))
+    }
+
     fun taperShapesPath(shapes: InkGeometry.TaperShapes): Path {
         val discs = shapes.discs
         val quads = shapes.quads

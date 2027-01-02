@@ -42,6 +42,7 @@ internal object StrokePathCache {
         val taper: Path?,
         val bandWidthPx: Float?,
         val taperChunks: List<Path>? = null,
+        val bandFill: Path? = null,
     )
 
     private val smoothing = IdentityLruCache<Any, IncrementalSmoothing>(32, 200_000) { it.points.size.toLong() }
@@ -89,6 +90,7 @@ internal object StrokePathCache {
         val bottom: Float,
         val smooth: Boolean = true,
         val figurePoints: List<StrokePoint>? = null,
+        val capStyle: String = "round",
     )
 
     /** A stroke is a figure when explicitly marked or when it has constant width and zero telemetry dtMs. */
@@ -121,7 +123,7 @@ internal object StrokePathCache {
             }
         }
         val pts = if (scale < LOW_ZOOM_LOD_SCALE) StrokeLod.simplifyForScale(stroke.points, scale) else stroke.points
-        val shapes = build(pts, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke), needsPolyline = needsPolyline)
+        val shapes = build(pts, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke), needsPolyline = needsPolyline, capStyle = stroke.capStyle ?: "round")
         synchronized(this) {
             val perScale = byStroke[stroke].orEmpty()
             // Filled by another lane while this one was building: its geometry is already the answer.
@@ -139,7 +141,7 @@ internal object StrokePathCache {
     /** Build stroke geometry without polluting [byStroke] (used for sidebar thumbnails). */
     fun uncached(stroke: Stroke, scale: Float, needsPolyline: Boolean = false): Shapes {
         val pts = if (scale < LOW_ZOOM_LOD_SCALE) StrokeLod.simplifyForScale(stroke.points, scale) else stroke.points
-        return build(pts, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke), needsPolyline = needsPolyline)
+        return build(pts, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke), needsPolyline = needsPolyline, capStyle = stroke.capStyle ?: "round")
     }
 
     /**
@@ -159,6 +161,7 @@ internal object StrokePathCache {
         scale: Float,
         smooth: Boolean = true,
         needsPolyline: Boolean = false,
+        capStyle: String = "round",
     ): Shapes {
         // One numeric pass for the box: a fraction of the cost of building the path it guards against
         // rebuilding, and it is the only part of a draft that changes for every figure that is dragged.
@@ -182,6 +185,7 @@ internal object StrokePathCache {
             points.size, scale, tool, lineStyle, left, top, right, bottom, smooth,
             // A straight figure can change direction while retaining the same extent and point count.
             figurePoints = points.takeUnless { smooth },
+            capStyle = capStyle,
         )
         val perDraft = byDraft[identity].orEmpty()
         perDraft[key]?.let {
@@ -195,7 +199,7 @@ internal object StrokePathCache {
         val draftTaper = if (isPressure && sampled != null) {
             draftTapers[identity] ?: IncrementalDraftTaper()
         } else null
-        val shapes = build(points, tool, lineStyle, scale, smooth, sampled, draftTaper, needsPolyline)
+        val shapes = build(points, tool, lineStyle, scale, smooth, sampled, draftTaper, needsPolyline, capStyle)
         if (draftTaper != null) draftTapers.put(identity, draftTaper)
         val retained = if (perDraft.size >= 4) emptyMap() else perDraft
         byDraft.put(identity, retained + (key to Cached(shapes, geometryWeight(points, shapes))))
@@ -203,7 +207,7 @@ internal object StrokePathCache {
     }
 
     private fun geometryWeight(points: List<StrokePoint>, shapes: Shapes): Long =
-        points.size.toLong() * if (shapes.taper == null && shapes.taperChunks == null) 1 else 2
+        points.size.toLong() * if (shapes.taper == null && shapes.taperChunks == null && shapes.bandFill == null) 1 else 2
 
     /**
      * Diagnose-only: the draft's incremental geometry against a **full rebuild** of the same samples.
@@ -257,10 +261,12 @@ internal object StrokePathCache {
         sampled: IncrementalSmoothing? = null,
         draftTaper: IncrementalDraftTaper? = null,
         needsPolyline: Boolean = false,
+        capStyle: String = "round",
     ): Shapes {
         built.incrementAndGet()
-        val isPressureTaper = tool != Tool.HIGHLIGHTER && !InkGeometry.uniformWidth(points)
-        val polyline = if (!isPressureTaper || needsPolyline) {
+        val isHighlighter = tool == Tool.HIGHLIGHTER
+        val isPressureTaper = !isHighlighter && !InkGeometry.uniformWidth(points)
+        val polyline = if ((!isPressureTaper && !isHighlighter) || needsPolyline) {
             PageInk.polyline(points, scale, smooth = smooth, curves = sampled?.curves)
         } else {
             null
@@ -279,12 +285,19 @@ internal object StrokePathCache {
                 taper = PageInk.taperPath(points, scale, smooth = smooth)
             }
         }
-        val band = if (tool == Tool.HIGHLIGHTER) {
-            (InkGeometry.bandWidth(points) * scale).toFloat().coerceAtLeast(0.5f)
-        } else {
-            null
+        var band: Float? = null
+        var bandFill: Path? = null
+        if (isHighlighter) {
+            val bandPt = InkGeometry.bandWidth(points)
+            band = (bandPt * scale).toFloat().coerceAtLeast(0.5f)
+            bandFill = if (sampled != null) {
+                if (DesktopDiagnostics.enabled) auditDraft(points, sampled)
+                PageInk.taperShapesPath(InkGeometry.bandShapes(sampled.points, bandPt, scale, capStyle))
+            } else {
+                PageInk.bandPath(points, bandPt, scale, capStyle, smooth = smooth)
+            }
         }
-        return Shapes(polyline, taper, band, taperChunks)
+        return Shapes(polyline, taper, band, taperChunks, bandFill)
     }
 
     /** Drop everything — the window's own tests measure that a cache cannot outlive its page. */

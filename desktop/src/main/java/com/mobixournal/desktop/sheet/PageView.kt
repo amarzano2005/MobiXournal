@@ -430,6 +430,7 @@ private fun DrawScope.drawKaraokeInk(
                     points = visible,
                     scale = scale,
                     needsPolyline = stroke.fill != null,
+                    capStyle = stroke.capStyle ?: "round",
                 )
                 drawStrokeShapes(stroke, shapes, scale, points = visible)
             }
@@ -482,8 +483,8 @@ internal fun DrawScope.drawStrokeShapes(
     }
 
     if (stroke.tool == Tool.HIGHLIGHTER) {
-        // One translucent band, multiplied into the paper: the marker reads over ink instead of
-        // veiling it, exactly as the Android painter's `drawBand` does.
+        // One translucent band filled as CCW convex primitives and multiplied into the paper,
+        // bypassing Skia Ganesh D3D12 stroke-tessellator spikes while preserving uniform alpha.
         if (InkGeometry.isZeroLength(pts)) {
             drawCircle(
                 color = color,
@@ -493,14 +494,11 @@ internal fun DrawScope.drawStrokeShapes(
             )
             return
         }
+        val fillBand = shapes.bandFill
+            ?: PageInk.bandPath(pts, InkGeometry.bandWidth(pts), scale, stroke.capStyle ?: "round")
         drawPath(
-            shapes.polyline ?: PageInk.polyline(pts, scale),
-            color,
-            style = Stroke(
-                width = shapes.bandWidthPx ?: 1f,
-                cap = cap,
-                join = StrokeJoin.Round,
-            ),
+            path = fillBand,
+            color = color,
             blendMode = BlendMode.Multiply,
         )
         return

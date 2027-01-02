@@ -2,6 +2,8 @@ package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.StrokePathCache
 import com.mobixournal.desktop.ink.of
+import com.mobixournal.desktop.sheet.drawStrokeShapes
+import androidx.compose.ui.graphics.asComposeCanvas
 
 import com.mobixournal.format.model.Stroke
 import org.junit.Assert.assertTrue
@@ -129,6 +131,72 @@ class StrokePathCacheTest {
 
         val markedFigure = hl.copy(extraAttrs = com.mobixournal.render.FigurePins.FIGURE_ATTRS)
         assertTrue(StrokePathCache.isFigure(markedFigure))
+    }
+
+    @Test
+    fun `highlighter caches filled bandFill and skips polyline unless requested`() {
+        val hl = Stroke(
+            Tool.HIGHLIGHTER, 0x78FFFF00, "round",
+            listOf(
+                StrokePoint(20.0, 40.0, 19.84),
+                StrokePoint(60.0, 42.0, 19.84),
+                StrokePoint(100.0, 39.0, 19.84),
+            ),
+            uniformWidth = true,
+        )
+        val cached = StrokePathCache.of(hl, 1f)
+        assertEquals(null, cached.polyline)
+        assertTrue(cached.bandFill != null)
+        assertSame(cached, StrokePathCache.of(hl, 1f))
+        val withPoly = StrokePathCache.of(hl, 1f, needsPolyline = true)
+        assertTrue(withPoly.polyline != null)
+        assertTrue(withPoly.bandFill != null)
+    }
+
+    @Test
+    fun `filled highlighter multiplies uniformly with zero double-multiply seams`() {
+        val w = 220
+        val h = 100
+        val hl = Stroke(
+            Tool.HIGHLIGHTER, 0x78FFFF00, "round",
+            listOf(
+                StrokePoint(24.0, 50.0, 19.84),
+                StrokePoint(60.0, 46.0, 19.84),
+                StrokePoint(100.0, 54.0, 19.84),
+                StrokePoint(140.0, 48.0, 19.84),
+                StrokePoint(180.0, 50.0, 19.84),
+            ),
+            uniformWidth = true,
+        )
+        val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
+        try {
+            androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
+                density = androidx.compose.ui.unit.Density(1f),
+                layoutDirection = androidx.compose.ui.unit.LayoutDirection.Ltr,
+                canvas = surface.canvas.asComposeCanvas(),
+                size = androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat()),
+            ) {
+                drawRect(androidx.compose.ui.graphics.Color.White)
+                val shapes = StrokePathCache.of(hl, 1f)
+                drawStrokeShapes(hl, shapes, 1f)
+            }
+            val bmp = org.jetbrains.skia.Bitmap().apply {
+                allocN32Pixels(w, h, false)
+                check(surface.readPixels(this, 0, 0))
+            }
+            val interiorBlues = HashSet<Int>()
+            for (x in 40..165) {
+                val argb = bmp.getColor(x, 50)
+                val r = (argb ushr 16) and 0xFF
+                val g = (argb ushr 8) and 0xFF
+                val b = argb and 0xFF
+                assertTrue("interior pixel ($x, 50) must be yellow on white: r=$r g=$g b=$b", r == 255 && g == 255 && b < 200)
+                interiorBlues += b
+            }
+            assertEquals("single-pass CCW band fill must not stack alpha: $interiorBlues", 1, interiorBlues.size)
+        } finally {
+            surface.close()
+        }
     }
 
     private companion object {

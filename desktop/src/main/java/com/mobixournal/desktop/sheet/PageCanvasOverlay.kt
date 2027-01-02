@@ -265,6 +265,7 @@ private fun DrawScope.paintDraftPreviews(
                 points = draftStroke.points,
                 scale = pxPerPt,
                 smooth = !isFigure,
+                capStyle = draftStroke.capStyle ?: "round",
             )
             drawStrokeShapes(draftStroke, shapes, pxPerPt)
         }

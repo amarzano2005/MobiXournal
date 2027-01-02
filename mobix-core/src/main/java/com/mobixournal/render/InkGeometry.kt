@@ -302,4 +302,96 @@ object InkGeometry {
         out[k++] = y0 + r0 * ry
         return k
     }
+
+    /**
+     * Build non-self-intersecting CCW convex primitives (join/cap discs and segment quads) for a
+     * uniform-width highlighter band in **screen px**, matching `writeBitangentQuad` winding so
+     * `FillType.WINDING` fills the whole band once with zero double-multiply seams.
+     *
+     * Supports `"round"` (discs at all vertices), `"butt"` (interior join discs only, flush ends),
+     * and `"square"` (endpoints extended by half-width along end tangents, interior join discs only).
+     */
+    fun bandShapes(
+        pts: List<StrokePoint>,
+        widthPt: Double,
+        scale: Float,
+        capStyle: String = "round",
+        offsetX: Float = 0f,
+        offsetY: Float = 0f,
+    ): TaperShapes {
+        if (pts.size < 2) return TaperShapes.EMPTY
+        val r = ((widthPt * scale) / 2.0).toFloat().coerceAtLeast(0.25f)
+        val vx = FloatArray(pts.size)
+        val vy = FloatArray(pts.size)
+        var m = 0
+        for (p in pts) {
+            val px = offsetX + (p.x * scale).toFloat()
+            val py = offsetY + (p.y * scale).toFloat()
+            if (m == 0 || hypot(px - vx[m - 1], py - vy[m - 1]) > 1e-4f) {
+                vx[m] = px
+                vy[m] = py
+                m++
+            }
+        }
+        if (m < 2) {
+            return when (capStyle) {
+                "butt" -> TaperShapes.EMPTY
+                "square" -> {
+                    val x = vx[0]
+                    val y = vy[0]
+                    TaperShapes(
+                        FloatArray(0),
+                        floatArrayOf(x - r, y + r, x + r, y + r, x + r, y - r, x - r, y - r),
+                    )
+                }
+                else -> TaperShapes(floatArrayOf(vx[0], vy[0], r), FloatArray(0))
+            }
+        }
+        if (capStyle == "square") {
+            val sdx = vx[1] - vx[0]
+            val sdy = vy[1] - vy[0]
+            val sd = hypot(sdx, sdy)
+            if (sd > 0f) {
+                vx[0] -= (sdx / sd) * r
+                vy[0] -= (sdy / sd) * r
+            }
+            val edx = vx[m - 1] - vx[m - 2]
+            val edy = vy[m - 1] - vy[m - 2]
+            val ed = hypot(edx, edy)
+            if (ed > 0f) {
+                vx[m - 1] += (edx / ed) * r
+                vy[m - 1] += (edy / ed) * r
+            }
+        }
+        val flushEnds = capStyle == "butt" || capStyle == "square"
+        val discStart = if (flushEnds) 1 else 0
+        val discEnd = if (flushEnds) m - 1 else m
+        val discCount = (discEnd - discStart).coerceAtLeast(0)
+        val discs = FloatArray(discCount * 3)
+        var dk = 0
+        for (i in discStart until discEnd) {
+            discs[dk++] = vx[i]
+            discs[dk++] = vy[i]
+            discs[dk++] = r
+        }
+        val quads = FloatArray((m - 1) * 8)
+        var qk = 0
+        for (i in 0 until m - 1) {
+            val dx = vx[i + 1] - vx[i]
+            val dy = vy[i + 1] - vy[i]
+            val d = hypot(dx, dy)
+            if (d <= 0f) continue
+            val nx = (-dy / d) * r
+            val ny = (dx / d) * r
+            quads[qk++] = vx[i] + nx
+            quads[qk++] = vy[i] + ny
+            quads[qk++] = vx[i + 1] + nx
+            quads[qk++] = vy[i + 1] + ny
+            quads[qk++] = vx[i + 1] - nx
+            quads[qk++] = vy[i + 1] - ny
+            quads[qk++] = vx[i] - nx
+            quads[qk++] = vy[i] - ny
+        }
+        return TaperShapes(discs, if (qk == quads.size) quads else quads.copyOf(qk))
+    }
 }

@@ -64,4 +64,64 @@ class InkGeometryTest {
         assertEquals(InkGeometry.RenderMode.Band, InkGeometry.renderMode(Tool.HIGHLIGHTER, LineStyle.PLAIN))
         assertEquals(InkGeometry.RenderMode.Pressure, InkGeometry.renderMode(Tool.PEN, LineStyle.PLAIN))
     }
+
+    @Test
+    fun `bandShapes round emits disc per deduplicated vertex and CCW quad per segment`() {
+        val pts = listOf(point(10.0, 20.0, 12.0), point(30.0, 20.0, 12.0), point(50.0, 40.0, 12.0))
+        val shapes = InkGeometry.bandShapes(pts, widthPt = 12.0, scale = 1f, capStyle = "round")
+        assertEquals(3 * 3, shapes.discs.size)
+        assertEquals(2 * 8, shapes.quads.size)
+        // First horizontal segment right: (10,26) -> (30,26) -> (30,14) -> (10,14)
+        assertArrayEquals(
+            floatArrayOf(10f, 26f, 30f, 26f, 30f, 14f, 10f, 14f),
+            shapes.quads.copyOfRange(0, 8),
+            1e-4f,
+        )
+    }
+
+    @Test
+    fun `bandShapes butt emits flush rectangle on two points and interior join disc on three`() {
+        val two = listOf(point(10.0, 20.0, 10.0), point(50.0, 20.0, 10.0))
+        val straight = InkGeometry.bandShapes(two, widthPt = 10.0, scale = 1f, capStyle = "butt")
+        assertEquals(0, straight.discs.size)
+        assertArrayEquals(
+            floatArrayOf(10f, 25f, 50f, 25f, 50f, 15f, 10f, 15f),
+            straight.quads,
+            1e-4f,
+        )
+        val three = listOf(point(10.0, 20.0, 10.0), point(30.0, 20.0, 10.0), point(30.0, 40.0, 10.0))
+        val bent = InkGeometry.bandShapes(three, widthPt = 10.0, scale = 1f, capStyle = "butt")
+        assertEquals(3, bent.discs.size)
+        assertEquals(30f, bent.discs[0], 1e-4f)
+        assertEquals(20f, bent.discs[1], 1e-4f)
+        assertEquals(5f, bent.discs[2], 1e-4f)
+        assertEquals(2 * 8, bent.quads.size)
+    }
+
+    @Test
+    fun `bandShapes square extends endpoints by half width and omits end discs`() {
+        val two = listOf(point(10.0, 20.0, 10.0), point(50.0, 20.0, 10.0))
+        val shapes = InkGeometry.bandShapes(two, widthPt = 10.0, scale = 1f, capStyle = "square")
+        assertEquals(0, shapes.discs.size)
+        assertArrayEquals(
+            floatArrayOf(5f, 25f, 55f, 25f, 55f, 15f, 5f, 15f),
+            shapes.quads,
+            1e-4f,
+        )
+    }
+
+    @Test
+    fun `bandShapes deduplicates coincident points without NaN`() {
+        val pts = listOf(point(10.0, 20.0, 8.0), point(10.0, 20.0, 8.0), point(40.0, 20.0, 8.0))
+        val shapes = InkGeometry.bandShapes(pts, widthPt = 8.0, scale = 1f, capStyle = "round")
+        assertEquals(2 * 3, shapes.discs.size)
+        assertEquals(8, shapes.quads.size)
+        assertTrue(shapes.quads.all { it.isFinite() })
+
+        val zero = listOf(point(10.0, 20.0, 8.0), point(10.0, 20.0, 8.0))
+        assertEquals(0, InkGeometry.bandShapes(zero, 8.0, 1f, "butt").discs.size)
+        assertEquals(0, InkGeometry.bandShapes(zero, 8.0, 1f, "butt").quads.size)
+        assertEquals(3, InkGeometry.bandShapes(zero, 8.0, 1f, "round").discs.size)
+        assertEquals(8, InkGeometry.bandShapes(zero, 8.0, 1f, "square").quads.size)
+    }
 }
