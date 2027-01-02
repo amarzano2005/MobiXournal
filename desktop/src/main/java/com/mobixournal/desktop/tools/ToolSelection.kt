@@ -104,7 +104,3 @@ internal const val RETIRED_PDF_TEXT_SELECT: String = "PDF_TEXT_SELECT"
 
 /** Retired background-flatten tool storage name, migrated to [DesktopTool.MARQUEE]. */
 internal const val RETIRED_BG_SELECT: String = "BG_SELECT"
-
-/** Hover tooltip text for a tool; keeps [DesktopTool.label] short while clarifying Hand's dual role. */
-internal fun DesktopTool.tooltipLabel(): String =
-    if (this == DesktopTool.HAND) "Hand — pan & select PDF text" else label

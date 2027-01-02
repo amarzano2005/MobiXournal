@@ -120,7 +120,7 @@ internal fun ToolbarToolButton(
                 ToolbarSlotChevron(active, Modifier.align(Alignment.BottomEnd).padding(end = 2.dp, bottom = 2.dp))
             }
         }
-        DesktopTooltip(label = tool.tooltipLabel(), shortcut = tool.shortcut, visible = hovered)
+        DesktopTooltip(label = tool.label, shortcut = tool.shortcut, visible = hovered)
     }
 }
 

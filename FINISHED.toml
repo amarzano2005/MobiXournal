@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "restore-desktop-hand-tooltip-label"
+title = "Restore desktop Hand tool tooltip label"
+description = "Removed DesktopTool.tooltipLabel() from ToolSelection.kt and switched DesktopToolbarSlots.kt and ToolStrips.kt back to tool.label so the Hand tool tooltip reads 'Hand' again. Removed the corresponding assertion/import in DesktopCursorTest.kt and updated docs/pdf.md. Verified :desktop:test (DesktopCursorTest.pdf* and ToolStripsTest*), :app:testGithubDebugUnitTest (DocsGuardTest, SourceStructureTest), and refreshed :desktop:createDistributable. No Android source changes."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2027-01-02
+completed = 2027-01-02
+tags = []
+design = "copy: restored concise English hover tooltip 'Hand' matching DesktopTool.HAND.label; docs: removed stale tooltip quote from docs/pdf.md; tests: updated DesktopCursorTest to assert DesktopTool.HAND.label only and verified DocsGuardTest/SourceStructureTest."
+
+[[task]]
 id = "retire-bg-select-pdf-cursor-and-private-backups"
 title = "Remove Select background, fix PDF text cursor mismatch, and move Desktop .bak backups to private store"
 description = "Removed DesktopTool.BG_SELECT and DesktopBackgroundSelection.kt (migrating RETIRED_BG_SELECT to MARQUEE in toolNamed); cleaned up DesktopTab, DesktopShellView, PageCanvasInput, PageCanvas, PageCanvasOverlay, PageSheetPaint, DesktopSelectionCommands, ToolGroups, DesktopToolbar, DesktopFocusDeckContent, StripItems, ShortcutFamilies, and ToolGlyphs. Retired EditorTool.BG_SELECT on Android (removed from MARQUEE_TOOLS and ShortcutCatalog active family, added to RETIRED_SHORTCUT_TOOLS and RingTools.LEGACY_ONLY_TOOLS, forced backgroundSelectMode=false in EditorScreen while keeping PageRegionRenderer for CanvasEyedropper) and updated CrossShellParityGuardTest. Fixed Desktop PDF text cursor mismatch by removing MARQUEE and LASSO from isOverPdfWord (PageCanvasPress.kt) and toolPointerIcon (DesktopCursor.kt); clarified Hand tooltip to 'Hand — pan & select PDF text' via tooltipLabel() while keeping DesktopTool.HAND.label='Hand'. Added DesktopBackupStore (DesktopHome/backups/<sha256>.bak, max 32 pruned oldest-first) and routed DesktopSaves.Staged.commit and DesktopCompaction through it with zero sibling .bak files created and read-only fallback for legacy sibling .bak files on restore. Updated docs (desktop-documents.md, data-path.md, guide-limitations.md, selection.md, pdf.md) and tests (DesktopBackupRestoreTest, DesktopCompactionTest, DesktopParityToolsTest, DesktopSelectionTest, ToolStripsTest, DesktopCursorTest, OpenFailureTest). Verified mobix-core guards, DocsGuardTest (35/35), SourceStructureTest, ToolGlyphCoverageTest, RingToolsTest, ShortcutCatalog*, Desktop targeted tests (93/95; 2 pre-existing unrelated failures: DesktopCursorTest hoverTracking Exit and ToolGroupsTest:244), :desktop:createDistributable, and signed Android release APK (scripts/release-apk.sh --fast)."
