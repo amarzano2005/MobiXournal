@@ -17,6 +17,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
@@ -614,37 +615,73 @@ class PagePictureTest {
         }
     }
 
+    private fun readPixels(surface: org.jetbrains.skia.Surface): IntArray {
+        val info = org.jetbrains.skia.ImageInfo.makeN32Premul(surface.width, surface.height)
+        val bitmap = org.jetbrains.skia.Bitmap()
+        bitmap.allocPixels(info)
+        surface.readPixels(bitmap, 0, 0)
+        val out = IntArray(surface.width * surface.height)
+        var i = 0
+        for (y in 0 until surface.height) {
+            for (x in 0 until surface.width) out[i++] = bitmap.getColor(x, y)
+        }
+        bitmap.close()
+        return out
+    }
+
+    private fun captureMeasurer(): androidx.compose.ui.text.TextMeasurer {
+        lateinit var captured: androidx.compose.ui.text.TextMeasurer
+        val scene = ImageComposeScene(16, 16, Density(1f)) {
+            captured = rememberTextMeasurer()
+        }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        return captured
+    }
+
+    private fun drawOnSurface(
+        surface: org.jetbrains.skia.Surface,
+        block: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit,
+    ): IntArray {
+        val canvas = surface.canvas
+        canvas.clear(0x00000000)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
+            density = Density(1f),
+            layoutDirection = androidx.compose.ui.unit.LayoutDirection.Ltr,
+            canvas = canvas.asComposeCanvas(),
+            size = androidx.compose.ui.geometry.Size(surface.width.toFloat(), surface.height.toFloat()),
+            block = block,
+        )
+        return readPixels(surface)
+    }
+
     @Test
     fun `viewport surface cache blits steady frames stamps appended tails and matches direct paint`() {
         val initial = page(strokes = 120)
         val picture = PagePicture()
-        val shot = mutableStateOf(initial)
-        val tick = mutableStateOf(0)
-        val viewport = mutableStateOf(Viewport(zoom = 1f))
-        val scene = ImageComposeScene(width, height, Density(1f)) {
-            val measurer = rememberTextMeasurer()
-            Canvas(Modifier.fillMaxSize()) {
-                tick.value
-                picture.draw(this, shot.value, viewport.value, 1f, 1f, null, emptySet(), measurer)
-            }
-        }
+        val measurer = captureMeasurer()
+        val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(width, height)
+        val directSurface = org.jetbrains.skia.Surface.makeRasterN32Premul(width, height)
         try {
+            var currentPage = initial
+            var currentViewport = Viewport(zoom = 1f)
+            fun render(): IntArray = drawOnSurface(surface) {
+                picture.draw(this, currentPage, currentViewport, 1f, 1f, null, emptySet(), measurer)
+            }
             // Frame 1 settles; frame 2 builds the offscreen surface and blits it; frame 3 hits cache.
-            frame(scene)
+            render()
             assertEquals("first frame replays directly before settling", 0, picture.surfaceBuilds)
-            tick.value = 1
-            val cachedFrame = frame(scene)
+            val cachedFrame = render()
             assertEquals("second identical frame populates viewport surface", 1, picture.surfaceBuilds)
             assertEquals(1, picture.surfaceBlits)
-            tick.value = 2
-            frame(scene)
+            render()
             assertEquals("steady frame blits without rebuilding surface", 1, picture.surfaceBuilds)
             assertEquals(2, picture.surfaceBlits)
 
-            val directInitial = headless(width, height) {
-                val measurer = rememberTextMeasurer()
-                Canvas(Modifier.fillMaxSize()) { drawPageContent(initial, 1f, measurer) }
-            }
+            val directInitial = drawOnSurface(directSurface) { drawPageContent(initial, 1f, measurer) }
             assertTrue("surface blit matches direct paint pixel-for-pixel", cachedFrame.contentEquals(directInitial))
 
             // Append a new stroke tail -> stamped incrementally onto the existing surface (no full rebuild).
@@ -658,36 +695,33 @@ class PagePictureTest {
             val grown = initial.copy(
                 layers = listOf(Layer(initial.layers[0].elements + extra, initial.layers[0].name)),
             )
-            shot.value = grown
-            val appendedFrame = frame(scene)
+            currentPage = grown
+            val appendedFrame = render()
             assertEquals("appended tail stamps incrementally without full surface rebuild", 1, picture.surfaceBuilds)
             assertEquals(3, picture.surfaceBlits)
-            val directGrown = headless(width, height) {
-                val measurer = rememberTextMeasurer()
-                Canvas(Modifier.fillMaxSize()) { drawPageContent(grown, 1f, measurer) }
-            }
+            val directGrown = drawOnSurface(directSurface) { drawPageContent(grown, 1f, measurer) }
             assertTrue("stamped tail matches direct paint pixel-for-pixel", appendedFrame.contentEquals(directGrown))
 
             // Erase middle element -> invalidates base, settles on frame 1, rebuilds on frame 2.
             val erased = grown.copy(
                 layers = listOf(Layer(grown.layers[0].elements.filterIndexed { i, _ -> i != 10 }, grown.layers[0].name)),
             )
-            shot.value = erased
-            frame(scene)
+            currentPage = erased
+            render()
             assertEquals("erase waits for settle frame before rebuilding surface", 1, picture.surfaceBuilds)
-            tick.value = 3
-            frame(scene)
+            render()
             assertEquals("second settled frame after erase rebuilds surface", 2, picture.surfaceBuilds)
 
             // Viewport change waits for settle before rebuilding again.
-            viewport.value = Viewport(offsetX = 12f, offsetY = 6f, zoom = 1f)
-            frame(scene)
+            currentViewport = Viewport(offsetX = 12f, offsetY = 6f, zoom = 1f)
+            render()
             assertEquals(2, picture.surfaceBuilds)
-            tick.value = 4
-            frame(scene)
+            render()
             assertEquals(3, picture.surfaceBuilds)
         } finally {
-            scene.close()
+            picture.close()
+            surface.close()
+            directSurface.close()
         }
     }
 
@@ -747,41 +781,33 @@ class PagePictureTest {
             )
         }
         val picture = PagePicture()
-        val shot = mutableStateOf(initial)
-        val underlayVer = mutableStateOf(0)
-        val tick = mutableStateOf(0)
-        val scene = ImageComposeScene(width, height, Density(1f)) {
-            val measurer = rememberTextMeasurer()
-            Canvas(Modifier.fillMaxSize()) {
-                tick.value
-                val ver = underlayVer.value
+        val measurer = captureMeasurer()
+        val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(width, height)
+        val directSurface = org.jetbrains.skia.Surface.makeRasterN32Premul(width, height)
+        try {
+            var currentPage = initial
+            var currentVer = 0
+            fun render(): IntArray = drawOnSurface(surface) {
                 picture.draw(
-                    this, shot.value, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer,
+                    this, currentPage, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer,
                     skipPdfUnderlay = true,
-                    externalUnderlay = { drawUnderlay(ver) },
-                    externalUnderlayVersion = ver,
+                    externalUnderlay = { drawUnderlay(currentVer) },
+                    externalUnderlayVersion = currentVer,
                 )
             }
-        }
-        try {
             // Frame 1 settles; frame 2 builds the offscreen surface with underlay + ink; frame 3 blits.
-            frame(scene)
+            render()
             assertEquals(0, picture.surfaceBuilds)
-            tick.value = 1
-            val cached = frame(scene)
+            val cached = render()
             assertEquals("PDF page with multiply highlighter must stay cached", 1, picture.surfaceBuilds)
             assertEquals(1, picture.surfaceBlits)
-            tick.value = 2
-            frame(scene)
+            render()
             assertEquals(1, picture.surfaceBuilds)
             assertEquals(2, picture.surfaceBlits)
 
-            val directInitial = headless(width, height) {
-                val measurer = rememberTextMeasurer()
-                Canvas(Modifier.fillMaxSize()) {
-                    drawUnderlay(0)
-                    drawPageContent(initial, 1f, measurer, skipPdfUnderlay = true)
-                }
+            val directInitial = drawOnSurface(directSurface) {
+                drawUnderlay(0)
+                drawPageContent(initial, 1f, measurer, skipPdfUnderlay = true)
             }
             assertTrue("cached PDF + multiply matches direct paint", cached.contentEquals(directInitial))
 
@@ -796,37 +822,32 @@ class PagePictureTest {
             val grown = initial.copy(
                 layers = listOf(Layer(initial.layers[0].elements + extraHl, "Layer 1")),
             )
-            shot.value = grown
-            val appended = frame(scene)
+            currentPage = grown
+            val appended = render()
             assertEquals("appended highlighter stamps without surface rebuild", 1, picture.surfaceBuilds)
             assertEquals(3, picture.surfaceBlits)
-            val directGrown = headless(width, height) {
-                val measurer = rememberTextMeasurer()
-                Canvas(Modifier.fillMaxSize()) {
-                    drawUnderlay(0)
-                    drawPageContent(grown, 1f, measurer, skipPdfUnderlay = true)
-                }
+            val directGrown = drawOnSurface(directSurface) {
+                drawUnderlay(0)
+                drawPageContent(grown, 1f, measurer, skipPdfUnderlay = true)
             }
             assertTrue("stamped multiply highlighter matches direct paint", appended.contentEquals(directGrown))
 
             // Bumping externalUnderlayVersion refreshes surface without re-recording PagePicture ink.
-            underlayVer.value = 1
-            frame(scene)
+            currentVer = 1
+            render()
             assertEquals("underlay change waits one settle frame", 1, picture.surfaceBuilds)
-            tick.value = 3
-            val refreshed = frame(scene)
+            val refreshed = render()
             assertEquals("underlay version bump rebuilds offscreen surface", 2, picture.surfaceBuilds)
             assertEquals("underlay refresh does not re-record vector ink", 1, picture.records)
-            val directRefreshed = headless(width, height) {
-                val measurer = rememberTextMeasurer()
-                Canvas(Modifier.fillMaxSize()) {
-                    drawUnderlay(1)
-                    drawPageContent(grown, 1f, measurer, skipPdfUnderlay = true)
-                }
+            val directRefreshed = drawOnSurface(directSurface) {
+                drawUnderlay(1)
+                drawPageContent(grown, 1f, measurer, skipPdfUnderlay = true)
             }
             assertTrue("refreshed PDF underlay matches direct paint", refreshed.contentEquals(directRefreshed))
         } finally {
-            scene.close()
+            picture.close()
+            surface.close()
+            directSurface.close()
         }
     }
 
@@ -868,6 +889,38 @@ class PagePictureTest {
         } finally {
             cache.close()
             target.close()
+        }
+    }
+
+    @Test
+    fun `surface cache bypasses offscreen cpu raster fallback for deferred PictureRecorder canvases`() {
+        val cache = com.mobixournal.desktop.sheet.PageSurfaceCache()
+        val recorder = org.jetbrains.skia.PictureRecorder()
+        var replays = 0
+        try {
+            val canvas = recorder.beginRecording(org.jetbrains.skia.Rect.makeWH(64f, 64f))
+            repeat(3) {
+                cache.drawOrReplay(
+                    native = canvas,
+                    viewW = 64,
+                    viewH = 64,
+                    offsetX = 0f,
+                    offsetY = 0f,
+                    zoom = 1f,
+                    records = 1,
+                    chunkRecords = 0,
+                    tails = emptyList(),
+                    allowOffscreen = true,
+                    replayAll = { replays++ },
+                )
+            }
+            assertEquals("PictureRecorder must not allocate a CPU offscreen surface", 0, cache.builds)
+            assertEquals("PictureRecorder must not blit a CPU snapshot", 0, cache.blits)
+            assertEquals("every frame replays directly to the recorder", 3, replays)
+            recorder.finishRecordingAsPicture().close()
+        } finally {
+            cache.close()
+            recorder.close()
         }
     }
 

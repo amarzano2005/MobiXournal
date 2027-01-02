@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "restore-highlighter-recognition-and-skip-cpu-surface-fallback"
+title = "Restore highlighter ON_LIFT recognition and bypass CPU PageSurfaceCache fallback on PictureRecorder"
+description = "Restored automatic ON_LIFT shape recognition on Tool.HIGHLIGHTER in DrawingSurfaceFigures.kt and PageInkShapeCommit.kt (keeping magnetic PDF highlighting before recognition and StrokePathCache.isFigure smoothing freehand highlighters). Updated PageSurfaceCache.kt with isDeferredPictureCanvas() so PictureRecorder canvases (used by Skiko SkiaLayer.update$skiko on Windows D3D12 and ImageComposeScene) bypass the silent CPU Surface.makeRasterN32Premul fallback and replay PagePicture vectors directly on the GPU matching ShiftPictures.draw. Updated DesktopShapeRecognitionTest.kt, moved surface cache pixel-parity tests in PagePictureTest.kt onto a real Surface.makeRasterN32Premul canvas plus a new PictureRecorder bypass regression test, and updated docs/rendering.md. Verified desktop targeted suites (PagePictureTest 16/16, StrokePathCacheTest, DesktopShapeRecognitionTest, DesktopWritingCostTest), Android guards (DocsGuardTest, DocClaimsTest, SourceStructureTest, AgentInstructionsTest, CanvasFluidityGuardTest), refreshed :desktop:createDistributable -PdesktopOnly, and rebuilt signed release APK MobiXournal-2.7.3.apk via scripts/release-apk.sh --fast."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2027-01-02
+completed = 2027-01-02
+tags = []
+design = "none: rendering pipeline and shape-recognition logic fix with no new UI chrome, tokens, or copy changes"
+
+[[task]]
 id = "fix-post-stroke-refresh-and-highlighter"
 title = "Fix post-stroke refresh on desktop and Android and highlighter lift distortion"
 description = "Fixed three post-stroke regressions. Desktop PageSurfaceCache.kt now keys DirectContext identity by Skiko native _ptr (instead of wrapper === identity, which missed every frame on real GPU hardware because recordingContext allocates a new RefCnt wrapper each call) and closes the wrapper in finally. Android CanvasLowLatencyInk.kt and PredictedInkFilter.kt drop the separate CanvasFrontBufferedRenderer overlay and unused androidx.graphics:graphics-core dependency, keeping MotionEventPredictor visual-only prediction directly on DrawingSurfaceView's single surface for atomic zero-blink commits. Disabled automatic ON_LIFT shape recognition for Tool.HIGHLIGHTER in DrawingSurfaceFigures.kt and PageInkShapeCommit.kt (preserving HoldSnap and MagneticHighlighter), moved Android commitMagneticHighlighter(raw) before simplification/recognition in DrawingSurfaceStrokes.kt, and updated Desktop StrokePathCache.isFigure to return false for freehand Tool.HIGHLIGHTER strokes so they remain smoothed after lift. Updated docs/rendering.md and added tests in PagePictureTest, StrokePathCacheTest, and DesktopShapeRecognitionTest (updating PredictedInkFilterTest). Verified via :app:testGithubDebugUnitTest (targeted + guards), :app:compileGithubDebugAndroidTestKotlin, :desktop:test (PagePictureTest, StrokePathCacheTest, DesktopShapeRecognitionTest), :desktop:createDistributable -PdesktopOnly, and scripts/release-apk.sh --fast (MobiXournal-2.7.3.apk, 60389253 bytes). No emulator run was requested."

@@ -244,7 +244,7 @@ internal fun classifyOnLiftOnTab(
     recognitionSensitivity: Float,
     zoom: Float,
 ): List<ShapeCandidate> {
-    if (samples.size < 3 || drawnTool != Tool.PEN) return emptyList()
+    if (samples.size < 3 || (drawnTool != Tool.PEN && drawnTool != Tool.HIGHLIGHTER)) return emptyList()
     val width = ink.width.toDouble()
     val points = samples.map { StrokePoint(it.x, it.y, if (drawnTool == Tool.PEN) width * it.factor else width) }
     val average = points.map { it.width }.average()

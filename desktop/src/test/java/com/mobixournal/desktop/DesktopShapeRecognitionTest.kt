@@ -509,7 +509,7 @@ class DesktopShapeRecognitionTest {
     }
 
     @Test
-    fun onLiftRecognitionSkipsHighlighterStrokes() {
+    fun onLiftRecognitionRecognisesHighlighterStrokes() {
         val (tab, _) = fixture(recognizeShapes = true)
         try {
             val samples = (0..12).map { i ->
@@ -525,7 +525,7 @@ class DesktopShapeRecognitionTest {
                 recognitionSensitivity = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
                 zoom = 1f,
             )
-            assertTrue("highlighter must not auto-recognise on lift", candidates.isEmpty())
+            assertTrue("highlighter auto-recognises on lift", candidates.isNotEmpty())
         } finally {
             tab.document.close()
         }

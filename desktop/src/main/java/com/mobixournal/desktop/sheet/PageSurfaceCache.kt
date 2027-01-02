@@ -21,8 +21,11 @@ import java.lang.reflect.Method
  * stroke tail, only that new tail is stamped onto the existing surface and snapshotted again.
  *
  * Uses a GPU render target when the destination canvas belongs to a live [DirectContext] (via
- * Skiko's `get_owner$skiko` owner surface), and falls back to a raster surface for software/headless
- * rendering (such as `ImageComposeScene` in tests).
+ * Skiko's `get_owner$skiko` owner surface), and falls back to a raster surface only for software
+ * [Surface] canvases (such as `ImageComposeScene` in tests). Deferred [org.jetbrains.skia.PictureRecorder]
+ * canvases (as used by Skiko's `SkiaLayer.update$skiko` on Windows D3D12) bypass offscreen caching so
+ * [PagePicture] replays vectors directly on the GPU — matching `ShiftPictures.draw` instead of falling
+ * back to CPU software rasterisation and full-viewport texture uploads.
  */
 internal class PageSurfaceCache(
     private val resolveContext: (Canvas) -> Pair<DirectContext?, Long> = { canvas ->
@@ -252,6 +255,7 @@ internal class PageSurfaceCache(
         if (!allowOffscreen) return false
         if (viewW <= 0 || viewH <= 0) return false
         if (viewW.toLong() * viewH.toLong() > MAX_SURFACE_PIXELS) return false
+        if (isDeferredPictureCanvas(native)) return false
         val mat = native.localToDeviceAsMatrix33.mat
         return mat[0] == 1f && mat[4] == 1f && mat[1] == 0f && mat[3] == 0f
     }
@@ -267,6 +271,12 @@ internal class PageSurfaceCache(
         val ptrGetter: Method? = runCatching {
             org.jetbrains.skia.impl.Native::class.java.getMethod("get_ptr\$skiko")
         }.getOrNull()
+
+        fun isDeferredPictureCanvas(native: Canvas): Boolean {
+            val getter = ownerGetter ?: return false
+            val owner = runCatching { getter.invoke(native) }.getOrNull() ?: return false
+            return owner is org.jetbrains.skia.PictureRecorder
+        }
 
         fun liveDirectContext(native: Canvas): DirectContext? {
             val getter = ownerGetter ?: return null
