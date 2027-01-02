@@ -397,6 +397,9 @@ object DesktopTheme {
     /** Dark ink for canvas cursors rendered over white paper in either theme. */
     val pointerInk: Color = tokenColour(DesignTokens.INK_LIGHT_RGB)
 
+    /** Outer light halo paired with [pointerInk] for the dual-contrast eraser circle cursor. */
+    val pointerHalo: Color = Color.White.copy(alpha = 0.80f)
+
     /** Paper sheet white for page/graph previews inside inspector/settings cards. */
     val previewPaper: Color = tokenColour(0xFFFFFF)
 

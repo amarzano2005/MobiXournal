@@ -352,12 +352,20 @@ fun rememberToolbarStyleCallbacks(
             ui, surface, settings, onSettingsChange,
         )
     },
-    widthSlots = if (ui.tool == EditorTool.HIGHLIGHTER) settings.highlighterWidths else settings.penWidths,
+    widthSlots = when {
+        ui.tool == EditorTool.HIGHLIGHTER -> settings.highlighterWidths
+        ui.tool in ERASER_TOOLS -> settings.eraserWidths
+        else -> settings.penWidths
+    },
     onRedefineSlot = { i, newPt -> redefineWidthSlot(i, newPt, ui, surface, settings, onSettingsChange) },
-    widthRange = if (ui.tool == EditorTool.HIGHLIGHTER) {
-        com.mobixournal.design.PenPalette.HIGHLIGHTER_WIDTH_MIN..com.mobixournal.design.PenPalette.HIGHLIGHTER_WIDTH_MAX
-    } else {
-        PEN_WIDTH_MIN..PEN_WIDTH_MAX
+    widthRange = when {
+        ui.tool == EditorTool.HIGHLIGHTER -> {
+            com.mobixournal.design.PenPalette.HIGHLIGHTER_WIDTH_MIN..com.mobixournal.design.PenPalette.HIGHLIGHTER_WIDTH_MAX
+        }
+        ui.tool in ERASER_TOOLS -> {
+            com.mobixournal.design.PenPalette.ERASER_WIDTH_MIN..com.mobixournal.design.PenPalette.ERASER_WIDTH_MAX
+        }
+        else -> PEN_WIDTH_MIN..PEN_WIDTH_MAX
     },
     lineStyle = ui.lineStyle,
     onLineStyle = { ui.lineStyle = it; surface?.currentLineStyle = it },
@@ -895,6 +903,25 @@ private fun redefineWidthSlot(
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
 ) {
+    if (ui.tool in ERASER_TOOLS) {
+        val old = settings.eraserWidths[i]
+        val clamped = com.mobixournal.design.PenPalette.clampEraserWidth(newPt)
+        val slots = settings.eraserWidths.toMutableList().also { it[i] = clamped }
+        val active = ui.width == old
+        val newEraserWidth = if (active) clamped else settings.eraserWidth
+        onSettingsChange(
+            settings.copy(
+                eraserWidths = slots,
+                eraserWidth = newEraserWidth,
+            ),
+        )
+        if (active) {
+            ui.eraserWidth = clamped
+            ui.width = clamped
+            surface?.eraserWidthPt = clamped
+        }
+        return
+    }
     if (ui.tool == EditorTool.HIGHLIGHTER) {
         val old = settings.highlighterWidths[i]
         val slots = settings.highlighterWidths.toMutableList().also { it[i] = newPt }
@@ -1028,8 +1055,11 @@ private fun DrawingSurfaceView.applyInitialStyle(ui: EditorUiState, settings: Ap
  */
 private fun DrawingSurfaceView.applyLiveStyle(ui: EditorUiState) {
     applyTool(ui.tool)
-    colorArgb = ui.color
-    baseWidthPt = ui.width
+    eraserWidthPt = ui.eraserWidth
+    if (ui.tool !in ERASER_TOOLS) {
+        colorArgb = ui.color
+        baseWidthPt = ui.width
+    }
     currentLineStyle = ui.lineStyle
 }
 

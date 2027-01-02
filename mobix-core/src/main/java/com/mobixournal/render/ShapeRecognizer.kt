@@ -30,8 +30,8 @@ object ShapeRecognizer {
     internal const val TRIANGLE_LINEAR_TOLERANCE = 0.3
 
     internal const val MIN_OTHER_FIGURE_SIZE_PT = 40.0
-    const val MIN_LINE_SIZE_PT = 20.0
-    const val AUTO_MIN_LINE_SIZE_PT = 40.0
+    const val MIN_LINE_SIZE_PT = 12.0
+    const val AUTO_MIN_LINE_SIZE_PT = 24.0
 
     private const val POLYGON_MEAN_STRAY = 0.03
     private const val POLYGON_STRAY_P90 = 0.06

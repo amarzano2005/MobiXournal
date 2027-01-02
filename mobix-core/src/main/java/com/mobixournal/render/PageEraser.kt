@@ -12,43 +12,32 @@ import com.mobixournal.format.model.isLivingEntity
 enum class EraserMode { STANDARD, WHOLE_STROKE }
 
 /**
- * How much bigger the eraser tip is than the pen tip it follows. The eraser has no size scheme of
- * its own — it rides the same three configurable pen-width slots as the pen ([AppSettings.penWidths]),
- * so picking a tip size in the rail's Size popup sizes both. A pen width is a **diameter** and this
- * yields a **radius**, so a factor of 1 makes the eraser's radius the pen's full width — a rubber
- * twice as wide as the ink it rubs out, which is enough to aim without swallowing the page.
+ * Legacy radius multiplier kept only for source compatibility. The eraser now carries its own
+ * dedicated diameter slots (`PenPalette.DEFAULT_ERASER_WIDTHS`), so radius is `diameterPt / 2.0`.
  */
-const val ERASER_RADIUS_FACTOR: Double = 1.0
+const val ERASER_RADIUS_FACTOR: Double = 0.5
 
-/** Smallest eraser tip, in pt — a hair-thin pen still needs a tip you can aim. */
+/** Smallest eraser tip radius, in pt — keeps even the thinnest rubber aimable. */
 const val ERASER_RADIUS_MIN_PT: Double = 1.0
 
-/** Minimum hit radius in document pt for whole-stroke erasing so thin shape edges stay easy to catch. */
-const val WHOLE_STROKE_MIN_HIT_PT: Double = 4.0
-
-/** Minimum hit radius in screen dp for whole-stroke erasing at low zoom levels. */
-const val WHOLE_STROKE_MIN_HIT_DP: Double = 6.0
-
 /**
- * The eraser tip radius for a pen width of [widthPt], in document **pt**, so the tip covers the same
- * ink at every zoom level — the same as on the desktop.
+ * The eraser tip radius for a dedicated eraser diameter of [diameterPt], in document **pt**, so
+ * the tip covers the same ink at every zoom level across both shells.
  */
-fun eraserRadiusPt(widthPt: Float): Double =
-    (widthPt * ERASER_RADIUS_FACTOR).coerceAtLeast(ERASER_RADIUS_MIN_PT)
+fun eraserRadiusPt(diameterPt: Float): Double =
+    (diameterPt * 0.5).coerceAtLeast(ERASER_RADIUS_MIN_PT)
 
 /**
  * Effective eraser hit radius in document **pt**.
  *
- * `STANDARD` keeps [eraserRadiusPt] for exact partial cuts. `WHOLE_STROKE` adds a forgiving minimum
- * floor (both document and screen-space) so deleting thin geometric outlines matches the visible tool
- * tip without requiring pixel-exact aiming.
+ * Both `STANDARD` (partial) and `WHOLE_STROKE` (whole stroke) share the exact same radius derived
+ * from [diameterPt] with no hidden floor, so the visible circle matches what the eraser removes 1:1.
  */
-fun effectiveEraserRadiusPt(widthPt: Float, mode: EraserMode, zoom: Double = 1.0): Double {
-    val base = eraserRadiusPt(widthPt)
-    if (mode != EraserMode.WHOLE_STROKE) return base
-    val screenFloor = if (zoom > 0.0) WHOLE_STROKE_MIN_HIT_DP / zoom else WHOLE_STROKE_MIN_HIT_PT
-    return maxOf(base, WHOLE_STROKE_MIN_HIT_PT, screenFloor)
-}
+fun effectiveEraserRadiusPt(
+    diameterPt: Float,
+    @Suppress("UNUSED_PARAMETER") mode: EraserMode,
+    @Suppress("UNUSED_PARAMETER") zoom: Double = 1.0,
+): Double = eraserRadiusPt(diameterPt)
 
 /**
  * The eraser applied to a whole page: pure, Android-free, and unit-testable ([PageEraserTest]).

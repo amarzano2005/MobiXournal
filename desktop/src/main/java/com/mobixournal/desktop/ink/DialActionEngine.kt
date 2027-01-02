@@ -25,8 +25,8 @@ internal data class DialHudReading(
 internal interface DialHost {
     fun zoomBy(factor: Float, anchorDp: Pair<Float, Float>?): String?
     fun scrollBy(dyDp: Float): String?
-    fun stepWidth(direction: Int): Pair<Float, String>?
-    fun cycleWidthPreset(): Pair<Float, String>?
+    fun stepWidth(direction: Int): Triple<Float, String, String>?
+    fun cycleWidthPreset(): Triple<Float, String, String>?
     fun undoRedo(redo: Boolean): Boolean
     fun stepPage(delta: Int): String?
     fun cycleTool(direction: Int): String?
@@ -105,7 +105,7 @@ internal class DialActionEngine(
             DialMode.SCROLL -> applyScroll(effectiveDeg, scrollStepDp, host)
             DialMode.PEN_SIZE -> applyDiscrete(effectiveDeg, DialMode.PEN_SIZE.resolutionDeg) { dir ->
                 val result = host.stepWidth(dir) ?: return@applyDiscrete null
-                reading("Pen size", result.second, widthDotPt = result.first)
+                reading(result.third, result.second, widthDotPt = result.first)
             }
             DialMode.UNDO_REDO -> applyUndoRedo(effectiveDeg, host)
             DialMode.PAGE_NAV -> applyDiscrete(effectiveDeg, DialMode.PAGE_NAV.resolutionDeg) { dir ->

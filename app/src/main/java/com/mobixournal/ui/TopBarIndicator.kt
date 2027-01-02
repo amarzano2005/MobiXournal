@@ -213,11 +213,11 @@ private fun ToolIndicatorFace(
     val isHighlighter = ui.tool == EditorTool.HIGHLIGHTER
     val effectiveColor = if (isHighlighter) ui.highlighterColor else ui.color
     val hasColor = ui.tool !in NON_INKING_TOOLS
-    val isClassicEraser = ui.tool == EditorTool.ERASER
-    val hasSize = hasColor || isClassicEraser
+    val isEraser = ui.tool in ERASER_TOOLS
+    val hasSize = hasColor || isEraser
     val sizeLabel = sizeLetterFor(ui.width, styleCallbacks.widthSlots)
 
-    IndicatorPopupGate(hasColor, isClassicEraser, styleCallbacks) { open ->
+    IndicatorPopupGate(hasColor, isEraser, styleCallbacks) { open ->
         Box(
             modifier = modifier
                 .then(
@@ -351,8 +351,8 @@ internal fun StandaloneToolIndicator(
     val isHighlighter = displayedTool == EditorTool.HIGHLIGHTER
     val effectiveColor = if (isHighlighter) ui.highlighterColor else ui.color
     val hasColor = displayedTool !in NON_INKING_TOOLS
-    val isClassicEraser = displayedTool == EditorTool.ERASER
-    val hasSize = hasColor || isClassicEraser
+    val isEraser = displayedTool in ERASER_TOOLS
+    val hasSize = hasColor || isEraser
     val sizeLabel = sizeLetterFor(ui.width, styleCallbacks.widthSlots)
     val isDark = chromeIsDark()
     val chromeInk = rememberChromeInk()
@@ -368,7 +368,7 @@ internal fun StandaloneToolIndicator(
         modifier = modifier.width(TOP_BAR_INDICATOR_WIDTH).height(TOP_BAR_DOCK_HEIGHT),
         contentAlignment = Alignment.Center,
     ) {
-        IndicatorPopupGate(hasColor, isClassicEraser, styleCallbacks) { open ->
+        IndicatorPopupGate(hasColor, isEraser, styleCallbacks) { open ->
             StandaloneIndicatorBadge(
                 displayedTool = displayedTool,
                 sizeLabel = sizeLabel,
@@ -393,13 +393,13 @@ internal fun StandaloneToolIndicator(
 @Composable
 private fun IndicatorPopupGate(
     hasColor: Boolean,
-    isClassicEraser: Boolean,
+    isEraser: Boolean,
     styleCallbacks: ToolbarStyleCallbacks,
     content: @Composable (open: (() -> Unit)?) -> Unit,
 ) {
     when {
         hasColor -> ColorSizePopup(styleCallbacks) { open -> content(open) }
-        isClassicEraser -> SizeOnlyPopup(styleCallbacks) { open -> content(open) }
+        isEraser -> SizeOnlyPopup(styleCallbacks) { open -> content(open) }
         else -> content(null)
     }
 }

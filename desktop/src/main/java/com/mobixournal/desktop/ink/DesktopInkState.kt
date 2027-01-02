@@ -62,11 +62,14 @@ internal class DesktopInkState(
      */
     val shapeInk: DesktopInk get() = inks.pen
 
-    /**
-     * The **highlighter's** ink, whatever tool is picked: what *Highlight* on a PDF text selection writes with,
-     * so selecting a passage marks it yellow while the pen is black.
-     */
+    /** The highlighter's own ink, whatever tool is picked: what *Highlight* on a PDF text selection writes with. */
     val highlightInk: DesktopInk get() = inks.highlighter
+
+    /** Dedicated eraser diameter (pt) and S/M/L slots, shared across partial and whole-stroke modes. */
+    var eraserWidth by mutableStateOf(settings.eraserWidth)
+        private set
+    var eraserWidths by mutableStateOf(settings.eraserWidths)
+        private set
 
     /**
      * The palette's editable custom slot, shared by both tools like the palette itself (a palette is what
@@ -126,6 +129,8 @@ internal class DesktopInkState(
         palette = settings.paletteColours
         highlighterPalette = settings.highlighterPaletteColours
         paletteCustom = settings.paletteCustom
+        eraserWidth = settings.eraserWidth
+        eraserWidths = settings.eraserWidths
         favs = DesktopFavourites(
             pen = settings.colourFavourites,
             highlighter = settings.highlighterFavourites,
@@ -147,9 +152,13 @@ internal class DesktopInkState(
         persistInk(tool)
     }
 
-    /** Pick the picked tool's stroke width, and remember it. */
+    /** Pick the picked tool's stroke width (or eraser diameter), and remember it. */
     fun pickWidth(width: Float) {
         val tool = currentTool()
+        if (tool == DesktopTool.ERASER || tool == DesktopTool.ERASER_WHOLE) {
+            pickEraserWidth(width)
+            return
+        }
         val updated = if (tool == DesktopTool.HIGHLIGHTER) {
             inks.forTool(tool).withHighlighterWidth(width)
         } else {
@@ -157,6 +166,24 @@ internal class DesktopInkState(
         }
         inks = inks.withInk(tool, updated)
         persistInk(tool)
+    }
+
+    /** Set the dedicated eraser diameter (pt) without touching pen or highlighter widths. */
+    fun pickEraserWidth(width: Float) {
+        val clamped = PenPalette.clampEraserWidth(width)
+        eraserWidth = clamped
+        settings.eraserWidth = clamped
+    }
+
+    /** Redefine one of the three eraser diameter slots (pt), updating [eraserWidth] if active. */
+    fun redefineEraserWidthSlot(index: Int, widthPt: Float) {
+        if (index !in eraserWidths.indices) return
+        val old = eraserWidths[index]
+        val clamped = PenPalette.clampEraserWidth(widthPt)
+        val updated = eraserWidths.toMutableList().also { it[index] = clamped }
+        eraserWidths = updated
+        settings.eraserWidths = updated
+        if (kotlin.math.abs(eraserWidth - old) < 0.05f) pickEraserWidth(clamped)
     }
 
     /** Pick the picked tool's stroke pattern (solid, dashed, dash-dot, dotted), and remember it. */
@@ -200,14 +227,22 @@ internal class DesktopInkState(
      * rather than wrapping: a thin pen must not jump to the thickest one.
      */
     fun stepWidth(direction: Int) {
-        if (currentTool() == DesktopTool.HIGHLIGHTER) {
-            val widths = PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS
-            val slot = PenPalette.highlighterWidthSlot(ink.width) + direction
-            pickWidth(widths[slot.coerceIn(0, widths.lastIndex)])
-        } else {
-            val widths = PenPalette.DEFAULT_WIDTHS
-            val slot = PenPalette.widthSlot(ink.width) + direction
-            pickWidth(widths[slot.coerceIn(0, widths.lastIndex)])
+        val tool = currentTool()
+        when {
+            tool == DesktopTool.ERASER || tool == DesktopTool.ERASER_WHOLE -> {
+                val slot = PenPalette.eraserWidthSlot(eraserWidth, eraserWidths) + direction
+                pickEraserWidth(eraserWidths[slot.coerceIn(0, eraserWidths.lastIndex)])
+            }
+            tool == DesktopTool.HIGHLIGHTER -> {
+                val widths = PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS
+                val slot = PenPalette.highlighterWidthSlot(ink.width) + direction
+                pickWidth(widths[slot.coerceIn(0, widths.lastIndex)])
+            }
+            else -> {
+                val widths = PenPalette.DEFAULT_WIDTHS
+                val slot = PenPalette.widthSlot(ink.width) + direction
+                pickWidth(widths[slot.coerceIn(0, widths.lastIndex)])
+            }
         }
     }
 

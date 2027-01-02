@@ -25,8 +25,10 @@ internal class SheetMark(
     val ringPx: Float?,
     /** The ink the ring wears — the colour the tool in hand will write (`ringInk`). */
     val ringColour: Color,
-    /** True for the two erasers, whose ring carries the eraser's own mark instead of promising an ink. */
+    /** True for the two erasers, which draw a dual-contrast hollow circle at the exact erase radius. */
     val eraser: Boolean,
+    /** True for whole-stroke eraser, drawn dashed to distinguish it from the solid partial circle. */
+    val eraserWhole: Boolean = false,
     val followMouse: () -> Boolean,
 )
 
@@ -38,9 +40,15 @@ internal fun sheetMark(
     sheet: SheetLayout,
     density: Float,
     pointer: PenPointer,
-): SheetMark = SheetMark(
-    ringPx = toolCursorDiameterPx(tool, tool.ringWidthPt(ink, shapeInk), sheet.zoom, density),
-    ringColour = ringInk(tool, ink, shapeInk),
-    eraser = isEraserSlot(tool),
-    followMouse = { System.nanoTime() - pointer.atNanos.value > PenPacketStroke.HOVER_STALE_NANOS },
-)
+    eraserWidth: Float = com.mobixournal.design.PenPalette.DEFAULT_ERASER_WIDTH,
+): SheetMark {
+    val isEraser = isEraserSlot(tool)
+    val widthPt = if (isEraser) eraserWidth else tool.ringWidthPt(ink, shapeInk)
+    return SheetMark(
+        ringPx = toolCursorDiameterPx(tool, widthPt, sheet.zoom, density),
+        ringColour = ringInk(tool, ink, shapeInk),
+        eraser = isEraser,
+        eraserWhole = tool == DesktopTool.ERASER_WHOLE,
+        followMouse = { System.nanoTime() - pointer.atNanos.value > PenPacketStroke.HOVER_STALE_NANOS },
+    )
+}

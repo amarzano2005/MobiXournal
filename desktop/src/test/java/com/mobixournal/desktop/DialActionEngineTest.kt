@@ -35,12 +35,12 @@ class DialActionEngineTest {
             return "Scroll"
         }
 
-        override fun stepWidth(direction: Int): Pair<Float, String> {
+        override fun stepWidth(direction: Int): Triple<Float, String, String> {
             widthSteps += direction
-            return 2.0f to "2.0 pt"
+            return Triple(2.0f, "2.0 pt", "Pen size")
         }
 
-        override fun cycleWidthPreset(): Pair<Float, String> = 2.0f to "2.0 pt"
+        override fun cycleWidthPreset(): Triple<Float, String, String> = Triple(2.0f, "2.0 pt", "Pen size")
 
         override fun undoRedo(redo: Boolean): Boolean {
             undoRedos += redo

@@ -317,6 +317,89 @@ internal object ShapePolygonFit {
         return out
     }
 
+    /**
+     * Adaptive straightness check for short lines (`span < 80 pt / zoom`).
+     *
+     * `Inertia.det` grows quadratically as `(jitter / length)^2`, so normal hand tremor of ~1 pt
+     * pushes short underlines over `LINE_MAX_DET`. This accepts monotonic, low-deviation short
+     * strokes while rejecting hooks, arrows, elbows, and smooth curved arcs.
+     */
+    fun isStraightShortLine(
+        points: List<StrokePoint>,
+        minLinePt: Double,
+        context: RecognitionContext,
+        lineScale: Double,
+    ): Boolean {
+        if (points.size < 3) return false
+        val first = points.first()
+        val last = points.last()
+        val dx = last.x - first.x
+        val dy = last.y - first.y
+        val chord = hypot(dx, dy)
+        if (chord < context.minSize(minLinePt) * 0.9) return false
+
+        var pathLen = 0.0
+        for (i in 0 until points.lastIndex) {
+            pathLen += hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y)
+        }
+        if (pathLen > chord * SHORT_LINE_PATH_RATIO_MAX) return false
+
+        val ux = dx / chord
+        val uy = dy / chord
+        val nx = -uy
+        val ny = ux
+        val maxBackstep = maxOf(SHORT_LINE_BACKSTEP_PT * context.sizeScale, SHORT_LINE_BACKSTEP_FRACTION * chord)
+        val maxPerpLimit = maxOf(SHORT_LINE_MAX_PERP_PT * context.sizeScale, SHORT_LINE_MAX_PERP_FRACTION * chord) * lineScale
+        val meanPerpLimit = maxOf(SHORT_LINE_MEAN_PERP_PT * context.sizeScale, SHORT_LINE_MEAN_PERP_FRACTION * chord) * lineScale
+
+        var maxProj = 0.0
+        var sumAbsPerp = 0.0
+        var maxAbsPerp = 0.0
+        var posCount = 0
+        var negCount = 0
+        val interiorCount = (points.size - 2).coerceAtLeast(1)
+
+        for (i in 1 until points.lastIndex) {
+            val rx = points[i].x - first.x
+            val ry = points[i].y - first.y
+            val proj = rx * ux + ry * uy
+            if (proj + maxBackstep < maxProj) return false
+            if (proj > maxProj) maxProj = proj
+            val perp = rx * nx + ry * ny
+            val absPerp = abs(perp)
+            if (absPerp > maxPerpLimit) return false
+            if (absPerp > maxAbsPerp) maxAbsPerp = absPerp
+            sumAbsPerp += absPerp
+            if (perp > 0.0) posCount++ else if (perp < 0.0) negCount++
+        }
+        // Check the final point doesn't step back relative to max progress.
+        if (chord + maxBackstep < maxProj) return false
+
+        val meanAbsPerp = sumAbsPerp / interiorCount
+        if (meanAbsPerp > meanPerpLimit) return false
+
+        // Reject smooth single-sided bows (e.g. a small `C` or arc).
+        val dominantSide = maxOf(posCount, negCount)
+        if (chord >= context.minSize(SHORT_LINE_BOW_CHECK_MIN_PT) &&
+            dominantSide >= interiorCount * SHORT_LINE_SAME_SIDE_RATIO &&
+            maxAbsPerp > SHORT_LINE_BOW_MAX_FRACTION * chord
+        ) {
+            return false
+        }
+        return true
+    }
+
+    private const val SHORT_LINE_PATH_RATIO_MAX = 1.10
+    private const val SHORT_LINE_BACKSTEP_PT = 2.0
+    private const val SHORT_LINE_BACKSTEP_FRACTION = 0.08
+    private const val SHORT_LINE_MAX_PERP_PT = 2.0
+    private const val SHORT_LINE_MAX_PERP_FRACTION = 0.055
+    private const val SHORT_LINE_MEAN_PERP_PT = 0.9
+    private const val SHORT_LINE_MEAN_PERP_FRACTION = 0.025
+    private const val SHORT_LINE_BOW_CHECK_MIN_PT = 20.0
+    private const val SHORT_LINE_SAME_SIDE_RATIO = 0.80
+    private const val SHORT_LINE_BOW_MAX_FRACTION = 0.10
+
     private fun dist2(x1: Double, y1: Double, x2: Double, y2: Double): Double {
         val dx = x1 - x2
         val dy = y1 - y2

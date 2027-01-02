@@ -159,12 +159,8 @@ class DrawingSurfaceView @JvmOverloads constructor(
     internal var hoverY = 0f
     /** Tool type of the hovering pointer — an inverted pen's eraser tip previews the rubber, not the nib. */
     internal var hoverKind = PointerKind.UNKNOWN
-    // Last eraser contact point (view px), so the tip outline follows the rub — finger touches included.
-    internal var eraseX = 0f
-    internal var eraseY = 0f
-    internal var lastErasePtX = Double.NaN
-    internal var lastErasePtY = Double.NaN
-    internal var lastErasePage = -1
+    /** Eraser contact state (view px + last page point + effective mode) grouped off the view. */
+    internal val eraserState = CanvasEraser()
 
     internal val multiTap = MultiFingerTapDetector()
 
@@ -490,11 +486,12 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** How the eraser removes ink: [EraserMode.STANDARD] rubs out touched segments; [EraserMode.WHOLE_STROKE] deletes whole strokes. */
     var eraserMode: EraserMode = EraserMode.STANDARD
     /**
-     * The eraser tip size follows the pen's: it is derived from [baseWidthPt] via [eraserRadiusPt],
-     * so the rail's Size popup sizes the pen and the rubber together (there is no separate scheme).
-     * The radius is in document pt, so the tip covers the same ink at any zoom.
+     * Dedicated eraser diameter in document pt, independent from [baseWidthPt] and shared across
+     * both partial and whole-stroke erasing modes.
      */
-    val eraserRadiusPt: Double get() = eraserRadiusPt(baseWidthPt)
+    var eraserWidthPt: Float = com.mobixournal.design.PenPalette.DEFAULT_ERASER_WIDTH
+    /** Eraser tip radius in document pt, derived from [eraserWidthPt] via [eraserRadiusPt]. */
+    val eraserRadiusPt: Double get() = eraserRadiusPt(eraserWidthPt)
 
     /** Layer new ink lands on for the visible page; -1 = the top layer. Resolved/clamped per page. */
     var activeLayerIndex: Int = -1

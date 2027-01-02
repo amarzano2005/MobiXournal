@@ -209,8 +209,8 @@ internal fun ColorSizePopup(
 }
 
 /**
- * Compact size-only pop-up used by the classic eraser (`EditorTool.ERASER`), which shares the
- * width-slot ladder with the pen but carries no colour or line style.
+ * Compact size-only pop-up used by both erasers (`ERASER` and `ERASER_WHOLE`), backed by the
+ * dedicated eraser diameter slots (`PenPalette.DEFAULT_ERASER_WIDTHS`).
  */
 @Composable
 internal fun SizeOnlyPopup(
@@ -224,7 +224,7 @@ internal fun SizeOnlyPopup(
             widthSlots = callbacks.widthSlots,
             onWidth = { pt -> callbacks.onWidth(pt) },
             onEditSlot = { i -> editingSlot = i; dismiss() },
-            showValues = false,
+            showValues = true,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
         Text(

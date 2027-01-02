@@ -18,7 +18,7 @@ dwell, on the pen and the highlighter alike.
 |---|---|
 | Hold before snapping | `SHAPE_DWELL_MS` = **300 ms** of stillness |
 | "Still" means | the tip travels **under `3 pt / zoom`** (`ShapeDwell.slopPt(zoom)`) between samples |
-| Minimum stroke size | **20 pt / zoom** for a straight line and **40 pt / zoom** for other figures (`RecognitionContext`) |
+| Minimum stroke size | **12 pt / zoom** for a straight line (`On hold`), **24 pt / zoom** in `Automatic`, and **40 pt / zoom** for other figures (`RecognitionContext`) |
 | Post-snap adjustment | keeping the tip down and dragging past the dwell slop adjusts endpoints or scales/rotates closed shapes live with 15°/45°/90° angular detents, live dashed guide line + degree badge, and Android `CLOCK_TICK` haptic ticks (`ShapeAdjuster`) |
 | Undo safety | **2-step undo with auto-compaction** (`EditHistory.recordWithIntermediate`): immediately after any snap (single- or multi-stroke), the first Undo restores the simplified raw freehand ink and the second removes it; any subsequent edit compacts the transient raw snapshot away so older snaps undo in 1 step |
 | Row | Settings → Figures → **Shape recognition**: **Off**, **Automatic** (`recognizeShapes`, at the lift) or **On hold** (`recognizeOnHold`) |
@@ -86,7 +86,7 @@ sample counts and basic proportions still determine which kind of figure a strok
 
 | Order | Class | File | Accepts when |
 |---|---|---|---|
-| 1 | **line** | `ShapeRecognizer` | one straight segment, `Inertia.det` < 0.015 (a piece of a polygon is allowed 0.045); a near-horizontal or vertical fit is snapped flat, a diagonal keeps its extent unless the tip strayed more than √15 pt from the fitted line |
+| 1 | **line** | `ShapeRecognizer` | one straight segment, `Inertia.det` < 0.015 (a piece of a polygon is allowed 0.045), or a short monotonic line (`span < 80 pt / zoom`) passing `ShapePolygonFit.isStraightShortLine` (low path/chord ratio and perpendicular stray under `max(2.0 pt / zoom, 5.5% chord)`); near-horizontal/vertical fits snap flat |
 | 2 | **triangle**, **rectangle / square** and **polygon (4..6)** | `ShapeRecognizer` | a ring of three to six fitted sides **that also agrees with the ink** (see below); rectangles snap corners within 15° of square (tilt under 5° dropped to page axes), while non-square 4..6-gons emit `FigureKind.POLYGON` |
 | 3 | **triangle** / **rectangle** / **polygon** from corner fallback | `PolygonCorners` | the piecewise fit did not produce a ring that agrees: Ramer–Douglas–Peucker finds 3..6 corners and the same rebuild and agreement test run on them |
 | 4 | **arrow** | `ArrowRecognizer` | a straight shaft ≥ 60 pt / zoom with ≤ 10% bow, two barbs 10–55% of its length (within 2.5× of each other) not past the point, and the stroke returning to the point between them |
@@ -183,8 +183,10 @@ mouse/trackpad and non-packet pens preview hold-to-snap live too), and once befo
   (`ShapeRegularity`); zoom-aware thresholds (`RecognitionContext`); **handwriting protection**
   (`HandwritingGuard` with a zoom-safe floor capped at `1.25×`, standalone glyph/digit envelope for isolated
   characters `0`–`9`/letters/`-`/`/`, horizontal and vertical column clustering across the last 40 strokes,
-  multi-stroke composition gating for polygons/two-semicircle circles/arrows on both shells, and 40 pt minimum
-  line threshold in `Automatic` mode only, never blocking `On hold`);
+  underline exception allowing clean horizontal strokes ≥ `24 pt / zoom` directly beneath word strokes while
+  keeping fraction bars with denominators below protected, multi-stroke composition gating for polygons/
+  two-semicircle circles/arrows on both shells, and `24 pt` minimum line threshold in `Automatic` mode only,
+  never blocking `On hold`);
   **unified error-scored classification** (`ShapeRecognizer.classify` delegates directly to the top of
   `ShapeCandidates.classifyAll`, scoring candidates with normalized outline error plus light Occam
   penalties and filtering secondaries by competitive margin); **context-aware page snapping**

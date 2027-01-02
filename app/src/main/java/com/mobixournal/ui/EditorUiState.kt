@@ -49,8 +49,14 @@ data class EyedropperSession(
  * reads it.
  */
 @Stable
-class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColorInit: Int,
-                    highlighterWidthInit: Float,) {
+class EditorUiState(
+    tool: EditorTool,
+    color: Int,
+    width: Float,
+    highlighterColorInit: Int,
+    highlighterWidthInit: Float,
+    eraserWidthInit: Float = com.mobixournal.design.PenPalette.DEFAULT_ERASER_WIDTH,
+) {
     /** The live pen: the rail's selected tool and the colour/width/style pushed onto the surface. */
     var tool by mutableStateOf(tool)
     /** Current pen colour (opaque ARGB). */
@@ -65,6 +71,8 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
     var highlighterColor by mutableStateOf(highlighterColorInit)
     /** Highlighter width in points — independent from pen width. */
     var highlighterWidth by mutableStateOf(highlighterWidthInit)
+    /** Eraser diameter in points — shared across both eraser modes and independent from pen width. */
+    var eraserWidth by mutableStateOf(eraserWidthInit)
 
     // Dialog / overlay visibility.
     /** Whether the Settings screen is showing. */
@@ -295,7 +303,14 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
                 settings.copy(highlighterColor = color, highlighterWidth = width)
             }
             EditorTool.PEN -> settings.copy(lastColor = color, lastWidth = width).withColorUsed(color)
-            else -> if (previous in SHAPE_TOOLS) settings.copy(shapeWidth = width) else settings
+            else -> when {
+                previous in ERASER_TOOLS -> {
+                    eraserWidth = width
+                    settings.copy(eraserWidth = width)
+                }
+                previous in SHAPE_TOOLS -> settings.copy(shapeWidth = width)
+                else -> settings
+            }
         }
         if (previous !in ERASER_TOOLS && target != previous) toolBeforeEraser = previous
         tool = target
@@ -308,6 +323,10 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
                 color = saved.lastColor
                 width = saved.lastWidth
             }
+            target in ERASER_TOOLS -> {
+                if (previous == EditorTool.HIGHLIGHTER) color = saved.lastColor
+                width = eraserWidth
+            }
             // Between figures the width stays in sync with the unified figure slot; arriving
             // from a non-figure adopts the figure slot's width. Leaving the highlighter restores
             // the pen's colour so highlighter ink never leaks onto a shape.
@@ -315,10 +334,10 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
                 if (previous == EditorTool.HIGHLIGHTER) color = saved.lastColor
                 width = saved.shapeWidth
             }
-            // Eraser/hand/select/insert don't ink: they keep the live pen's colour and width, which
+            // Hand/select/insert don't ink: they keep the live pen's colour and width, which
             // is what they hand back when the pen is picked again. Leaving the highlighter restores
-            // the pen's pair so highlighter ink/width never leaks to LaTeX/Text or classic Eraser.
-            else -> if (previous == EditorTool.HIGHLIGHTER) {
+            // the pen's pair so highlighter ink/width never leaks to LaTeX/Text.
+            else -> if (previous == EditorTool.HIGHLIGHTER || previous in ERASER_TOOLS) {
                 color = saved.lastColor
                 width = saved.lastWidth
             }
@@ -418,6 +437,7 @@ fun rememberEditorUiState(settings: AppSettings): EditorUiState = remember {
         width = settings.lastWidth,
         highlighterColorInit = settings.highlighterColor,
         highlighterWidthInit = settings.highlighterWidth,
+        eraserWidthInit = settings.eraserWidth,
     )
 }
 

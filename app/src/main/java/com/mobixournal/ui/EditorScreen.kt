@@ -65,15 +65,7 @@ import com.mobixournal.ui.entry.NotebookEntryScreen
 import com.mobixournal.ui.entry.RecentNotebook
 import com.mobixournal.ui.theme.rememberGlassSurfaceColor
 
-/**
- * Push an [EditorTool] onto the surface: the three drawing tools set [Tool]; Hand toggles pan mode;
- * the authoring tools (text/image/LaTeX/plot) set the surface's [DrawingSurfaceView.placeKind] so a
- * tap places that element instead of drawing.
- *
- * Two tools are variants of another rather than modes of their own: LASSO_SELECT is SELECT with a
- * freehand marquee, and ERASER_WHOLE is ERASER deleting whole strokes. Picking the tool is what sets
- * the variant, which is why neither has a separate mode menu.
- */
+/** Push an [EditorTool] onto the surface; variants (`LASSO_SELECT`, `ERASER_WHOLE`) set mode flags. */
 fun DrawingSurfaceView.applyTool(tool: EditorTool) {
     val wasSelecting = selectMode
     val wasShapeKind = shapeKind
@@ -178,8 +170,12 @@ fun DrawingSurfaceView.activateTool(
     previous: EditorTool = ui.tool,
 ) {
     val next = ui.switchToolTo(target, settings, previous)
-    colorArgb = ui.color
-    baseWidthPt = ui.width
+    if (target in ERASER_TOOLS) {
+        eraserWidthPt = ui.eraserWidth
+    } else {
+        colorArgb = ui.color
+        baseWidthPt = ui.width
+    }
     applyTool(target)
     onSettingsChange(next)
 }
@@ -209,6 +205,7 @@ fun DrawingSurfaceView.applySettings(s: AppSettings) {
         barrelDoubleAction = s.barrelDoubleAction,
     )
     showHover = s.showHover
+    eraserWidthPt = s.eraserWidth
     fingerTaps.twoFingerTapAction = s.twoFingerTapAction
     fingerTaps.threeFingerTapAction = s.threeFingerTapAction
     fingerTaps.touchDoubleTapEnabled = s.touchDoubleTapEnabled
@@ -459,6 +456,9 @@ fun EditorScreen(
             if (ui.tool in SHAPE_TOOLS) {
                 ui.width = settings.shapeWidth
                 ui.panes.forEach { it.surface?.baseWidthPt = settings.shapeWidth }
+            } else if (ui.tool in ERASER_TOOLS) {
+                ui.eraserWidth = settings.eraserWidth
+                ui.width = settings.eraserWidth
             }
             ui.panes.forEach { it.surface?.applySettings(settings); it.surface?.bindShapeCalibration(settings, onSettingsChange) }
         }

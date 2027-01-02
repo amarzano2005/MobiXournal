@@ -133,6 +133,7 @@ internal fun WorkspaceCanvas(
             panMode = state.panMode,
             tool = state.tools.current,
             ink = state.pageInk,
+            eraserWidth = state.eraserWidth,
             shapeInk = state.shapeInk,
             highlightInk = state.highlightInk,
             circuitKind = state.activeCircuitKind,

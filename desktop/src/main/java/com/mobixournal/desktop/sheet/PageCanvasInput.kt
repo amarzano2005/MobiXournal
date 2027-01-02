@@ -79,7 +79,7 @@ internal suspend fun PointerInputScope.pageGestures(
     tab: DesktopTab,
     panMode: Boolean,
     tool: DesktopTool,
-    ink: DesktopInk,
+    ink: DesktopInk, eraserWidth: Float = com.mobixournal.design.PenPalette.DEFAULT_ERASER_WIDTH,
     /** The pen's ink for a geometry slot; [ink] is the picked tool's own. */
     shapeInk: DesktopInk = ink,
     /** The shell's answers for a press that is not ink (`PagePressTargets`). */
@@ -142,7 +142,7 @@ internal suspend fun PointerInputScope.pageGestures(
     val pdfTaps = TapTracker()
     val handClicks = ClickStreak()
     val gesture = PageInkGesture(
-        tab = tab, tool = tool, ink = ink, view = viewport,
+        tab = tab, tool = tool, ink = ink, eraserWidth = eraserWidth, view = viewport,
         pageW = pageW, pageH = pageH, density = density,
         draft = draft, onEdited = onEdited, pen = pen,
         bands = pdfBands, recognition = targets.recognition,

@@ -126,7 +126,8 @@ it is looking for):
   A lift appends to a **tail** picture rather than re-recording the whole sheet, and sidebar thumbnails
   repaint only after 600 ms quiet (`DesktopShellState.thumbnailRevision`, `DesktopShellTest`).
 - **The pen gets a pen's pointer, and the arrow always stays.** `DesktopCursor.kt` paints a tool-width
-  ring at the pointer (`PointerIcon.Default` stays visible on every tool) and an eraser mark for erasers.
+  ring at the pointer (`PointerIcon.Default` stays visible on every tool) and a dual-contrast hollow circle
+  at the exact erase diameter for erasers (solid for partial, dashed for whole-stroke).
   `PenPacketStroke.publishHover` drives the ring from driver readings (one update per frame); proximity
   exit clears it, and mouse moves resume once readings go quiet (`HOVER_STALE_NANOS`).
 - **The dial is a wheel, not a pointer.** Turning it sends `WM_MOUSEWHEEL` (or `WM_MOUSEHWHEEL` on some

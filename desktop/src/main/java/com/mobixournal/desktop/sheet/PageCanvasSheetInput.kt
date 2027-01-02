@@ -30,7 +30,7 @@ internal fun Modifier.sheetInput(
     tab: DesktopTab,
     panMode: Boolean,
     tool: DesktopTool,
-    ink: DesktopInk,
+    ink: DesktopInk, eraserWidth: Float = com.mobixournal.design.PenPalette.DEFAULT_ERASER_WIDTH,
     shapeInk: DesktopInk,
     pen: PenContactStream?,
     sheet: SheetLayout,
@@ -65,7 +65,7 @@ internal fun Modifier.sheetInput(
     .hoverTracking(pointer, followMouse)
     .pageWheelScroll(tab, sheet, dialWheel, density, navigation, scroller, onFit, onViewport, edge = pointer.edge, onDialWheel = onDialWheel)
     .sheetGestures(
-        tab, panMode, tool, ink, shapeInk, pen, sheet, pointer, draft, targets, onViewport, onEdited,
+        tab, panMode, tool, ink, shapeInk, pen, sheet, pointer, draft, targets, onViewport, onEdited, eraserWidth = eraserWidth,
         hud = hud,
         // A pen's press arrives twice; while the driver's packets are the pen's voice, their own lift ends
         // the contact a ring answered — the mouse copy must not hand the page that contact a frame early.

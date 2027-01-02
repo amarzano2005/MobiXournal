@@ -75,6 +75,40 @@ internal class DesktopPaletteStore(
             save()
         }
 
+    var eraserWidth: Float
+        get() = properties.getProperty(DesktopSettings.KEY_ERASER_WIDTH)?.toFloatOrNull()
+            ?.takeIf { it.isFinite() }
+            ?.let(PenPalette::clampEraserWidth)
+            ?: PenPalette.DEFAULT_ERASER_WIDTH
+        set(value) {
+            properties.setProperty(
+                DesktopSettings.KEY_ERASER_WIDTH,
+                PenPalette.clampEraserWidth(value).toString(),
+            )
+            save()
+        }
+
+    var eraserWidths: List<Float>
+        get() {
+            val raw = properties.getProperty(DesktopSettings.KEY_ERASER_WIDTHS)
+            val parsed = raw?.split(',')
+                ?.mapNotNull { it.trim().toFloatOrNull()?.takeIf(Float::isFinite)?.let(PenPalette::clampEraserWidth) }
+            return if (parsed != null && parsed.size == PenPalette.DEFAULT_ERASER_WIDTHS.size) {
+                parsed
+            } else {
+                PenPalette.DEFAULT_ERASER_WIDTHS
+            }
+        }
+        set(value) {
+            val clean = if (value.size == PenPalette.DEFAULT_ERASER_WIDTHS.size) {
+                value.map(PenPalette::clampEraserWidth)
+            } else {
+                PenPalette.DEFAULT_ERASER_WIDTHS
+            }
+            properties.setProperty(DesktopSettings.KEY_ERASER_WIDTHS, clean.joinToString(","))
+            save()
+        }
+
     var highlighterFavourites: List<Int>
         get() = PaletteCodec.decodeFavourites(
             properties.getProperty(DesktopSettings.KEY_HIGHLIGHTER_FAVOURITES),

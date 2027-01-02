@@ -95,4 +95,30 @@ class EraserSwitchTest {
 
         assertEquals(EditorTool.PEN, ui.eraserSwitchTarget(AppSettings()))
     }
+
+    @Test
+    fun `eraser width stays independent from pen and highlighter widths`() {
+        val settings = AppSettings(lastWidth = 1.5f, highlighterWidth = 8.5f, eraserWidth = 16f)
+        val ui = EditorUiState(
+            tool = EditorTool.PEN,
+            color = 0xFF000000.toInt(),
+            width = 1.5f,
+            highlighterColorInit = 0xFFFFFF00.toInt(),
+            highlighterWidthInit = 8.5f,
+            eraserWidthInit = 16f,
+        )
+        val s1 = ui.switchToolTo(EditorTool.ERASER, settings)
+        assertEquals(16f, ui.width, 1e-6f)
+        ui.width = 32f
+        val s2 = ui.switchToolTo(EditorTool.PEN, s1)
+        assertEquals(32f, s2.eraserWidth, 1e-6f)
+        assertEquals(1.5f, ui.width, 1e-6f)
+        assertEquals(1.5f, s2.lastWidth, 1e-6f)
+        assertEquals(8.5f, s2.highlighterWidth, 1e-6f)
+        val s3 = ui.switchToolTo(EditorTool.ERASER_WHOLE, s2)
+        assertEquals(32f, ui.width, 1e-6f)
+        assertEquals(32f, s3.eraserWidth, 1e-6f)
+        assertEquals(16f, settings.withWidthFor(EditorTool.ERASER_WHOLE, 16f).eraserWidth, 1e-6f)
+        assertEquals(1.5f, settings.withWidthFor(EditorTool.ERASER, 32f).lastWidth, 1e-6f)
+    }
 }

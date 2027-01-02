@@ -45,7 +45,7 @@ internal fun DesktopHudLayer(hud: HudUi, pointer: PenPointer, mark: SheetMark, d
         drawDesktopRadialHud(open, hud.slots, density)
         // A tool that lays no band (the hand, Text, the guides) has no ring to show, and draws none.
         mark.ringPx?.let { ring ->
-            pointer.hover.value?.let { at -> drawToolCursor(at, ring, mark.ringColour, mark.eraser) }
+            pointer.hover.value?.let { at -> drawToolCursor(at, ring, mark.ringColour, mark.eraser, mark.eraserWhole) }
         }
     }
 }

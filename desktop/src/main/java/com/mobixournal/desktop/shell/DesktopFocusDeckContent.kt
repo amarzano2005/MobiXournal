@@ -274,9 +274,17 @@ internal fun FocusDeckInkSection(
     val ink = if (tool.inkTool() != null) state.ink else state.shapeInk
     val palette = if (tool == DesktopTool.HIGHLIGHTER) state.highlighterPalette else state.penPalette
     val showText = (tool == DesktopTool.TEXT || state.textBox.box != null) && !useChip
+    val isEraser = isEraserSlot(tool)
 
     when {
         showText -> FocusTextInlineControls(state, tab)
+        isEraser && !useChip -> com.mobixournal.desktop.tools.DesktopToolbarEraser(
+            eraserWidth = state.eraserWidth,
+            eraserWidths = state.eraserWidths,
+            onWidth = state::pickWidth,
+            onRedefineSlot = state::redefineEraserSlot,
+        )
+        isEraser -> com.mobixournal.desktop.tools.FocusEraserChipButton(state, dock)
         useChip -> FocusInkChipButton(state, tool, ink.colour, ink.width, palette, dock)
         else -> FocusInkInlineControls(state, tool, ink.colour, ink.width, palette)
     }
@@ -587,7 +595,7 @@ private fun FocusSplitSlot(
 }
 
 @Composable
-private fun FocusPopupList(
+internal fun FocusPopupList(
     provider: ClampedPopupPositionProvider,
     onDismiss: () -> Unit,
     minWidth: androidx.compose.ui.unit.Dp = 188.dp,

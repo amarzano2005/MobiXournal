@@ -99,26 +99,28 @@ internal fun DesktopShellState.dialHost(): DialHost = object : DialHost {
         return "Scroll"
     }
 
-    override fun stepWidth(direction: Int): Pair<Float, String>? {
+    override fun stepWidth(direction: Int): Triple<Float, String, String>? {
         this@dialHost.stepWidth(direction)
-        val w = ink.width
-        return w to String.format(Locale.ROOT, "%.1f pt", w)
+        val eraser = com.mobixournal.desktop.shell.isEraserSlot(tools.current)
+        val w = if (eraser) eraserWidth else ink.width
+        return Triple(w, String.format(Locale.ROOT, "%.1f pt", w), if (eraser) "Eraser size" else "Pen size")
     }
 
-    override fun cycleWidthPreset(): Pair<Float, String>? {
-        val widths = if (tools.current == DesktopTool.HIGHLIGHTER) {
-            PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS
-        } else {
-            PenPalette.DEFAULT_WIDTHS
+    override fun cycleWidthPreset(): Triple<Float, String, String>? {
+        val eraser = com.mobixournal.desktop.shell.isEraserSlot(tools.current)
+        val widths = when {
+            eraser -> eraserWidths
+            tools.current == DesktopTool.HIGHLIGHTER -> PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS
+            else -> PenPalette.DEFAULT_WIDTHS
         }
-        val currentSlot = if (tools.current == DesktopTool.HIGHLIGHTER) {
-            PenPalette.highlighterWidthSlot(ink.width)
-        } else {
-            PenPalette.widthSlot(ink.width)
+        val currentSlot = when {
+            eraser -> PenPalette.eraserWidthSlot(eraserWidth, eraserWidths)
+            tools.current == DesktopTool.HIGHLIGHTER -> PenPalette.highlighterWidthSlot(ink.width)
+            else -> PenPalette.widthSlot(ink.width)
         }
         val next = widths[(currentSlot + 1) % widths.size]
         pickWidth(next)
-        return next to String.format(Locale.ROOT, "%.1f pt", next)
+        return Triple(next, String.format(Locale.ROOT, "%.1f pt", next), if (eraser) "Eraser size" else "Pen size")
     }
 
     override fun undoRedo(redo: Boolean): Boolean =

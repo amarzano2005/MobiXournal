@@ -76,17 +76,26 @@ class PageEraserTest {
         assertTrue(out.layers[0] === keep)
     }
 
-    /** The eraser has no size scheme of its own: a thicker pen slot must mean a wider rubber. */
-    @Test fun eraserTipGrowsWithThePenTip() {
-        assertTrue(eraserRadiusPt(0.85f) < eraserRadiusPt(1.5f))
-        assertTrue(eraserRadiusPt(1.5f) < eraserRadiusPt(2.6f))
+    /** Dedicated eraser diameter yields half as radius, growing monotonically across S/M/L slots. */
+    @Test fun eraserTipGrowsWithTheDiameter() {
+        assertTrue(eraserRadiusPt(8f) < eraserRadiusPt(16f))
+        assertTrue(eraserRadiusPt(16f) < eraserRadiusPt(32f))
     }
 
-    /** …and it is always wider than the ink it rubs out, however hair-thin the pen slot is. */
-    @Test fun eraserTipStaysAimableForAThinPen() {
+    /** Radius is diameter / 2 with a 1 pt floor, identical for both STANDARD and WHOLE_STROKE. */
+    @Test fun eraserTipIsUniversalAcrossBothModes() {
         assertTrue(eraserRadiusPt(0.1f) >= ERASER_RADIUS_MIN_PT)
-        // The radius is the pen's full width, i.e. twice the ink's own radius.
-        assertEquals(1.5, eraserRadiusPt(1.5f), 1e-9)
+        assertEquals(8.0, eraserRadiusPt(16f), 1e-9)
+        assertEquals(
+            effectiveEraserRadiusPt(16f, EraserMode.STANDARD, zoom = 0.5),
+            effectiveEraserRadiusPt(16f, EraserMode.WHOLE_STROKE, zoom = 0.5),
+            1e-9,
+        )
+        assertEquals(
+            4.0,
+            effectiveEraserRadiusPt(8f, EraserMode.WHOLE_STROKE, zoom = 1.0),
+            1e-9,
+        )
     }
 
     private fun table(left: Double = 50.0, top: Double = 50.0): TableElement = TableElement(
@@ -214,11 +223,12 @@ class PageEraserTest {
         assertEquals(2, out!!.layers[0].elements.size)
     }
 
-    @Test fun effectiveEraserRadiusEnlargesWholeStrokeOnly() {
-        assertEquals(1.5, effectiveEraserRadiusPt(1.5f, EraserMode.STANDARD, zoom = 1.0), 1e-9)
-        assertEquals(6.0, effectiveEraserRadiusPt(1.5f, EraserMode.WHOLE_STROKE, zoom = 1.0), 1e-9)
-        assertEquals(4.0, effectiveEraserRadiusPt(1.5f, EraserMode.WHOLE_STROKE, zoom = 2.0), 1e-9)
-        assertEquals(12.0, effectiveEraserRadiusPt(1.5f, EraserMode.WHOLE_STROKE, zoom = 0.5), 1e-9)
-        assertEquals(10.0, effectiveEraserRadiusPt(10.0f, EraserMode.WHOLE_STROKE, zoom = 1.0), 1e-9)
+    @Test fun effectiveEraserRadiusMatchesExactDiameterInBothModes() {
+        assertEquals(8.0, effectiveEraserRadiusPt(16.0f, EraserMode.STANDARD, zoom = 1.0), 1e-9)
+        assertEquals(8.0, effectiveEraserRadiusPt(16.0f, EraserMode.WHOLE_STROKE, zoom = 1.0), 1e-9)
+        assertEquals(4.0, effectiveEraserRadiusPt(8.0f, EraserMode.WHOLE_STROKE, zoom = 2.0), 1e-9)
+        assertEquals(16.0, effectiveEraserRadiusPt(32.0f, EraserMode.WHOLE_STROKE, zoom = 0.5), 1e-9)
+        assertEquals(1.0, effectiveEraserRadiusPt(1.5f, EraserMode.STANDARD, zoom = 1.0), 1e-9)
+        assertEquals(1.0, effectiveEraserRadiusPt(1.5f, EraserMode.WHOLE_STROKE, zoom = 1.0), 1e-9)
     }
 }

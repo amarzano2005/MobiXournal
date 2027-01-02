@@ -68,7 +68,7 @@ import com.mobixournal.render.effectiveEraserRadiusPt
 internal class PageInkGesture(
     private val tab: DesktopTab,
     private val tool: DesktopTool,
-    private val ink: DesktopInk,
+    private val ink: DesktopInk, private val eraserWidth: Float = com.mobixournal.design.PenPalette.DEFAULT_ERASER_WIDTH,
     /**
      * The viewport in force **now**, not the one at press time: a tablet packet can arrive after a
      * zoom, and the page point it maps to must be the one the reader is looking at.
@@ -663,7 +663,7 @@ internal class PageInkGesture(
         if (segments.isEmpty()) return
         val index = tab.page
         val mode = tool.eraserMode()
-        val radius = effectiveEraserRadiusPt(ink.width, mode, view().zoom.toDouble())
+        val radius = effectiveEraserRadiusPt(eraserWidth, mode, view().zoom.toDouble())
         val hidden = tab.hiddenOn(index)
         val before = if (recorded) null else tab.document.snapshot()
         val edited = tab.document.editPage(index) { page ->

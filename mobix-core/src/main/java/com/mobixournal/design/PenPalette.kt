@@ -105,6 +105,12 @@ object PenPalette {
     /** Default highlighter width (pt) — the middle (M) 3 mm tip. */
     const val DEFAULT_HIGHLIGHTER_WIDTH: Float = 8.50f
 
+    /** Factory defaults for the three **eraser** diameter slots (pt). */
+    val DEFAULT_ERASER_WIDTHS: List<Float> = listOf(8.0f, 16.0f, 32.0f)
+
+    /** Default eraser diameter (pt) — the middle (M) tip. */
+    const val DEFAULT_ERASER_WIDTH: Float = 16.0f
+
     /** The labels of the three width slots, smallest first. */
     val WIDTH_LABELS: List<String> = listOf("S", "M", "L")
 
@@ -119,6 +125,12 @@ object PenPalette {
 
     /** The thickest highlighter tip width, in points. */
     const val HIGHLIGHTER_WIDTH_MAX: Float = 30f
+
+    /** The narrowest eraser diameter, in points. */
+    const val ERASER_WIDTH_MIN: Float = 2f
+
+    /** The widest eraser diameter, in points. */
+    const val ERASER_WIDTH_MAX: Float = 80f
 
     /** Every palette entry is opaque: this is the promotion the rules apply, exposed for a picker. */
     fun opaque(color: Int): Int = color or 0xFF000000.toInt()
@@ -145,6 +157,10 @@ object PenPalette {
     fun clampHighlighterWidth(width: Float): Float =
         width.coerceIn(HIGHLIGHTER_WIDTH_MIN, HIGHLIGHTER_WIDTH_MAX)
 
+    /** [width] brought into [ERASER_WIDTH_MIN]..[ERASER_WIDTH_MAX]. */
+    fun clampEraserWidth(width: Float): Float =
+        width.coerceIn(ERASER_WIDTH_MIN, ERASER_WIDTH_MAX)
+
     /**
      * The slot of [widths] that [width] belongs to: the nearest value, the lower slot on a tie.
      *
@@ -159,6 +175,12 @@ object PenPalette {
         width: Float,
         widths: List<Float> = DEFAULT_HIGHLIGHTER_WIDTHS,
     ): Int = slotFor(clampHighlighterWidth(width), widths)
+
+    /** The slot of [widths] that eraser [width] belongs to: nearest value, lower slot on a tie. */
+    fun eraserWidthSlot(
+        width: Float,
+        widths: List<Float> = DEFAULT_ERASER_WIDTHS,
+    ): Int = slotFor(clampEraserWidth(width), widths)
 
     private fun slotFor(target: Float, widths: List<Float>): Int {
         if (widths.isEmpty()) return 0

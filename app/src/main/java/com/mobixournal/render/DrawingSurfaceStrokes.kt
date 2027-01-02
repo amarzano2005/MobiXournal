@@ -178,7 +178,8 @@ internal fun DrawingSurfaceView.eraseAtPointer(pointer: InkPointer) {
         val box = gestureBoxAt(pointer.x, pointer.y) ?: return
         scroll.active = false
         erasing = true
-        lastErasePtX = Double.NaN; lastErasePtY = Double.NaN; lastErasePage = box.index
+        eraserState.resetLastPoint()
+        eraserState.lastPage = box.index
         session.open(doc)
         session.pointerId = pointer.id
         ink.currentPage = box.index
@@ -224,11 +225,12 @@ internal fun DrawingSurfaceView.eraseMove(event: MotionEvent) {
 internal fun DrawingSurfaceView.eraseAt(box: PageBox, vx: Float, vy: Float, mode: EraserMode = eraserMode) {
     val px = box.toPtX(vx, scrollX)
     val py = box.toPtY(vy, scrollY)
-    val x0 = if (lastErasePage == ink.currentPage && !lastErasePtX.isNaN()) lastErasePtX else px
-    val y0 = if (lastErasePage == ink.currentPage && !lastErasePtY.isNaN()) lastErasePtY else py
-    val radius = com.mobixournal.render.effectiveEraserRadiusPt(baseWidthPt, mode, zoom.toDouble())
-    eraseX = vx; eraseY = vy
-    lastErasePtX = px; lastErasePtY = py; lastErasePage = ink.currentPage
+    val x0 = if (eraserState.lastPage == ink.currentPage && !eraserState.lastPtX.isNaN()) eraserState.lastPtX else px
+    val y0 = if (eraserState.lastPage == ink.currentPage && !eraserState.lastPtY.isNaN()) eraserState.lastPtY else py
+    val radius = com.mobixournal.render.effectiveEraserRadiusPt(eraserWidthPt, mode, zoom.toDouble())
+    eraserState.activeMode = mode
+    eraserState.x = vx; eraserState.y = vy
+    eraserState.lastPtX = px; eraserState.lastPtY = py; eraserState.lastPage = ink.currentPage
     eraseSegmentOnPage(ink.currentPage, x0, y0, px, py, radius, mode)
     render()
 }

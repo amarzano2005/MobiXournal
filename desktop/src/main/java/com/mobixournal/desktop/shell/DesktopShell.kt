@@ -340,6 +340,8 @@ class DesktopShellState(
     /** [ink] as the page is written with it: a highlighter's slot read as a marker's tip (`DesktopInkState.pageInk`). */
     val pageInk: DesktopInk get() = inkState.pageInk
     val highlightInk: DesktopInk get() = inkState.highlightInk
+    val eraserWidth: Float get() = inkState.eraserWidth
+    val eraserWidths: List<Float> get() = inkState.eraserWidths
 
     /**
      * The pen's ink, whatever tool is in hand: a figure, a circuit or a placement writes with this one.
@@ -397,8 +399,9 @@ class DesktopShellState(
 
     /** Pick the picked tool's ink colour, and remember it — what [DesktopInkState] keeps per tool. */
     fun pickColour(colour: Int) = inkState.pickColour(colour)
-    /** Pick the picked tool's stroke width, and sync figure/living width when a non-ink tool is active. */
-    fun pickWidth(width: Float) { inkState.pickWidth(width); if (tools.current.inkTool() == null && tools.current != DesktopTool.ERASER) prefs.figures.chooseWidth(width) }
+    /** Pick the picked tool's stroke width, and sync figure/living width when a non-ink, non-eraser tool is active. */
+    fun pickWidth(width: Float) { inkState.pickWidth(width); if (tools.current.inkTool() == null && !isEraserSlot(tools.current)) prefs.figures.chooseWidth(width) }
+    fun redefineEraserSlot(index: Int, widthPt: Float) = inkState.redefineEraserWidthSlot(index, widthPt)
     /** Pick the picked tool's stroke pattern (solid, dashed, dash-dot or dotted), and remember it. */
     fun pickLineStyle(style: LineStyle) = inkState.pickLineStyle(style)
 

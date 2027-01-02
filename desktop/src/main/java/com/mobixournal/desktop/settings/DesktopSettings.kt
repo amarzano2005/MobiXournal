@@ -447,6 +447,14 @@ class DesktopSettings(val file: File = defaultFile()) {
         get() = palette.highlighterWidth
         set(value) { palette.highlighterWidth = value }
 
+    /** Dedicated eraser diameter (pt) and S/M/L slots, shared across both eraser modes. */
+    var eraserWidth: Float
+        get() = palette.eraserWidth
+        set(value) { palette.eraserWidth = value }
+    var eraserWidths: List<Float>
+        get() = palette.eraserWidths
+        set(value) { palette.eraserWidths = value }
+
     /** The highlighter's three favourites. */
     var highlighterFavourites: List<Int>
         get() = palette.highlighterFavourites
@@ -641,6 +649,8 @@ class DesktopSettings(val file: File = defaultFile()) {
 
         /** The highlighter's stroke width, in points. */
         const val KEY_HIGHLIGHTER_WIDTH = "ink.highlighterWidth"
+        const val KEY_ERASER_WIDTH = "ink.eraserWidth"
+        const val KEY_ERASER_WIDTHS = "ink.eraserWidths"
 
         /** The highlighter's three favourite colours, as [PaletteCodec]'s hex list. */
         const val KEY_HIGHLIGHTER_FAVOURITES = "interface.highlighterFavourites"

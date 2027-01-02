@@ -45,15 +45,18 @@ class DesktopCursorTest {
     }
 
     @Test
-    fun `the eraser's ring is its radius doubled, not its width`() {
-        val ring = toolCursorDiameterPx(DesktopTool.ERASER, 10f, zoom = 1f, density = 1f)!!
+    fun `the eraser's ring is its effective diameter across both modes with no hidden floor`() {
+        val partial = toolCursorDiameterPx(DesktopTool.ERASER, 16f, zoom = 1f, density = 1f)!!
+        val whole = toolCursorDiameterPx(DesktopTool.ERASER_WHOLE, 16f, zoom = 1f, density = 1f)!!
         assertEquals(
             "the shared eraser geometry decides the size",
-            eraserRadiusPt(10f) * 2.0,
-            ring.toDouble(),
+            eraserRadiusPt(16f) * 2.0,
+            partial.toDouble(),
             1e-4,
         )
-        assertTrue("and it is wider than the pen's ring at the same setting", ring > 10f)
+        assertEquals("both eraser modes share the exact same diameter", partial, whole, 1e-4f)
+        assertEquals(8.0, toolCursorDiameterPx(DesktopTool.ERASER, 8f, zoom = 1f, density = 1f)!!.toDouble(), 1e-4)
+        assertEquals(16.0, toolCursorDiameterPx(DesktopTool.ERASER, 8f, zoom = 2f, density = 1f)!!.toDouble(), 1e-4)
     }
 
     /**
@@ -200,5 +203,45 @@ class DesktopCursorTest {
             "drawSheetChrome must gate drawToolCursor on overPage",
             source.contains("if (!overPage) return"),
         )
+        val cursorSource = java.io.File(repoRoot, "desktop/src/main/java/com/mobixournal/desktop/shell/DesktopCursor.kt").readText()
+        assertTrue(
+            "eraser cursor must draw a hollow circle, not the eraser glyph",
+            !cursorSource.contains("ToolGlyph.ERASER") && cursorSource.contains("PathEffect.dashPathEffect"),
+        )
+    }
+
+    @Test
+    fun `desktop eraser width settings persist independently from pen ink width`() {
+        val file = java.nio.file.Files.createTempFile("mobix-eraser-test-", ".properties").toFile()
+        try {
+            val settings = com.mobixournal.desktop.settings.DesktopSettings(file)
+            assertEquals(16f, settings.eraserWidth, 1e-4f)
+            assertEquals(listOf(8f, 16f, 32f), settings.eraserWidths)
+
+            var tool = DesktopTool.ERASER
+            val inkState = com.mobixournal.desktop.ink.DesktopInkState(settings) { tool }
+            val initialPenWidth = settings.inkWidth
+
+            inkState.pickWidth(32f)
+            assertEquals(32f, inkState.eraserWidth, 1e-4f)
+            assertEquals(32f, settings.eraserWidth, 1e-4f)
+            assertEquals(initialPenWidth, settings.inkWidth, 1e-4f)
+
+            tool = DesktopTool.ERASER_WHOLE
+            inkState.stepWidth(-1)
+            assertEquals(16f, inkState.eraserWidth, 1e-4f)
+            assertEquals(initialPenWidth, settings.inkWidth, 1e-4f)
+
+            inkState.redefineEraserWidthSlot(1, 20f)
+            assertEquals(20f, inkState.eraserWidth, 1e-4f)
+            assertEquals(listOf(8f, 20f, 32f), settings.eraserWidths)
+            assertEquals(initialPenWidth, settings.inkWidth, 1e-4f)
+
+            val reloaded = com.mobixournal.desktop.settings.DesktopSettings(file)
+            assertEquals(20f, reloaded.eraserWidth, 1e-4f)
+            assertEquals(listOf(8f, 20f, 32f), reloaded.eraserWidths)
+        } finally {
+            file.delete()
+        }
     }
 }

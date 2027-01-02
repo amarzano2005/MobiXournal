@@ -326,6 +326,13 @@ private fun ToolbarToolsRow(
                 penPalette = state.penPalette,
                 highlighterPalette = state.highlighterPalette,
             )
+        } else if (com.mobixournal.desktop.shell.isEraserSlot(tool)) {
+            DesktopToolbarEraser(
+                eraserWidth = state.eraserWidth,
+                eraserWidths = state.eraserWidths,
+                onWidth = state::pickWidth,
+                onRedefineSlot = state::redefineEraserSlot,
+            )
         } else {
             DesktopToolbarInk(
                 tool = tool,
@@ -478,12 +485,21 @@ private fun ToolbarCompactRow(
                 }
             }
             ToolbarSep()
-            DesktopToolbarInk(
-                tool = tool,
-                ink = if (tool.inkTool() != null) state.ink else state.shapeInk,
-                palette = if (tool == DesktopTool.HIGHLIGHTER) state.highlighterPalette else state.penPalette,
-                actions = state.inkActions(onLineStyle = state::pickLineStyle),
-            )
+            if (com.mobixournal.desktop.shell.isEraserSlot(tool)) {
+                DesktopToolbarEraser(
+                    eraserWidth = state.eraserWidth,
+                    eraserWidths = state.eraserWidths,
+                    onWidth = state::pickWidth,
+                    onRedefineSlot = state::redefineEraserSlot,
+                )
+            } else {
+                DesktopToolbarInk(
+                    tool = tool,
+                    ink = if (tool.inkTool() != null) state.ink else state.shapeInk,
+                    palette = if (tool == DesktopTool.HIGHLIGHTER) state.highlighterPalette else state.penPalette,
+                    actions = state.inkActions(onLineStyle = state::pickLineStyle),
+                )
+            }
             if (audio != null && tb.isActionVisible(ToolbarActionGroup.AUDIO)) {
                 ToolbarSep()
                 HeaderAudioPill(

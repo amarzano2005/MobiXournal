@@ -82,11 +82,11 @@ class ToolSwitchTest {
     }
 
     @Test
-    fun `a tool that doesn't ink keeps the live width and hands it back`() {
+    fun `switching to an eraser adopts the dedicated eraser width and hands the pen width back`() {
         val ui = state(EditorTool.PEN, 0.85f)
 
-        var settings = ui.switchToolTo(EditorTool.ERASER_WHOLE, AppSettings(lastWidth = 0.85f))
-        assertEquals(0.85f, ui.width, 0f)
+        var settings = ui.switchToolTo(EditorTool.ERASER_WHOLE, AppSettings(lastWidth = 0.85f, eraserWidth = 16f))
+        assertEquals(16f, ui.width, 0f)
 
         settings = ui.switchToolTo(EditorTool.PEN, settings)
         assertEquals(0.85f, ui.width, 0f)
@@ -151,13 +151,13 @@ class ToolSwitchTest {
     }
 
     @Test
-    fun `leaving the highlighter for eraser or latex restores the pen colour and width`() {
+    fun `leaving the highlighter for eraser adopts eraser width and latex restores pen colour and width`() {
         val ui = state(EditorTool.HIGHLIGHTER, 8.5f).apply { color = 0xFFFFFF00.toInt() }
-        val settings = AppSettings(lastColor = 0xFF112233.toInt(), lastWidth = 1.5f)
+        val settings = AppSettings(lastColor = 0xFF112233.toInt(), lastWidth = 1.5f, eraserWidth = 16f)
 
         val saved = ui.switchToolTo(EditorTool.ERASER, settings)
         assertEquals(0xFF112233.toInt(), ui.color)
-        assertEquals(1.5f, ui.width, 0f)
+        assertEquals(16f, ui.width, 0f)
         assertEquals(0xFFFFFF00.toInt(), saved.highlighterColor)
         assertEquals(8.5f, saved.highlighterWidth, 0f)
 

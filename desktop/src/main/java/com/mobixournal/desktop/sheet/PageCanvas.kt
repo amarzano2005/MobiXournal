@@ -110,7 +110,7 @@ internal fun PageCanvas(
     onViewport: (Viewport) -> Unit,
     onFit: (FitMode) -> Unit,
     tool: DesktopTool = DesktopTool.PEN,
-    ink: DesktopInk = DesktopInk(),
+    ink: DesktopInk = DesktopInk(), eraserWidth: Float = com.mobixournal.design.PenPalette.DEFAULT_ERASER_WIDTH,
     /**
      * The ink a **figure, a circuit or a placement** is written in: the pen's own, whatever tool is
      * picked. The tablet keeps figures on the pencil's colour even while the highlighter is in hand, so a
@@ -172,7 +172,7 @@ internal fun PageCanvas(
             tab = tab,
             page = state.page,
             tool = tool,
-            ink = ink,
+            ink = ink, eraserWidth = eraserWidth,
             shapeInk = shapeInk,
             highlightInk = highlightInk,
             circuitKind = circuitKind,
@@ -317,7 +317,7 @@ internal fun SheetCanvas(
     page: Page,
     sheet: SheetLayout,
     tool: DesktopTool,
-    ink: DesktopInk,
+    ink: DesktopInk, eraserWidth: Float = com.mobixournal.design.PenPalette.DEFAULT_ERASER_WIDTH,
     shapeInk: DesktopInk,
     circuitKind: ShapeKind,
     /** The triangle's and trapezoid's own answers, read by a figure drag (Settings ▸ Figures). */
@@ -357,7 +357,7 @@ internal fun SheetCanvas(
     hasPacketSource: Boolean = false,
 ) {
     // The pen's pointer: a ring the size of the tool instead of the desktop's arrow (`SheetMark`).
-    val mark = sheetMark(tool, ink, shapeInk, sheet, density, pointer)
+    val mark = sheetMark(tool, ink, shapeInk, sheet, density, pointer, eraserWidth)
     val navigation = LocalNavigationState.current
     val scroller = rememberSmoothScroller()
     DisposableEffect(tab) { onDispose { scroller.cancel() } }
@@ -377,7 +377,7 @@ internal fun SheetCanvas(
                     Modifier
                 } else {
                     Modifier.sheetInput(
-                        tab = tab, panMode = panMode, tool = tool, ink = ink, shapeInk = shapeInk,
+                        tab = tab, panMode = panMode, tool = tool, ink = ink, eraserWidth = eraserWidth, shapeInk = shapeInk,
                         pen = pen, sheet = sheet, pointer = pointer, draft = draft,
                         ringVisible = mark.ringPx != null, followMouse = mark.followMouse, dialWheel = dialWheel,
                         targets = sheetTargets(
@@ -446,7 +446,7 @@ private fun DrawScope.drawSheetChrome(
     drawSearchHit(tab, sheet.viewport.offsetX, sheet.viewport.offsetY, sheet.zoom, density)
     if (!overPage) return
     val ring = mark.ringPx ?: return
-    pointer.hover.value?.let { at -> drawToolCursor(at, ring, mark.ringColour, mark.eraser) }
+    pointer.hover.value?.let { at -> drawToolCursor(at, ring, mark.ringColour, mark.eraser, mark.eraserWhole) }
 }
 
 /**

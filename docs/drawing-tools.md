@@ -228,10 +228,15 @@ a view flag on the surface (`eraserMode`), set by which member of the rail's era
 `EditorTool.ERASER` vs `ERASER_WHOLE`, so the choice is a tool, not a separate menu. The `desktop/`
 window has the same two members as two slots (`Eraser` and `Eraser (whole)`, `Shift+E`) and passes
 `DesktopTool.eraserMode()` to the same `PageEraser`, so the two shells rub out through one mode, not two
-implementations. The tip size has
-no scheme of its own: `DrawingSurfaceView.eraserRadiusPt` derives it from the pen's `baseWidthPt` via
-`eraserRadiusPt()` (`ERASER_RADIUS_FACTOR`, floored at `ERASER_RADIUS_MIN_PT`), in **document pt** so
-it is zoom-invariant, matching the desktop. **Layer management** (`LayerOps`, pure, tested) adds/
+implementations. The eraser carries its own dedicated diameter slots (`PenPalette.DEFAULT_ERASER_WIDTHS`:
+`8 / 16 / 32 pt`, range `2..80 pt`, default `16 pt`), independent of pen and highlighter widths and
+shared across both `STANDARD` and `WHOLE_STROKE` modes. Both shells compute the hit radius with
+`effectiveEraserRadiusPt(diameterPt, mode, zoom)` (`diameterPt / 2`, floored at `1 pt`, with no hidden
+whole-stroke minimum) and render a matching **dual-contrast hollow circle** (white halo + dark ring) at
+that exact radius — **solid** for partial erasing and **dashed** for whole-stroke erasing — during both
+hover and active drag. On Android, the top-bar badge and `SizeOnlyPopup` expose the `S / M / L` slots for
+both eraser tools; on Desktop, the toolbar and Focus Deck show dedicated eraser-size controls (right-click
+a slot to adjust its diameter) with no colour or line-style controls. **Layer management** (`LayerOps`, pure, tested) adds/
 deletes/renames/reorders/merges-down layers and moves a selection between them (all undoable;
 `mergeDown` appends the upper layer's elements after the lower one's so z-order survives, keeps the
 lower layer's name and attributes, and drops the emptied upper layer). Moving a selection leaves its

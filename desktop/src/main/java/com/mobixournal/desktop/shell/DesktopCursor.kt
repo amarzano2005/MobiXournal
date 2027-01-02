@@ -6,13 +6,12 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.DesktopTool
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import com.mobixournal.desktop.glyphs.drawToolGlyph
-import com.mobixournal.design.ToolGlyph
 import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.unit.dp
-import com.mobixournal.render.eraserRadiusPt
+import com.mobixournal.desktop.ink.eraserMode
+import com.mobixournal.render.effectiveEraserRadiusPt
 import java.awt.Cursor
 import java.awt.Point
 import java.awt.Toolkit
@@ -34,18 +33,8 @@ import kotlin.math.max
  * the packet-driven stroke reads the eraser end from the tablet (`docs/desktop-workstation.md`).
  */
 
-/** The narrowest the ring may draw — a 1 pt pen still has to be findable. */
+/** The narrowest the ring may draw — a hair-thin tool still has to be findable. */
 internal const val CURSOR_MIN_PX = 7f
-
-/**
- * The narrowest the **eraser's** ring draws — wider than the pen's floor, because this ring wears a picture.
- *
- * The disc says how much rubber touches the page, so a thin eraser is a small disc; but below roughly this
- * size the mark inside it stops being an eraser and becomes a shape nobody can name, which is worse than a
- * ring a couple of pixels too wide. It is the **pointer's** floor, not the erase radius: what the gesture
- * cuts is still `eraserRadiusPt` (`docs/desktop-tablet.md`).
- */
-internal const val ERASER_MIN_PX = 20f
 
 /**
  * The ring's diameter in the canvas's own pixels, for a tool of [widthPt] at [zoom].
@@ -80,10 +69,9 @@ internal fun toolCursorDiameterPx(tool: DesktopTool, widthPt: Float, zoom: Float
         // ink it never draws.
         DesktopTool.HAND, DesktopTool.TEXT, DesktopTool.AUDIO, DesktopTool.PDF_TEXT_SELECT,
         DesktopTool.SETSQUARE, DesktopTool.COMPASS -> null
-        // Both erasers show the tip they cut with: the whole-stroke eraser is a disc like the partial one,
-        // it simply takes everything the disc touches.
+        // Both erasers show the exact circle they cut with (solid = partial, dashed = whole-stroke).
         DesktopTool.ERASER, DesktopTool.ERASER_WHOLE ->
-            max(ERASER_MIN_PX * density, cursorDiameterPx(eraserRadiusPt(widthPt).toFloat(), zoom, density))
+            cursorDiameterPx(effectiveEraserRadiusPt(widthPt, tool.eraserMode(), zoom.toDouble()).toFloat(), zoom, density)
         // Everything else — a figure, a circuit, vertical space, the marquee and the lasso — writes at the
         // pen's width, so its ring is the pen's ring at that point.
         else -> cursorDiameterPx(widthPt / 2f, zoom, density)
@@ -208,15 +196,24 @@ internal fun DrawScope.drawToolCursor(
     diameter: Float,
     colour: Color,
     eraser: Boolean,
+    eraserWhole: Boolean = false,
 ) {
-    // The eraser **is** the pointer: the catalogue's mark at the width the rubber cuts, and no ring drawn
-    // around it — the ring said "this much ink", and an eraser has none to promise.
     if (eraser) {
-        drawToolGlyph(
-            glyph = ToolGlyph.ERASER,
-            color = DesktopTheme.pointerInk,
-            side = diameter,
-            at = at - androidx.compose.ui.geometry.Offset(diameter / 2f, diameter / 2f),
+        val metrics = cursorRingMetrics(diameter, density)
+        val dash = if (eraserWhole) {
+            PathEffect.dashPathEffect(floatArrayOf(5f * density, 4f * density), 0f)
+        } else null
+        drawCircle(
+            color = DesktopTheme.pointerHalo,
+            radius = metrics.radiusPx,
+            center = at,
+            style = Stroke(width = metrics.outerStrokeWidthPx, pathEffect = dash),
+        )
+        drawCircle(
+            color = DesktopTheme.pointerInk.copy(alpha = 0.90f),
+            radius = metrics.radiusPx,
+            center = at,
+            style = Stroke(width = metrics.bandWidthPx, pathEffect = dash),
         )
         return
     }

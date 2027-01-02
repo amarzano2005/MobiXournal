@@ -294,8 +294,8 @@ class ShapeRecognizerTest {
     }
 
     @Test
-    fun `a straight stroke can snap at the 20 pt minimum on lift or hold`() {
-        val stroke = pts(0.0, 0.0, 10.0, 0.0, 20.0, 0.0)
+    fun `a straight stroke can snap at the 12 pt minimum on lift or hold`() {
+        val stroke = pts(0.0, 0.0, 6.0, 0.0, 12.0, 0.0)
         val figure = ShapeRecognizer.classify(stroke, w)
         assertEquals(FigureKind.LINE, figure?.kind)
         assertEquals(2, figure?.points?.size)
@@ -303,9 +303,29 @@ class ShapeRecognizerTest {
     }
 
     @Test
-    fun `a straight mark below 20 pt stays ink at maximum sensitivity`() {
-        val mark = pts(0.0, 0.0, 10.0, 0.0, 19.9, 0.0)
+    fun `a straight mark below 12 pt stays ink at maximum sensitivity`() {
+        val mark = pts(0.0, 0.0, 6.0, 0.0, 11.9, 0.0)
         assertNull(ShapeRecognizer.classify(mark, w, ShapeRecognizer.MAX_SENSITIVITY))
+    }
+
+    @Test
+    fun `a short wobbly underline snaps to a straight line while curved marks stay ink`() {
+        val shortUnderline = sample(16, jitter = 1.1) { t -> 10.0 + 28.0 * t to 100.0 }
+        val fig = ShapeRecognizer.classify(shortUnderline, w)
+        assertNotNull("short wobbly underline should snap to LINE", fig)
+        assertEquals(FigureKind.LINE, fig?.kind)
+
+        val autoUnderline = sample(18, jitter = 1.0) { t -> 10.0 + 30.0 * t to 100.0 }
+        assertEquals(
+            FigureKind.LINE,
+            ShapeRecognizer.classify(autoUnderline, w, minLinePt = ShapeRecognizer.AUTO_MIN_LINE_SIZE_PT)?.kind,
+        )
+
+        val smallCurve = sample(20) { t ->
+            val a = -PI / 2 + PI * t
+            (20.0 + 16.0 * cos(a)) to (20.0 + 16.0 * sin(a))
+        }
+        assertNull("small curved C must stay ink", ShapeRecognizer.classify(smallCurve, w))
     }
 
     @Test

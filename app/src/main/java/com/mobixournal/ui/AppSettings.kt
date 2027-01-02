@@ -168,6 +168,8 @@ data class AppSettings(
     val penWidths: List<Float> = DEFAULT_PEN_WIDTHS,
     /** The three user-configurable highlighter-tip widths (pt) behind S/M/L, in slot order. */
     val highlighterWidths: List<Float> = DEFAULT_HIGHLIGHTER_WIDTHS,
+    /** The three user-configurable eraser diameters (pt) behind S/M/L, in slot order. */
+    val eraserWidths: List<Float> = DEFAULT_ERASER_WIDTHS,
     /** The user-defined colour behind the palette's editable custom slot; null until the user sets one. */
     val customColor: Int? = null,
     /** The pen-tip ring's own faces, as one line (`RadialHud.encodeSlots`); null is the factory ring. */
@@ -213,6 +215,8 @@ data class AppSettings(
     val highlighterColor: Int = DEFAULT_HIGHLIGHTER_COLOR,
     /** The highlighter width (pt), restored on launch. */
     val highlighterWidth: Float = DEFAULT_HIGHLIGHTER_WIDTH,
+    /** The eraser diameter (pt), shared across partial and whole-stroke modes and restored on launch. */
+    val eraserWidth: Float = DEFAULT_ERASER_WIDTH,
     /**
      * The width (pt) the line/shape tools draw at, restored on launch. Kept apart from the pen's own
      * [lastWidth] so switching to a shape doesn't inherit a hairline pen (or drag the pen thick) —
@@ -360,8 +364,12 @@ data class AppSettings(
             highlighterFavorites = sanitizeFavorites(highlighterFavorites, DEFAULT_HIGHLIGHTER_FAVORITES),
             penWidths = penWidths.map(PenPalette::clampWidth),
             highlighterWidths = highlighterWidths.map(PenPalette::clampHighlighterWidth),
+            eraserWidths = eraserWidths.map(PenPalette::clampEraserWidth).let { list ->
+                if (list.size == DEFAULT_ERASER_WIDTHS.size) list else DEFAULT_ERASER_WIDTHS
+            },
             lastWidth = PenPalette.clampWidth(lastWidth),
             highlighterWidth = PenPalette.clampHighlighterWidth(highlighterWidth),
+            eraserWidth = PenPalette.clampEraserWidth(eraserWidth),
             shapeWidth = PenPalette.clampWidth(shapeWidth),
             defaultShapeSlot = defaultShapeSlot.coerceIn(0, penWidths.lastIndex.coerceAtLeast(0)),
             scaleneAngleA = scaleneAngleA.coerceIn(1f, 178f),
@@ -409,6 +417,7 @@ data class AppSettings(
      */
     fun withWidthFor(tool: EditorTool, width: Float): AppSettings = when {
         tool == EditorTool.HIGHLIGHTER -> copy(highlighterWidth = width)
+        tool in ERASER_TOOLS -> copy(eraserWidth = PenPalette.clampEraserWidth(width))
         tool in SHAPE_TOOLS -> {
             val slot = penWidths.indexOf(width)
             if (slot >= 0) copy(shapeWidth = width, defaultShapeSlot = slot)
@@ -432,6 +441,8 @@ data class AppSettings(
         val DEFAULT_PEN_WIDTHS: List<Float> get() = PenPalette.DEFAULT_WIDTHS
         /** Factory defaults for the three highlighter-tip slots (~1 / 3 / 7 mm). */
         val DEFAULT_HIGHLIGHTER_WIDTHS: List<Float> get() = PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS
+        /** Factory defaults for the three eraser diameter slots (8 / 16 / 32 pt). */
+        val DEFAULT_ERASER_WIDTHS: List<Float> get() = PenPalette.DEFAULT_ERASER_WIDTHS
 
         /**
          * The colour the custom picker **opens with** while the slot is still empty — a violet that is
@@ -465,6 +476,9 @@ data class AppSettings(
 
         /** Factory default highlighter width — the middle (M) 3 mm tip (8.50 pt). */
         const val DEFAULT_HIGHLIGHTER_WIDTH: Float = PenPalette.DEFAULT_HIGHLIGHTER_WIDTH
+
+        /** Factory default eraser diameter — the middle (M) slot (16 pt). */
+        const val DEFAULT_ERASER_WIDTH: Float = PenPalette.DEFAULT_ERASER_WIDTH
 
         /** Factory default line/shape width — the middle pen-width slot. */
         val DEFAULT_SHAPE_WIDTH: Float = DEFAULT_PEN_WIDTHS[1]
@@ -615,6 +629,7 @@ class SettingsStore(context: Context) {
         const val KEY_LAST_WIDTH = "last_width"
         const val KEY_HIGHLIGHTER_COLOR = "highlighter_color"
         const val KEY_HIGHLIGHTER_WIDTH = "highlighter_width"
+        const val KEY_ERASER_WIDTH = "eraser_width"
         const val KEY_SHAPE_WIDTH = "shape_width"
         const val KEY_DEFAULT_SHAPE_SLOT = "default_shape_slot"
         const val KEY_TABLE_ROWS = "table_rows"
@@ -666,6 +681,7 @@ class SettingsStore(context: Context) {
         /** Per-slot SharedPreferences key for the [i]th configurable pen width. */
         fun keyPenWidth(i: Int): String = "pen_width_$i"
         fun keyHighlighterWidth(i: Int): String = "highlighter_width_$i"
+        fun keyEraserWidth(i: Int): String = "eraser_width_$i"
 
         /** Parse an enum by name, falling back to [default] for missing/unknown values. */
         inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =

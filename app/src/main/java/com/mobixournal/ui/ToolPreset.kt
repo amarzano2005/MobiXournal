@@ -55,6 +55,8 @@ fun ToolPreset.applyToState(ui: EditorUiState) {
     if (tool == EditorTool.HIGHLIGHTER) {
         ui.highlighterColor = colorArgb
         ui.highlighterWidth = widthPt
+    } else if (tool in ERASER_TOOLS) {
+        ui.eraserWidth = widthPt
     }
     ui.lineStyle = lineStyle
 }
@@ -90,9 +92,13 @@ fun applyToolPreset(
     preset.applyToState(ui)
     surface?.let {
         it.applyTool(preset.tool)
-        it.colorArgb = preset.colorArgb
-        it.baseWidthPt = preset.widthPt
-        it.currentLineStyle = preset.lineStyle
+        if (preset.tool in ERASER_TOOLS) {
+            it.eraserWidthPt = preset.widthPt
+        } else {
+            it.colorArgb = preset.colorArgb
+            it.baseWidthPt = preset.widthPt
+            it.currentLineStyle = preset.lineStyle
+        }
     }
     onSettingsChange(preset.applyToSettings(settings))
 }

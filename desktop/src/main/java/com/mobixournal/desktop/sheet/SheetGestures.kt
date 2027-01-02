@@ -62,8 +62,9 @@ internal fun Modifier.sheetGestures(
     onEdge: (EdgeHit) -> Unit = {},
     /** True when the window has an active packet stream source (`packets != null`). */
     hasPacketSource: Boolean = false,
+    eraserWidth: Float = com.mobixournal.design.PenPalette.DEFAULT_ERASER_WIDTH,
 ): Modifier = pointerInput(
-    tab, panMode, tool, ink, shapeInk, pen, hasPacketSource,
+    tab, panMode, tool, ink, eraserWidth, shapeInk, pen, hasPacketSource,
     sheet.pageW, sheet.pageH, sheet.zoom, sheet.viewW, sheet.viewH, sheet.chrome,
     // The press's own answers travel inside [targets], and the block below captures that instance: a
     // variant, a side count or a component picked while the canvas is up is therefore a key of its own,
@@ -75,7 +76,7 @@ internal fun Modifier.sheetGestures(
         tab = tab,
         panMode = panMode,
         tool = tool,
-        ink = ink,
+        ink = ink, eraserWidth = eraserWidth,
         shapeInk = shapeInk,
         targets = targets,
         // The painter's own rule, from the window's live scroll: one derivation for where the sheet is

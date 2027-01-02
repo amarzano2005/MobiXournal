@@ -78,10 +78,10 @@ class ShapePerfectionRulesTest {
 
     @Test
     fun `zoom-aware context allows small strokes when zoomed in`() {
-        val smallLine = (0..10).map { i -> StrokePoint(100.0 + i * 1.4, 100.0, 1.5) }
-        assertNull("14 pt line stays ink at 1x zoom", ShapeRecognizer.classify(smallLine, 1.5, zoom = 1.0f))
+        val smallLine = (0..10).map { i -> StrokePoint(100.0 + i * 0.9, 100.0, 1.5) }
+        assertNull("9 pt line stays ink at 1x zoom", ShapeRecognizer.classify(smallLine, 1.5, zoom = 1.0f))
         val zoomed = ShapeRecognizer.classify(smallLine, 1.5, zoom = 3.0f)
-        assertNotNull("14 pt line snaps at 3x zoom", zoomed)
+        assertNotNull("9 pt line snaps at 3x zoom", zoomed)
         assertEquals(FigureKind.LINE, zoomed!!.kind)
         assertEquals(1.5, ShapeDwell.slopPt(zoom = 2.0f), 1e-6)
     }

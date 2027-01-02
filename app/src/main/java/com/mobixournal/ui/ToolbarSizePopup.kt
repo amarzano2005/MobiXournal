@@ -76,8 +76,8 @@ fun ptLabel(pt: Float): String =
  * the menu short, which is the point of the compact pop-up — the tip sizes are read at a glance as
  * a size ladder rather than as three separate lines.
  *
- * The same slots size the **eraser** — its radius is derived from the pen width
- * (see [com.mobixournal.render.eraserRadiusPt]), so this bar is the whole tip-size story.
+ * The eraser keeps its own independent diameter slots (`PenPalette.DEFAULT_ERASER_WIDTHS`) and
+ * passes them through the same bar via [SizeOnlyPopup].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

@@ -498,7 +498,7 @@ internal fun DrawingSurfaceView.beginScroll(event: MotionEvent) {
     scroll.stopAutoScroll(); holdSnap.reset(); lowLatency.clearPrediction()
     ink.current = null; ink.currentStrokes = null; shapeDraft.finish(); splineDraft.cancelDrag()
     erasing = false
-    lastErasePtX = Double.NaN; lastErasePtY = Double.NaN; lastErasePage = -1; placing = false; backgroundSelecting = false
+    eraserState.resetLastPoint(); placing = false; backgroundSelecting = false
     textSelecting = false; textHandleDrag.grab = null
     gestures.reset(); vspace.reset()
     scroll.begin(
@@ -550,7 +550,7 @@ internal fun DrawingSurfaceView.endGesture(
     vspace.reset()
     scroll.active = false
     erasing = false
-    lastErasePtX = Double.NaN; lastErasePtY = Double.NaN; lastErasePage = -1
+    eraserState.resetLastPoint()
     placing = false
     textSelecting = false
     scroll.stopAutoScroll()

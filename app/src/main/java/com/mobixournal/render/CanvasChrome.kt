@@ -18,6 +18,22 @@ import android.graphics.RectF
  * `SurfaceView` sits outside the Compose tree, so the colours are pushed in from the hosting
  * composable — see `com.mobixournal.ui.theme.CanvasChromeColors`).
  */
+/** Live eraser contact state grouped off [DrawingSurfaceView]. */
+internal class CanvasEraser {
+    var x = 0f
+    var y = 0f
+    var lastPtX = Double.NaN
+    var lastPtY = Double.NaN
+    var lastPage = -1
+    var activeMode: EraserMode = EraserMode.STANDARD
+
+    fun resetLastPoint() {
+        lastPtX = Double.NaN
+        lastPtY = Double.NaN
+        lastPage = -1
+    }
+}
+
 internal class CanvasChrome {
     private var appliedColors: IntArray? = null
 
@@ -171,13 +187,31 @@ internal class CanvasChrome {
         strokeWidth = 2f
     }
     /**
-     * The eraser tip outline — a thin black ring at the rubber's true radius, so its boundary is
-     * visible while hovering and while erasing. Fixed black: it marks a hole, not a colour.
+     * Dual-contrast eraser tip outline: a translucent white outer halo plus a crisp dark ring at
+     * the rubber's true radius, visible on light paper, dark mode, PDFs, and over ink of any colour.
+     * Solid = partial eraser; dashed = whole-stroke eraser.
      */
+    val eraserHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3.5f
+        color = 0xCCFFFFFF.toInt()
+    }
     val eraserOutline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.5f
-        color = 0xFF000000.toInt()
+        color = 0xE6111111.toInt()
+    }
+    val eraserHaloDashed = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3.5f
+        color = 0xCCFFFFFF.toInt()
+        pathEffect = DashPathEffect(floatArrayOf(8f, 6f), 0f)
+    }
+    val eraserOutlineDashed = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.5f
+        color = 0xE6111111.toInt()
+        pathEffect = DashPathEffect(floatArrayOf(8f, 6f), 0f)
     }
     /** PDF-text selection highlight: translucent blue wash. */
     val textSelect = Paint(Paint.ANTI_ALIAS_FLAG).apply {

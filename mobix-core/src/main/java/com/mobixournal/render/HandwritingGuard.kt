@@ -40,6 +40,16 @@ object HandwritingGuard {
     private const val MIN_COLUMN_VERTICAL_GAP_PT = 36.0
     private const val COLUMN_VERTICAL_GAP_FACTOR = 1.5
     private const val RECENT_ELEMENT_WINDOW = 40
+    private const val MIN_UNDERLINE_WIDTH_PT = 24.0
+    private const val MAX_UNDERLINE_HEIGHT_PT = 8.0
+    private const val MAX_UNDERLINE_HEIGHT_RATIO = 0.18
+    private const val MAX_UNDERLINE_SLOPE_TAN = 0.2126 // tan(12 deg)
+    private const val UNDERLINE_ABOVE_MAX_GAP_PT = 28.0
+    private const val UNDERLINE_ABOVE_OVERLAP_TOL_PT = 6.0
+    private const val UNDERLINE_BELOW_MAX_GAP_PT = 28.0
+    private const val UNDERLINE_BELOW_OVERLAP_TOL_PT = 4.0
+    private const val MIN_UNDERLINE_SPAN_COVERAGE = 0.45
+    private const val MIN_SINGLE_ABOVE_WIDTH_RATIO = 0.50
 
     private data class StrokeBox(
         val index: Int,
@@ -66,8 +76,71 @@ object HandwritingGuard {
         if (strokePoints.isEmpty()) return false
         val invZoom = invZoomOf(zoom)
         val cur = boxOf(-1, strokePoints)
+        if (isLikelyUnderline(cur, strokePoints, recentElements, invZoom)) return false
         if (isStandaloneGlyphSized(cur, invZoom)) return true
         return isInHandwritingCluster(cur, recentElements, invZoom)
+    }
+
+    /**
+     * Returns `true` when [cur] is a clean horizontal underline drawn directly beneath recent
+     * handwritten word strokes — with no stroke directly below it (so fraction bars stay protected).
+     */
+    private fun isLikelyUnderline(
+        cur: StrokeBox,
+        strokePoints: List<StrokePoint>,
+        recentElements: List<Element>,
+        invZoom: Double,
+    ): Boolean {
+        if (strokePoints.size < 3 || recentElements.isEmpty()) return false
+        if (cur.width < MIN_UNDERLINE_WIDTH_PT * invZoom) return false
+        if (cur.height > max(MAX_UNDERLINE_HEIGHT_PT * invZoom, MAX_UNDERLINE_HEIGHT_RATIO * cur.width)) return false
+        val first = strokePoints.first()
+        val last = strokePoints.last()
+        val endDx = abs(last.x - first.x)
+        if (endDx < cur.width * 0.8 || abs(last.y - first.y) > endDx * MAX_UNDERLINE_SLOPE_TAN) return false
+
+        val padX = UNDERLINE_ABOVE_OVERLAP_TOL_PT * invZoom
+        val rangeMinX = cur.minX - padX
+        val rangeMaxX = cur.maxX + padX
+        var aboveCount = 0
+        var aboveMinX = Double.MAX_VALUE
+        var aboveMaxX = -Double.MAX_VALUE
+        var singleWideAbove = false
+        var scanned = 0
+
+        for (i in recentElements.lastIndex downTo 0) {
+            if (scanned >= RECENT_ELEMENT_WINDOW) break
+            val el = recentElements[i]
+            if (el !is Stroke || FigurePins.isFigureStroke(el) || el.points.isEmpty()) continue
+            scanned++
+            val other = boxOf(i, el.points)
+            val overlapsX = other.maxX >= rangeMinX && other.minX <= rangeMaxX
+            if (!overlapsX) continue
+
+            // Protect fraction bars: any overlapping stroke directly below rejects underline.
+            if (other.minY >= cur.maxY - UNDERLINE_BELOW_OVERLAP_TOL_PT * invZoom &&
+                other.minY - cur.maxY <= UNDERLINE_BELOW_MAX_GAP_PT * invZoom
+            ) {
+                return false
+            }
+            if (other.maxY <= cur.minY + UNDERLINE_ABOVE_OVERLAP_TOL_PT * invZoom &&
+                cur.minY - other.maxY <= UNDERLINE_ABOVE_MAX_GAP_PT * invZoom
+            ) {
+                aboveCount++
+                if (other.minX < aboveMinX) aboveMinX = other.minX
+                if (other.maxX > aboveMaxX) aboveMaxX = other.maxX
+                if (other.width >= cur.width * MIN_SINGLE_ABOVE_WIDTH_RATIO &&
+                    other.height <= MAX_NEIGHBOUR_HEIGHT_PT * invZoom
+                ) {
+                    singleWideAbove = true
+                }
+            }
+        }
+        if (aboveCount == 0) return false
+        if (aboveCount < 2 && !singleWideAbove) return false
+        val coveredMin = max(aboveMinX, cur.minX)
+        val coveredMax = minOf(aboveMaxX, cur.maxX)
+        return (coveredMax - coveredMin) >= cur.width * MIN_UNDERLINE_SPAN_COVERAGE
     }
 
     /**

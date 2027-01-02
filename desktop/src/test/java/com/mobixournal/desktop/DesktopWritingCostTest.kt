@@ -141,7 +141,7 @@ class DesktopWritingCostTest {
         dense(tab)
         StrokePathCache.clear()
         val scene = ImageComposeScene(viewW, viewH, Density(1f)) {
-            PageCanvas(tab = tab, panMode = false, tool = DesktopTool.ERASER, onViewport = {}, onFit = {})
+            PageCanvas(tab = tab, panMode = false, tool = DesktopTool.ERASER, eraserWidth = 3f, onViewport = {}, onFit = {})
         }
         try {
             Snapshot.sendApplyNotifications()

@@ -237,4 +237,24 @@ class ShapeCorpusTest {
         assertTrue(!HandwritingGuard.isStandaloneGlyphBounds(largeShaft, zoom = 2.5f))
         assertTrue(!HandwritingGuard.isStandaloneGlyphBounds(largeTri, zoom = 2.5f))
     }
+
+    @Test
+    fun `short underline directly beneath a handwritten word passes HandwritingGuard while fraction bar stays protected`() {
+        val word = listOf<Element>(
+            strokeOf(polyline(listOf(100.0 to 100.0, 112.0 to 120.0), 4)),
+            strokeOf(polyline(listOf(116.0 to 102.0, 128.0 to 120.0), 4)),
+            strokeOf(polyline(listOf(132.0 to 102.0, 140.0 to 120.0), 4)),
+        )
+        val underline = polyline(listOf(98.0 to 128.0, 142.0 to 128.0), 8)
+        assertTrue(
+            "horizontal underline under a word must pass HandwritingGuard",
+            !HandwritingGuard.isLikelyHandwritingStroke(underline, word, zoom = 1.0f),
+        )
+        // Adding a denominator below turns it into a fraction bar, which must remain protected.
+        val fractionContext = word + strokeOf(polyline(listOf(114.0 to 138.0, 126.0 to 156.0), 4))
+        assertTrue(
+            "fraction bar with denominator below must stay protected",
+            HandwritingGuard.isLikelyHandwritingStroke(underline, fractionContext, zoom = 1.0f),
+        )
+    }
 }

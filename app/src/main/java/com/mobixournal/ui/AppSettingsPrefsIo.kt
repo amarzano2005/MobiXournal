@@ -106,6 +106,9 @@ private fun readInkAndFigurePrefs(
     highlighterWidths = d.highlighterWidths.mapIndexed { i, w ->
         prefs.getFloat(SettingsStore.keyHighlighterWidth(i), w)
     },
+    eraserWidths = d.eraserWidths.mapIndexed { i, w ->
+        prefs.getFloat(SettingsStore.keyEraserWidth(i), w)
+    },
     customColor = if (prefs.contains(SettingsStore.KEY_CUSTOM_COLOR)) {
         prefs.getInt(SettingsStore.KEY_CUSTOM_COLOR, AppSettings.DEFAULT_CUSTOM_COLOR)
     } else {
@@ -129,6 +132,7 @@ private fun readInkAndFigurePrefs(
             raw
         }
     },
+    eraserWidth = prefs.getFloat(SettingsStore.KEY_ERASER_WIDTH, d.eraserWidth),
     shapeWidth = prefs.getFloat(SettingsStore.KEY_SHAPE_WIDTH, d.shapeWidth),
     defaultShapeSlot = prefs.getInt(SettingsStore.KEY_DEFAULT_SHAPE_SLOT, d.defaultShapeSlot),
     tableRows = prefs.getInt(SettingsStore.KEY_TABLE_ROWS, d.tableRows),
@@ -261,6 +265,7 @@ internal fun writeAppSettingsToPrefs(prefs: SharedPreferences, s: AppSettings) {
         .putString(SettingsStore.KEY_GUIDE_POSE, GuidePoseCodec.toJson(s.guidePose))
     s.penWidths.forEachIndexed { i, w -> e.putFloat(SettingsStore.keyPenWidth(i), w) }
     s.highlighterWidths.forEachIndexed { i, w -> e.putFloat(SettingsStore.keyHighlighterWidth(i), w) }
+    s.eraserWidths.forEachIndexed { i, w -> e.putFloat(SettingsStore.keyEraserWidth(i), w) }
     if (s.customColor == null) e.remove(SettingsStore.KEY_CUSTOM_COLOR)
     else e.putInt(SettingsStore.KEY_CUSTOM_COLOR, s.customColor)
     if (s.ringSlots == null) e.remove(SettingsStore.KEY_RING_SLOTS)
@@ -287,6 +292,7 @@ private fun writePaletteAndChromePrefs(e: SharedPreferences.Editor, s: AppSettin
         .putFloat(SettingsStore.KEY_LAST_WIDTH, s.lastWidth)
         .putInt(SettingsStore.KEY_HIGHLIGHTER_COLOR, s.highlighterColor)
         .putFloat(SettingsStore.KEY_HIGHLIGHTER_WIDTH, s.highlighterWidth)
+        .putFloat(SettingsStore.KEY_ERASER_WIDTH, s.eraserWidth)
         .putFloat(SettingsStore.KEY_SHAPE_WIDTH, s.shapeWidth)
         .putInt(SettingsStore.KEY_DEFAULT_SHAPE_SLOT, s.defaultShapeSlot)
         .putInt(SettingsStore.KEY_TABLE_ROWS, s.tableRows)

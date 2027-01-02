@@ -57,7 +57,7 @@ private fun releasePackets(stop: (() -> Unit)?, stroke: PenPacketStroke, owns: M
 internal fun PenPacketStrokes(
     tab: DesktopTab,
     tool: DesktopTool,
-    ink: DesktopInk,
+    ink: DesktopInk, eraserWidth: Float = com.mobixournal.design.PenPalette.DEFAULT_ERASER_WIDTH,
     density: Float,
     pageW: Float,
     pageH: Float,
@@ -85,13 +85,13 @@ internal fun PenPacketStrokes(
 ) {
     // Read live: a packet can arrive after a zoom, and it must map to the page the reader is looking at.
     val liveViewport by rememberUpdatedState(viewport)
-    val gesture = remember(tab, tool, ink, pageW, pageH, recognition, recognitionSensitivity, defaultFigureAspectLock, snapToGrid, shapeSnapGuide) {
+    val gesture = remember(tab, tool, ink, eraserWidth, pageW, pageH, recognition, recognitionSensitivity, defaultFigureAspectLock, snapToGrid, shapeSnapGuide) {
         // `startOnDown = true`: a pen on the glass starts its stroke at the press, so a touch that never
         // travels is a dot and a very light stroke is not mistaken for a click.
         PageInkGesture(
             tab = tab,
             tool = tool,
-            ink = ink,
+            ink = ink, eraserWidth = eraserWidth,
             view = { liveViewport },
             pageW = pageW,
             pageH = pageH,

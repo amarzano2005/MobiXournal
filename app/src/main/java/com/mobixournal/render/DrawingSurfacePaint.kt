@@ -35,23 +35,13 @@ internal fun DrawingSurfaceView.requestRender() {
 }
 
 /**
- * Ask for a repaint at the next display frame, collapsing everything asked for in between into
- * one [paint].
+ * Ask for a repaint at the next display frame, collapsing bursts into one [paint].
  *
- * Painting is **never** done straight from an input handler. A stylus/touch digitiser reports
- * far faster than the display refreshes (240 Hz against 120 Hz on the large tablets), so a
- * synchronous paint per event posts two or more buffers per vsync. The compositor latches
- * whichever happens to be newest at each vsync, so the position it shows walks back and forth
- * between samples instead of advancing — the flicker seen when zoomed in on a big screen, where
- * a paint is slow enough to keep several buffers in flight. Pacing to the [Choreographer] posts
- * exactly one buffer per vsync, in phase, so every frame shown is the newest state.
+ * Painting never runs directly inside an input handler because digitiser rates exceed display
+ * refresh rates; pacing to [Choreographer] posts one buffer per vsync without flicker.
  */
 internal fun DrawingSurfaceView.render() {
-    // A glide already paints once per vsync from [MomentumDriver]; posting a second callback for the
-    // same frame would post two buffers per vsync and bring back exactly the buffer-walk flicker
-    // above. This is the common case when zoomed in and panning: every PDF tile that lands calls
-    // back into [requestRender] mid-fling. Whatever asked for this repaint is shown by the glide's
-    // own frame anyway, so dropping the request loses nothing.
+    // Skip when a glide is already painting once per vsync from [MomentumDriver].
     if (paintPosted || momentum.isFlinging) return
     paintPosted = true
     choreographer.postFrameCallback(paintCallback)
@@ -133,7 +123,7 @@ internal fun DrawingSurfaceView.paint() {
         if (gestures.banding) drawBand(canvas)
         if (vspace.active) drawVerticalSpaceGuide(canvas)
         drawGuide(canvas)
-        if (erasing) drawEraserTip(canvas, eraseX, eraseY)
+        if (erasing) drawEraserTip(canvas, eraserState.x, eraserState.y)
         if (hovering && showHover && ink.current == null && !erasing) {
             if (erasesNow()) drawEraserTip(canvas, hoverX, hoverY) else drawHover(canvas)
         }
@@ -553,14 +543,26 @@ internal fun DrawingSurfaceView.drawGuide(canvas: Canvas) {
 }
 
 /**
- * The eraser tip outline (view px): a thin circle at exactly the radius [PageEraser] will clear,
- * so the boundary is visible. Pure chrome — it is never part of the document or the saved file.
+ * The eraser tip outline (view px): a dual-contrast circle at exactly the radius [PageEraser] will
+ * clear (solid for partial, dashed for whole-stroke), visible on both light and dark backgrounds.
+ * Pure chrome — it is never part of the document or the saved file.
  */
 internal fun DrawingSurfaceView.drawEraserTip(canvas: Canvas, vx: Float, vy: Float) {
     val box = layout.pageAt(vx + scrollX, vy + scrollY) ?: layout.boxes.getOrNull(ink.currentPage)
     val scale = box?.scale ?: 1f
-    val radiusPt = com.mobixournal.render.effectiveEraserRadiusPt(baseWidthPt, eraserMode, zoom.toDouble())
-    canvas.drawCircle(vx, vy, (radiusPt * scale).toFloat(), chrome.eraserOutline)
+    val mode = if (erasing) {
+        eraserState.activeMode
+    } else when {
+        hoverKind == PointerKind.ERASER_TIP -> EraserMode.WHOLE_STROKE
+        barrelButton.held && inputSettings.barrelAction == BarrelAction.ERASE -> inputSettings.barrelEraserMode
+        else -> eraserMode
+    }
+    val radiusPt = com.mobixournal.render.effectiveEraserRadiusPt(eraserWidthPt, mode, zoom.toDouble())
+    val radiusPx = (radiusPt * scale).toFloat()
+    val halo = if (mode == EraserMode.WHOLE_STROKE) chrome.eraserHaloDashed else chrome.eraserHalo
+    val outline = if (mode == EraserMode.WHOLE_STROKE) chrome.eraserOutlineDashed else chrome.eraserOutline
+    canvas.drawCircle(vx, vy, radiusPx, halo)
+    canvas.drawCircle(vx, vy, radiusPx, outline)
 }
 
 internal fun DrawingSurfaceView.drawHover(canvas: Canvas) {

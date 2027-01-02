@@ -75,6 +75,9 @@ object AppSettingsBackup {
         b.append("  \"highlighterWidths\": [")
             .append(settings.highlighterWidths.joinToString(", "))
             .append("],\n")
+        b.append("  \"eraserWidths\": [")
+            .append(settings.eraserWidths.joinToString(", "))
+            .append("],\n")
         b.append("  \"customColor\": ").append(settings.customColor?.toString() ?: "null").append(",\n")
         b.append("  \"ringSlots\": ").append(settings.ringSlots?.let { "\"${escape(it)}\"" } ?: "null").append(",\n")
         b.append("  \"defaultTool\": \"").append(settings.defaultTool.name).append("\",\n")
@@ -109,6 +112,7 @@ object AppSettingsBackup {
         b.append("  \"lastWidth\": ").append(settings.lastWidth).append(",\n")
         b.append("  \"highlighterColor\": ").append(settings.highlighterColor).append(",\n")
         b.append("  \"highlighterWidth\": ").append(settings.highlighterWidth).append(",\n")
+        b.append("  \"eraserWidth\": ").append(settings.eraserWidth).append(",\n")
         b.append("  \"shapeWidth\": ").append(settings.shapeWidth).append(",\n")
         b.append("  \"defaultShapeSlot\": ").append(settings.defaultShapeSlot).append(",\n")
         b.append("  \"tableRows\": ").append(settings.tableRows).append(",\n")
@@ -327,6 +331,7 @@ object AppSettingsBackup {
             },
             penWidths = root.getFloatList("penWidths") ?: fallback.penWidths,
             highlighterWidths = root.getFloatList("highlighterWidths") ?: fallback.highlighterWidths,
+            eraserWidths = root.getFloatList("eraserWidths") ?: fallback.eraserWidths,
             // Presence, not fallback: a backup that carries an explicit null is "the custom slot is
             // empty", which must clear the slot rather than leave the importing device's colour in it.
             customColor = if (root.map.containsKey("customColor")) {
@@ -376,6 +381,7 @@ object AppSettingsBackup {
                     raw
                 }
             },
+            eraserWidth = root.getFloat("eraserWidth", fallback.eraserWidth),
             shapeWidth = root.getFloat("shapeWidth", fallback.shapeWidth),
             defaultShapeSlot = root.getInt("defaultShapeSlot", fallback.defaultShapeSlot),
             tableRows = root.getInt("tableRows", fallback.tableRows),

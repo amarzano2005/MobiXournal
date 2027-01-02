@@ -53,6 +53,7 @@ object ShapeCandidates {
     private const val MARGIN_REL = 2.2
     private const val MARGIN_REL_FLOOR = 0.015
     private const val ELLIPSE_TO_CIRCLE_MAX_RATIO = 1.35
+    private const val SHORT_LINE_MAX_SPAN_PT = 80.0
 
     /**
      * Show the candidate pill only when genuine ambiguity exists (at least 2 geometric hypotheses)
@@ -81,8 +82,16 @@ object ShapeCandidates {
         val count = ShapePolygonFit.findPolygonal(
             filtered, 0, filtered.size - 1, ShapeRecognizer.MAX_POLYGON_SIDES, breaks, fits, 0, context.scale,
         )
-        if (count == 1 && fits[0].det < ShapeRecognizer.LINE_MAX_DET * lineScale) {
-            val seg = ShapeRecognizer.segmentsOfInternal(filtered, breaks, count).single()
+        val isStrictLine = count == 1 && fits[0].det < ShapeRecognizer.LINE_MAX_DET * lineScale
+        val isShortLine = !isStrictLine &&
+            span < context.minSize(SHORT_LINE_MAX_SPAN_PT) &&
+            ShapePolygonFit.isStraightShortLine(filtered, minLinePt, context, lineScale)
+        if (isStrictLine || isShortLine) {
+            val seg = if (isStrictLine) {
+                ShapeRecognizer.segmentsOfInternal(filtered, breaks, count).single()
+            } else {
+                ShapeRecognizer.segmentsOfInternal(filtered, intArrayOf(0, filtered.lastIndex), 1).single()
+            }
             val line = ShapeRegularity.refine(
                 RecognisedFigure(FigureKind.LINE, ShapePolygonFit.line(seg, filtered, widthPt)),
             )
