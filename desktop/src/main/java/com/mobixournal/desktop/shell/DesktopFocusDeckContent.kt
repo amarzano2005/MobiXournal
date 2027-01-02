@@ -146,11 +146,7 @@ private fun FocusDeckToolEntry(
 ) {
     val eraserFace = if (tool == DesktopTool.ERASER_WHOLE) DesktopTool.ERASER_WHOLE else DesktopTool.ERASER
     val textFace = if (tool == DesktopTool.MATH) DesktopTool.MATH else DesktopTool.TEXT
-    val selectFace = when (tool) {
-        DesktopTool.LASSO -> DesktopTool.LASSO
-        DesktopTool.BG_SELECT -> DesktopTool.BG_SELECT
-        else -> DesktopTool.MARQUEE
-    }
+    val selectFace = if (tool == DesktopTool.LASSO) DesktopTool.LASSO else DesktopTool.MARQUEE
     val linesFace = tool.takeIf { it in TOOLBAR_LINE_TOOLS } ?: DesktopTool.LINE
     val shapesFace = tool.takeIf { it in TOOLBAR_SHAPE_TOOLS } ?: DesktopTool.RECTANGLE
     val stemFace = tool.takeIf { it in TOOLBAR_STEM_TOOLS } ?: DesktopTool.PLOT
@@ -206,11 +202,10 @@ private fun FocusDeckToolEntry(
             }
         }
         BarToolItem.CIRCUITS_GROUP -> FocusToolSlot(circuitFace, circuitFamilyOf(tool) != null) { state.selectTool(circuitFace) }
-        BarToolItem.SELECT_GROUP -> FocusSplitSlot(selectFace, tool == DesktopTool.MARQUEE || tool == DesktopTool.LASSO || tool == DesktopTool.BG_SELECT, vertical, openPopup == FocusPopup.SELECT, { state.selectTool(selectFace) }, { onToggle(FocusPopup.SELECT) }) {
+        BarToolItem.SELECT_GROUP -> FocusSplitSlot(selectFace, tool == DesktopTool.MARQUEE || tool == DesktopTool.LASSO, vertical, openPopup == FocusPopup.SELECT, { state.selectTool(selectFace) }, { onToggle(FocusPopup.SELECT) }) {
             FocusPopupList(provider, { onDismiss(FocusPopup.SELECT) }) {
                 FocusMenuRow("Rectangle select", "S", tool == DesktopTool.MARQUEE) { state.selectTool(DesktopTool.MARQUEE); onDismiss(FocusPopup.SELECT) }
                 FocusMenuRow("Lasso select", "V", tool == DesktopTool.LASSO) { state.selectTool(DesktopTool.LASSO); onDismiss(FocusPopup.SELECT) }
-                FocusMenuRow("Background select", "", tool == DesktopTool.BG_SELECT) { state.selectTool(DesktopTool.BG_SELECT); onDismiss(FocusPopup.SELECT) }
             }
         }
         BarToolItem.GUIDES_GROUP -> FocusSplitSlot(guideFace, tool == DesktopTool.SETSQUARE || tool == DesktopTool.COMPASS, vertical, openPopup == FocusPopup.GUIDES, { state.selectTool(guideFace) }, { onToggle(FocusPopup.GUIDES) }) {

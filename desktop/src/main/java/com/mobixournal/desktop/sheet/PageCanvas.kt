@@ -524,7 +524,6 @@ internal fun DrawScope.paintSheet(
     draftPinSpan: CircuitSpan? = null,
     /** The region a selection drag is tracing right now, if any. */
     previewRegion: SelectionRegion? = null,
-    backgroundRegion: SelectionRegion.Rect? = null,
     /** The living element a placement drag is drawing right now, if any — a component being pulled out. */
     previewLiving: Element? = null,
     /** The magnetic highlighter's bands, which replace the freehand preview while a drag snaps. */
@@ -569,7 +568,7 @@ internal fun DrawScope.paintSheet(
             selectionPinPointer = selectionPinPointer,
             draftPinSpan = draftPinSpan,
             hiddenLayers = hiddenLayers,
-            previewRegion = previewRegion, backgroundRegion = backgroundRegion,
+            previewRegion = previewRegion,
             grabLineY = grabLineY,
             guide = guide,
             guideAim = guideAim,

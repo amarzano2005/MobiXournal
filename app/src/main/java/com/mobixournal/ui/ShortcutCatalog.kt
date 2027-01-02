@@ -33,7 +33,6 @@ internal enum class ShortcutToolFamily(
             EditorTool.SELECT,
             EditorTool.LASSO_SELECT,
             EditorTool.TEXT_SELECT,
-            EditorTool.BG_SELECT,
             EditorTool.VERTICAL_SPACE,
         ),
     ),
@@ -102,6 +101,7 @@ internal enum class ShortcutToolFamily(
  */
 internal val RETIRED_SHORTCUT_TOOLS: Set<EditorTool> = setOf(
     EditorTool.SQUARE,
+    EditorTool.BG_SELECT,
 )
 
 /** Active tool families paired with their tools, preserving the catalog order. */

@@ -28,7 +28,6 @@ enum class DesktopTool(val label: String, val shortcut: String) {
     VERTICAL_SPACE("Vertical space", "Shift+V"),
     LASSO("Lasso", "V"),
     MARQUEE("Marquee", "S"),
-    BG_SELECT("Select background (flatten)", "Alt+S"),
     // The tablet's **drawing guides**, one slot with two members (`docs/drawing-tools.md`): a setsquare to
     // rule along and a compass to sweep. A guide is not ink — it is a stateless instrument the page's
     // strokes are pulled onto — so picking one **places** it and the pose then lives on the tab.
@@ -96,9 +95,16 @@ internal fun toolNamed(name: String?, fallback: DesktopTool): DesktopTool {
     // `Select text (PDF)` left the strips: reading a PDF's words is a gesture now, and the window's read-only
     // migration is to the **ordinary Select** — the marquee the reader would have used anyway — rather than to
     // a tool no menu offers. The enum keeps its name so nothing else about the stored file has to change.
-    if (trimmed == RETIRED_PDF_TEXT_SELECT) return DesktopTool.MARQUEE
+    if (trimmed == RETIRED_PDF_TEXT_SELECT || trimmed == RETIRED_BG_SELECT) return DesktopTool.MARQUEE
     return DesktopTool.entries.firstOrNull { it.name == trimmed } ?: fallback
 }
 
 /** The retired tool's storage name: stable, because a settings file written by an older build carries it. */
 internal const val RETIRED_PDF_TEXT_SELECT: String = "PDF_TEXT_SELECT"
+
+/** Retired background-flatten tool storage name, migrated to [DesktopTool.MARQUEE]. */
+internal const val RETIRED_BG_SELECT: String = "BG_SELECT"
+
+/** Hover tooltip text for a tool; keeps [DesktopTool.label] short while clarifying Hand's dual role. */
+internal fun DesktopTool.tooltipLabel(): String =
+    if (this == DesktopTool.HAND) "Hand — pan & select PDF text" else label

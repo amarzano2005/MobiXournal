@@ -436,9 +436,6 @@ internal suspend fun AwaitPointerEventScope.preInkPress(
     ink: DesktopInk = DesktopInk(),
     pressures: (PointerInputChange) -> Float = { 1f },
 ): Boolean {
-    if (backgroundSelectPress(down, tool, tab, view, density, previewRegion, targets.onLiveDrag)) {
-        return true
-    }
     if (selectionPress(
             down, tool, tab, view, density, previewRegion, targets.onLiveDrag, onEdited, targets.onEditLiving, taps, targets.figures.snapToGrid, liveSelection,
         )

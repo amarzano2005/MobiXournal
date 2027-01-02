@@ -190,7 +190,6 @@ class DesktopTab internal constructor(
     private val hidden = mutableStateMapOf<Int, Set<Int>>()
 
     internal var pdfTextSelection: DesktopPdfTextSelection? by mutableStateOf(null)
-    internal var backgroundRegion: SelectionRegion.Rect? by mutableStateOf(null)
     internal var pdfTextSelecting by mutableStateOf(false)
     internal var pdfAnnotationPalette: PdfAnnotationPalette by mutableStateOf(PdfAnnotationPalette())
     internal val pdfAppliedSelection = com.mobixournal.desktop.io.DesktopPdfAppliedSelection()

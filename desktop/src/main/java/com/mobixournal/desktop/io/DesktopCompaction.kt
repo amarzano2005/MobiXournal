@@ -8,7 +8,6 @@ import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.SAVE_IO
 import com.mobixournal.desktop.shell.requestSave
-import com.mobixournal.format.mobix.AtomicPublish
 import com.mobixournal.format.mobix.CompactionAvailability
 import com.mobixournal.format.mobix.CompactionOffer
 import com.mobixournal.format.mobix.MobixCompaction
@@ -98,16 +97,18 @@ internal object DesktopCompaction {
         }
         val original = tab.document
         return original.withExclusive {
+            val backup = DesktopBackupStore.fileFor(tab.file)
             val result = try {
                 MobixCompaction.compact(
                     target = tab.file,
                     appVersion = appVersion,
-                    backup = AtomicPublish.backupFileFor(tab.file),
+                    backup = backup,
                     mover = DesktopSaves::replace,
                 )
             } catch (refused: MobixCompaction.Refused) {
                 throw DesktopSaves.SaveRefused(refused.message ?: "Could not free up space.")
             }
+            DesktopBackupStore.touchAndPrune(backup)
             if (result.removedAssets.isEmpty()) {
                 return@withExclusive Outcome(CompactionAvailability.NO_OP_MESSAGE)
             }

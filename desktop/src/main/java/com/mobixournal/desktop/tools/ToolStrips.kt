@@ -585,7 +585,7 @@ private val SlotChevronFrame = 10.dp
 /** The subtle pill: the tool's name in the chrome's ink, its accelerator in the accent. */
 @Composable
 private fun TooltipPill(tool: DesktopTool, offset: IntOffset) {
-    StripPill(label = tool.label, accent = tool.shortcut, offset = offset)
+    StripPill(label = tool.tooltipLabel(), accent = tool.shortcut, offset = offset)
 }
 
 /**

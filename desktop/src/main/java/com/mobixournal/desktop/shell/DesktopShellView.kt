@@ -191,25 +191,6 @@ internal fun DesktopShell(
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             WorkspaceBody(state, tablet, onOpenPicker, onImportPdfPicker, onSavePicker, onExportPdfPicker, onInsertImagePicker)
-            state.active?.let { activeTab ->
-                com.mobixournal.desktop.sheet.DesktopBackgroundRegionBar(
-                    visible = activeTab.backgroundRegion != null,
-                    onCopy = {
-                        com.mobixournal.desktop.sheet.DesktopBackgroundSelection.capture(
-                            activeTab, state.clipboard, activeTab.document.backdrop,
-                        )
-                    },
-                    onCut = {
-                        com.mobixournal.desktop.sheet.DesktopBackgroundSelection.cut(
-                            activeTab, state.clipboard, activeTab.document.backdrop,
-                        ) { index ->
-                            state.edited(activeTab, index)
-                        }
-                    },
-                    onClear = { activeTab.backgroundRegion = null },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
         }
         if (!inFocusMode) {
             StatusBar(

@@ -217,7 +217,7 @@ class DesktopSelectionTest {
         assertEquals(SelectionTool.LASSO, selectionToolOf(DesktopTool.LASSO))
         assertNull(selectionToolOf(DesktopTool.PEN))
         val group = groupOf(DesktopTool.MARQUEE)!!
-        assertEquals(listOf(DesktopTool.MARQUEE, DesktopTool.LASSO, DesktopTool.BG_SELECT), group.members)
+        assertEquals(listOf(DesktopTool.MARQUEE, DesktopTool.LASSO), group.members)
         assertTrue("a selection is not ink, so the pen's packets must not take the drag", !DesktopTool.MARQUEE.inksByPackets())
         assertTrue(!DesktopTool.LASSO.inksByPackets())
     }

@@ -5,14 +5,17 @@ import com.mobixournal.desktop.io.DesktopSaves
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.io.OpenFailure
 import com.mobixournal.desktop.io.describeOpenFailure
+import com.mobixournal.desktop.settings.DesktopHome
 import com.mobixournal.format.mobix.AtomicPublish
 import com.mobixournal.format.mobix.SyntheticNotebook
 
 import java.io.File
 import java.io.FileNotFoundException
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -28,6 +31,20 @@ class OpenFailureTest {
 
     @get:Rule
     val temp = TemporaryFolder()
+
+    private var prevHome: String? = null
+
+    @Before
+    fun setUp() {
+        prevHome = System.getProperty(DesktopHome.HOME_PROPERTY)
+        System.setProperty(DesktopHome.HOME_PROPERTY, temp.newFolder("desktop-home").absolutePath)
+    }
+
+    @After
+    fun tearDown() {
+        if (prevHome == null) System.clearProperty(DesktopHome.HOME_PROPERTY)
+        else System.setProperty(DesktopHome.HOME_PROPERTY, prevHome)
+    }
 
     /** The accident: the code was recompiled under the live window, so a class is gone. */
     @Test

@@ -36,6 +36,7 @@ fun ringToolFor(name: String): EditorTool? {
  */
 private val LEGACY_ONLY_TOOLS: Set<EditorTool> = setOf(
     EditorTool.SQUARE,
+    EditorTool.BG_SELECT,
 )
 
 /** The tools a face may hold: every tool the rail puts in hand, so the ring can be anything the toolbar is. */

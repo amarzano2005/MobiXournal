@@ -44,7 +44,7 @@ enum class EditorTool {
  * can act on elements, so they are the tools under which a paste (which lands a fresh selection) makes
  * sense to offer.
  */
-val MARQUEE_TOOLS: Set<EditorTool> = setOf(EditorTool.SELECT, EditorTool.LASSO_SELECT, EditorTool.BG_SELECT)
+val MARQUEE_TOOLS: Set<EditorTool> = setOf(EditorTool.SELECT, EditorTool.LASSO_SELECT)
 
 /**
  * The two erasers — the tools the eraser switch leaves and comes back from.

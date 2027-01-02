@@ -35,7 +35,6 @@ internal val DesktopTool.glyph: ToolGlyph
         DesktopTool.VERTICAL_SPACE -> ToolGlyph.VSPACE
         DesktopTool.LASSO -> ToolGlyph.LASSO
         DesktopTool.MARQUEE -> ToolGlyph.MARQUEE
-        DesktopTool.BG_SELECT -> ToolGlyph.SELECT_BG
         DesktopTool.SETSQUARE -> ToolGlyph.SETSQUARE
         DesktopTool.COMPASS -> ToolGlyph.COMPASS
         DesktopTool.PDF_TEXT_SELECT -> ToolGlyph.SELECT_TEXT

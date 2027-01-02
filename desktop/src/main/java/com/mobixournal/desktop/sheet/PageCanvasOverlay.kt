@@ -79,7 +79,6 @@ internal fun DrawScope.paintLiveOverlay(
     draftPinSpan: CircuitSpan? = null,
     hiddenLayers: Set<Int> = emptySet(),
     previewRegion: SelectionRegion?,
-    backgroundRegion: SelectionRegion.Rect? = null,
     grabLineY: Double?,
     /** The instrument standing on **this** page, or null — the caller filters the tab's pose by its page. */
     guide: DesktopGuidePose? = null,
@@ -127,7 +126,6 @@ internal fun DrawScope.paintLiveOverlay(
     // same ring from the same target (`drawMagnetTarget`), so the two shells answer one question.
     magnetTargets.distinctBy { it.absX to it.absY }.forEach { drawMagnetTarget(it, pxPerPt) }
     previewRegion?.let { drawSelectionPreview(it, pxPerPt) }
-    backgroundRegion?.let { drawSelectionPreview(it, pxPerPt) }
     // Above the ink, as the tablet draws it: the line the vertical-space drag would move the page at.
     grabLineY?.let { y ->
         drawLine(

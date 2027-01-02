@@ -40,7 +40,6 @@ internal object ShortcutFamilies {
         DesktopTool.VERTICAL_SPACE,
         DesktopTool.LASSO,
         DesktopTool.MARQUEE,
-        DesktopTool.BG_SELECT,
         DesktopTool.PDF_TEXT_SELECT,
         DesktopTool.TEXT,
         DesktopTool.MATH,

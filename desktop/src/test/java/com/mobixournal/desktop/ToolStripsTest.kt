@@ -89,7 +89,6 @@ class ToolStripsTest {
         "Vertical space" to "Shift+V",
         "Lasso" to "V",
         "Marquee" to "S",
-        "Select background (flatten)" to "Alt+S",
         // The tablet's drawing guides: one slot, two instruments, and the picker's Off row.
         "Setsquare" to "Q",
         "Compass" to "Shift+Q",

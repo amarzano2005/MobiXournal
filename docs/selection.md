@@ -1,7 +1,7 @@
 # The selection tool: marquee, lasso, handles and transforms
 
 > Read when you change how elements are picked, moved, resized, rotated, aligned or restyled, or the region (background-copy) variant.
-> For the task: [How the pen behaves](guide-inking-and-gestures.md), [The words this guide uses](guide-glossary.md).
+> For the task: [How the pen behaves](guide-inking-and-gestures.md), [The words this guide uses](guide-glossary.md), [What works, and what is not there](guide-limitations.md).
 
 _One spoke of the architecture docs; the index is [architecture.md](architecture.md)._
 
@@ -16,9 +16,9 @@ caught, and `translate`/`scale`/`rotate`, which answer with the region moved the
 a press grabbed, and how far it was dragged — and is described in
 [desktop-workstation.md](desktop-workstation.md); the tablet's is `SelectionGestureController`.
 
-**Selecting objects (`render/`).** The **Select** tools (`EditorTool.SELECT`,
-`EditorTool.LASSO_SELECT`, `EditorTool.TEXT_SELECT`, and `EditorTool.BG_SELECT`) share the rail's
-Select group, but their gestures stay separate. Object selection (`selectMode`) mirrors desktop
+**Selecting objects (`render/`).** The **Select** tools (`EditorTool.SELECT` and
+`EditorTool.LASSO_SELECT`) share the rail's
+Select group, and PDF text selection (`EditorTool.TEXT_SELECT`) is gesture-driven. Object selection (`selectMode`) mirrors desktop
 Xournal++: a one-finger **drag** draws a rubber-band marquee and selects every element **wholly
 enclosed** by it (desktop's rectangle-select semantics); a one-finger **tap** picks the single topmost
 element under the point. Selection is **per page** —
@@ -225,36 +225,14 @@ the clipboard holds something, the bar appears at the bottom centre — the page
 Paste alone. While elements are selected, Paste is hidden from the floating selection bar so the popup
 shows only actions for the current selection. `Paste`
 first switches the tool to
-`EditorTool.SELECT` unless a select tool is already active: only `SELECT`/`LASSO_SELECT` route
-touches to `SelectionGestureController`, so pasting under `BG_SELECT` would otherwise draw the copies
-as selected while they stayed undraggable — and the next touch would start a new marquee and clear
-them. Dropping a move over a **different page** re-homes the
+`EditorTool.SELECT` unless a select tool is already active, so pasted copies land selected and
+immediately draggable. Dropping a move over a **different page** re-homes the
 elements onto that page (`SelectionOps.moveToPage`, mapping through both pages' pt frames). The
 floating action bar also **recolours / re-widths** the selection (`SelectionOps.restyle`).
 
-## Background-copy (region) select
+## Background-copy (region) select (retired)
 
-The background-copy variant (`backgroundSelectMode`) is intentionally not a selection transform. A
-drag records only a rectangular marquee, clips it to the page, synchronously resolves the page's
-background bitmap (`PdfPageCache.render` or `ImageBackgroundCache.render`), then
-`PageRegionRenderer.render` composites the page background and all layers into a capped PNG. That PNG
-is wrapped as one `ImageElement` in the same view-held clipboard the normal Select tool uses, so
-Paste can drop the flattened region like any other copied image. There is no lasso path for this
-tool; the copied result is one flat bitmap rather than editable elements.
-
-The marquee **survives the release**: `commitBackgroundSelect` keeps it as `backgroundRegion` (page
-index + `Bounds` in page-local pt, so it stays put under scroll and zoom — `drawBackgroundRegion`
-maps it back through the `PageBox`) and reports it through `onBackgroundRegionChanged`, which drives
-the **Copy** and **Cut** buttons in `SelectModeBar` — now purely the *region* bar, since Paste moved
-to the selection action bar above. The release itself **never writes the clipboard**
-— only an explicit Copy/Cut does — so marking out a region can't silently discard what the user had
-copied. Copy runs `captureBackgroundRegion`, and can be pressed again after the clipboard has moved
-on; **Cut** captures and then deletes, as **one undoable edit**, the elements `SelectionTester.inRect` finds
-wholly inside the region on the page's **active layer** (the same containment and active-layer rule
-the rectangle marquee selects by, so a cut never takes ink the user can't currently edit). The page
-background is a page attribute rather than part of the region, so it is copied but never erased. The
-region is view state only — never recorded in history — and clears on a new marquee drag, on a tool
-change (the `backgroundSelectMode` setter), on Back, and on `load`.
+The **Select background (flatten)** tool (`BG_SELECT`) has been retired from both shells. Desktop removed the tool and migrates stored `BG_SELECT` values to `MARQUEE`; Android retains the `EditorTool.BG_SELECT` enum entry solely so legacy preferences decode cleanly, with `backgroundSelectMode` always `false`. `PageRegionRenderer` remains active for the eyedropper (`CanvasEyedropper`).
 
 ## Unified interaction contract (`ElementInteraction`)
 

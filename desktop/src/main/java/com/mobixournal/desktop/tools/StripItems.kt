@@ -58,7 +58,7 @@ internal val DesktopTool.stripFamily: StripFamily
         DesktopTool.ERASER, DesktopTool.ERASER_WHOLE,
         -> StripFamily.INK
 
-        DesktopTool.HAND, DesktopTool.MARQUEE, DesktopTool.LASSO, DesktopTool.BG_SELECT,
+        DesktopTool.HAND, DesktopTool.MARQUEE, DesktopTool.LASSO,
         DesktopTool.TEXT, DesktopTool.MATH, DesktopTool.VERTICAL_SPACE,
         DesktopTool.PDF_TEXT_SELECT, DesktopTool.AUDIO,
         -> StripFamily.SELECT

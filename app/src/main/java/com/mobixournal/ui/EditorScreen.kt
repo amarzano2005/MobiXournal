@@ -72,7 +72,7 @@ fun DrawingSurfaceView.applyTool(tool: EditorTool) {
     val wasPlaceKind = placeKind
     handMode = tool == EditorTool.HAND
     selectMode = tool == EditorTool.SELECT || tool == EditorTool.LASSO_SELECT
-    backgroundSelectMode = tool == EditorTool.BG_SELECT
+    backgroundSelectMode = false
     lassoMode = tool == EditorTool.LASSO_SELECT
     textSelectMode = tool == EditorTool.TEXT_SELECT
     verticalSpaceMode = tool == EditorTool.VERTICAL_SPACE

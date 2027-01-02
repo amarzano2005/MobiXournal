@@ -261,11 +261,7 @@ internal fun isOverPdfWord(
     panMode: Boolean,
 ): Boolean {
     if (panMode || hover == null) return false
-    if (tool != DesktopTool.HAND &&
-        tool != DesktopTool.MARQUEE &&
-        tool != DesktopTool.LASSO &&
-        tool != DesktopTool.PDF_TEXT_SELECT
-    ) return false
+    if (tool != DesktopTool.HAND && tool != DesktopTool.PDF_TEXT_SELECT) return false
     if (tab.pdfIndex == null) return false
     val (px, py) = sheet.viewport.toPage(hover.x / density, hover.y / density)
     if (px !in 0f..sheet.pageW || py !in 0f..sheet.pageH) return false

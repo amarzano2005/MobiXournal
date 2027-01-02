@@ -1,9 +1,11 @@
 package com.mobixournal.desktop
 
+import com.mobixournal.desktop.io.DesktopBackupStore
 import com.mobixournal.desktop.io.DesktopCompaction
 import com.mobixournal.desktop.io.DesktopCompactionState
 import com.mobixournal.desktop.io.DesktopSaves
 import com.mobixournal.desktop.io.DocumentLoader
+import com.mobixournal.desktop.settings.DesktopHome
 import com.mobixournal.desktop.shell.DesktopMenuBarActions
 import com.mobixournal.desktop.shell.DesktopMenuId
 import com.mobixournal.desktop.shell.DesktopTab
@@ -28,6 +30,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -38,9 +41,19 @@ class DesktopCompactionTest {
     @get:Rule
     val temp = TemporaryFolder()
 
+    private var prevHome: String? = null
+
+    @Before
+    fun setUp() {
+        prevHome = System.getProperty(DesktopHome.HOME_PROPERTY)
+        System.setProperty(DesktopHome.HOME_PROPERTY, temp.newFolder("desktop-home").absolutePath)
+    }
+
     @After
     fun tearDown() {
         DesktopCompactionState.clearForTest()
+        if (prevHome == null) System.clearProperty(DesktopHome.HOME_PROPERTY)
+        else System.setProperty(DesktopHome.HOME_PROPERTY, prevHome)
     }
 
     private fun writeMobixWithOrphan(target: File): String {
@@ -146,7 +159,8 @@ class DesktopCompactionTest {
             val outcome = DesktopCompaction.compactTab(tab)
             assertTrue(outcome.message.startsWith("Removed 1 unused item, freed "))
             assertNotNull(outcome.reloaded)
-            assertTrue(AtomicPublish.backupFileFor(target).isFile)
+            assertFalse(AtomicPublish.backupFileFor(target).exists())
+            assertTrue(DesktopBackupStore.fileFor(target).isFile)
             ZipFile(target).use { zip -> assertNull(zip.getEntry(orphan)) }
             outcome.oldDocument?.close()
             tab.adoptSaved(outcome.reloaded!!, dirty = false)

@@ -104,9 +104,12 @@ object DesktopSaves {
         val uncompiled: List<Uncompilable>,
     ) : AutoCloseable {
 
-        /** Move the staged file over [target] — keeping a sibling `.bak` of any previous file. */
-        fun commit(mover: (File, File) -> Unit = DesktopSaves::replace) =
-            AtomicPublish.commitStaged(temp, target, AtomicPublish.backupFileFor(target), mover)
+        /** Move the staged file over [target] — keeping a private backup of any previous file. */
+        fun commit(mover: (File, File) -> Unit = DesktopSaves::replace) {
+            val backup = DesktopBackupStore.fileFor(target)
+            AtomicPublish.commitStaged(temp, target, backup, mover)
+            DesktopBackupStore.touchAndPrune(backup)
+        }
 
         /** Drop the staged file. After a commit there is nothing left to drop. */
         override fun close() {
@@ -224,12 +227,17 @@ object DesktopSaves {
         }
     }
 
-    /** The sibling `.bak` file for [target] when it exists and is non-empty, or null. */
+    /**
+     * The non-empty backup for [target], preferring the app-private store and falling back read-only
+     * to any legacy sibling `.bak` written by older builds.
+     */
     fun backupOf(target: File): File? =
-        AtomicPublish.backupFileFor(target).takeIf { it.isFile && it.length() > 0L }
+        DesktopBackupStore.backupFor(target)
+            ?: AtomicPublish.backupFileFor(target).takeIf { it.isFile && it.length() > 0L }
 
     /**
-     * Validate and restore [target] from its sibling `.bak`, keeping the backup intact.
+     * Validate and restore [target] from its backup (app-private store or legacy sibling `.bak`),
+     * keeping the backup intact.
      *
      * Refuses missing, corrupt, read-only, or unsupported backups before touching [target].
      */

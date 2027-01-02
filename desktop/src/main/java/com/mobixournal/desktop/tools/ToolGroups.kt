@@ -169,8 +169,8 @@ val DESKTOP_TOOL_GROUPS: List<ToolGroup> = listOf(
     ToolGroup(listOf(DesktopTool.ERASER, DesktopTool.ERASER_WHOLE)),
     // Panning as a tool of its own, with the hand the tablet's rail shows (`docs/drawing-tools.md`).
     ToolGroup(listOf(DesktopTool.HAND)),
-    // The ways to select a region on the page: marquee, lasso, and flattened background capture.
-    ToolGroup(listOf(DesktopTool.MARQUEE, DesktopTool.LASSO, DesktopTool.BG_SELECT)),
+    // The ways to select a region on the page: marquee and lasso.
+    ToolGroup(listOf(DesktopTool.MARQUEE, DesktopTool.LASSO)),
     // Typing on the page: a slot of its own, because a text box is neither ink nor a figure. It carries the
     // tablet's two members — prose and a formula — with Text as its face.
     ToolGroup(listOf(DesktopTool.TEXT, DesktopTool.MATH)),
@@ -239,7 +239,6 @@ val DESKTOP_TOOLS_THAT_ACT: Set<DesktopTool> = setOf(
     DesktopTool.VERTICAL_SPACE,
     DesktopTool.MARQUEE,
     DesktopTool.LASSO,
-    DesktopTool.BG_SELECT,
     // A guide acts on the page without inking it: the press poses the instrument and every stroke drawn
     // afterwards is ruled against it (`GuideGesture`, `projectGuide`).
     DesktopTool.SETSQUARE,

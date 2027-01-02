@@ -5,6 +5,7 @@ import com.mobixournal.desktop.shell.CURSOR_MIN_PX
 import com.mobixournal.desktop.shell.toolCursorDiameterPx
 import com.mobixournal.desktop.shell.toolPointerIcon
 import com.mobixournal.desktop.tools.DesktopTool
+import com.mobixournal.desktop.tools.tooltipLabel
 
 import androidx.compose.ui.input.pointer.PointerIcon
 import com.mobixournal.render.eraserRadiusPt
@@ -170,6 +171,17 @@ class DesktopCursorTest {
             PointerIcon.Hand,
             toolPointerIcon(DesktopTool.TEXT, ringVisible = false, panMode = true),
         )
+    }
+
+    @Test
+    fun `pdf word hover shows I-beam only in Hand and PDF text select, not Marquee or Lasso`() {
+        val iBeam = PointerIcon(Cursor.getPredefinedCursor(Cursor.TEXT_CURSOR))
+        assertEquals(iBeam, toolPointerIcon(DesktopTool.HAND, ringVisible = false, overPdfWord = true))
+        assertEquals(iBeam, toolPointerIcon(DesktopTool.PDF_TEXT_SELECT, ringVisible = false, overPdfWord = true))
+        assertTrue(toolPointerIcon(DesktopTool.MARQUEE, ringVisible = true, overPdfWord = true) != iBeam)
+        assertTrue(toolPointerIcon(DesktopTool.LASSO, ringVisible = true, overPdfWord = true) != iBeam)
+        assertEquals("Hand", DesktopTool.HAND.label)
+        assertTrue(DesktopTool.HAND.tooltipLabel().contains("PDF text", ignoreCase = true))
     }
 
     @Test

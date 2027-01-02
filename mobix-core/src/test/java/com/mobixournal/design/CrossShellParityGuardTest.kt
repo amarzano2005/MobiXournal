@@ -71,7 +71,6 @@ class CrossShellParityGuardTest {
         "HAND" to setOf("HAND"),
         "SELECT" to setOf("MARQUEE"),
         "LASSO_SELECT" to setOf("LASSO"),
-        "BG_SELECT" to setOf("BG_SELECT"),
         "TEXT_SELECT" to setOf("PDF_TEXT_SELECT"),
         "TEXT" to setOf("TEXT"),
         "TEXIMAGE" to setOf("MATH"),
@@ -119,6 +118,7 @@ class CrossShellParityGuardTest {
     private val declaredPlatformOnlyTools = setOf(
         // Retired/legacy entries kept on Android for backwards compatibility
         "SQUARE",
+        "BG_SELECT",
         // Desktop-only drawing guides
         "SETSQUARE", "COMPASS",
     )

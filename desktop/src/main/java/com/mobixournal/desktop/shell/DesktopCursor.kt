@@ -131,8 +131,6 @@ internal fun toolPointerIcon(
     panMode -> PointerIcon.Hand
     overPdfWord && (
         tool == DesktopTool.HAND ||
-            tool == DesktopTool.MARQUEE ||
-            tool == DesktopTool.LASSO ||
             tool == DesktopTool.PDF_TEXT_SELECT
         ) -> PointerIcon(textCursor)
     tool == DesktopTool.HAND -> PointerIcon.Hand
