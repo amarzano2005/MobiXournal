@@ -466,8 +466,6 @@ private fun SheetSwitchRow(
     subtitle: String? = null,
     iconSize: Dp = 18.dp,
 ) {
-    val thumbOffset by animateDpAsState(targetValue = if (checked) 16.dp else 0.dp, label = "SwitchThumb")
-    val trackColor = if (checked) accent else ink.copy(alpha = 0.16f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -494,22 +492,15 @@ private fun SheetSwitchRow(
             }
         }
         Spacer(Modifier.width(12.dp))
-        Box(
-            modifier = Modifier
-                .size(width = 36.dp, height = 20.dp)
-                .clip(CircleShape)
-                .background(trackColor)
-                .padding(2.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(
-                modifier = Modifier
-                    .offset(x = thumbOffset)
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(Color.White),
-            )
-        }
+        CompactAppSwitch(
+            checked = checked,
+            ink = ink,
+            accent = accent,
+            width = 36.dp,
+            height = 20.dp,
+            thumbColor = Color.White,
+            uncheckedAlpha = 0.16f,
+        )
     }
 }
 

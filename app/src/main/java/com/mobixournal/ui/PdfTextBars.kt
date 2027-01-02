@@ -1,6 +1,7 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
+import com.mobixournal.ui.theme.SmoothHorizontalVisibility
+import com.mobixournal.ui.theme.microColorSpec
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -416,7 +417,7 @@ private fun PdfStyleSlot(
             focused -> scheme.primary.copy(alpha = 0.14f)
             else -> Color.Transparent
         },
-        animationSpec = tween(160),
+        animationSpec = microColorSpec(),
         label = "pdfStyleBg",
     )
     val tint by animateColorAsState(
@@ -425,7 +426,7 @@ private fun PdfStyleSlot(
             selected -> scheme.primary
             else -> chromeInk
         },
-        animationSpec = tween(160),
+        animationSpec = microColorSpec(),
         label = "pdfStyleTint",
     )
     Box(
@@ -474,12 +475,12 @@ private fun ActiveColorDotTrigger(
             focused || expanded -> scheme.primary
             else -> chromeInk.copy(alpha = 0.28f)
         },
-        animationSpec = tween(160),
+        animationSpec = microColorSpec(),
         label = "activeColorRing",
     )
     val dotColor by animateColorAsState(
         targetValue = Color(argb).copy(alpha = if (enabled) 1f else 0.40f),
-        animationSpec = tween(160),
+        animationSpec = microColorSpec(),
         label = "activeColorDot",
     )
     Box(
@@ -525,11 +526,7 @@ private fun ExpandableQuickColorDrawer(
     val quickColors = remember(kind, penColors, highlighterColors) {
         PdfAnnotationPalette.quickColorsFor(kind, penColors, highlighterColors)
     }
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(150)) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = tween(180)),
-        exit = fadeOut(tween(110)) + shrinkHorizontally(shrinkTowards = Alignment.Start, animationSpec = tween(150)),
-    ) {
+    SmoothHorizontalVisibility(visible = visible) {
         Row(
             modifier = Modifier.padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -566,7 +563,7 @@ private fun QuickColorDot(
             focused || isSelected -> scheme.primary
             else -> chromeInk.copy(alpha = 0.25f)
         },
-        animationSpec = tween(150),
+        animationSpec = microColorSpec(),
         label = "quickDotRing",
     )
     val ink = Color(argb).copy(alpha = if (enabled) 1f else 0.40f)

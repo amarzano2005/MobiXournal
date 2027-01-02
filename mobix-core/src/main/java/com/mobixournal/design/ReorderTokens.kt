@@ -3,9 +3,9 @@ package com.mobixournal.design
 /**
  * Shared drag-to-reorder motion and visual tokens for Android and Desktop.
  *
- * Spring parameters match `DesignTokens.GlassMotion` (`stiffness = 380f`, damping ratio `0.72f`,
- * corresponding to `k=380, c=28` in `docs/ui-modernization.md`). Both shells read these constants so
- * lifted elevation, scale, landing line thickness, and edge auto-scroll behave identically.
+ * Spring parameters use `stiffness = 380f`, damping ratio `1.0f` (critically damped, zero
+ * overshoot). Both shells read these constants so lifted elevation, scale, landing line thickness,
+ * and edge auto-scroll behave identically.
  */
 object ReorderTokens {
     /** Spring stiffness for neighbor glide and drop settle. */

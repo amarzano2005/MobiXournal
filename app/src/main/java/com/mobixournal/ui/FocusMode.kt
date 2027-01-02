@@ -45,6 +45,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
 import com.mobixournal.ui.theme.floatingRim
+import com.mobixournal.ui.theme.focusEdgeSpec
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberChromeInk
 import com.mobixournal.ui.theme.rememberGlassSurfaceColor
@@ -199,11 +200,7 @@ internal fun FocusModeExitButton(
             LaunchedEffect(closing) {
                 enterProgress.animateTo(
                     targetValue = if (!closing) 1f else 0f,
-                    animationSpec = if (!closing) {
-                        tween(220, delayMillis = 70, easing = FastOutSlowInEasing)
-                    } else {
-                        tween(140, easing = FastOutSlowInEasing)
-                    },
+                    animationSpec = focusEdgeSpec(closing = closing),
                 )
             }
             Surface(

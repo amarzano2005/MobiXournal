@@ -177,32 +177,35 @@ internal fun MainActivity.PendingCompactionCard() {
         state.probedStaged[tabKey] = sig
         updateCompactionOffer(tabKey, offer)
     }
-    val prompt = state.pendingPrompt.value ?: return
-    InWindowFloatingDialog(onDismissRequest = { state.pendingPrompt.value = null }) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(CompactionAvailability.confirmTitle(), style = MaterialTheme.typography.titleMedium)
-            Text("\"${prompt.name}\"", style = MaterialTheme.typography.bodyMedium)
-            Text(
-                CompactionAvailability.confirmBody(
-                    removedCount = prompt.offer.removableCount,
-                    bytesReclaimed = prompt.offer.bytesToReclaim,
-                    willSaveFirst = prompt.willSaveFirst,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { state.pendingPrompt.value = null }) {
-                    Text("Cancel")
-                }
-                TextButton(onClick = {
-                    state.pendingPrompt.value = null
-                    if (prompt.willSaveFirst) {
-                        saveDocument(prompt.uri, onSuccess = { executeCompactActiveAssets() })
-                    } else {
-                        executeCompactActiveAssets()
+    val active = state.pendingPrompt.value
+    com.mobixournal.ui.theme.DialogPresence(active != null) {
+        val prompt = com.mobixournal.ui.theme.rememberClosingArgument(active) ?: return@DialogPresence
+        InWindowFloatingDialog(onDismissRequest = { state.pendingPrompt.value = null }) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(CompactionAvailability.confirmTitle(), style = MaterialTheme.typography.titleMedium)
+                Text("\"${prompt.name}\"", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    CompactionAvailability.confirmBody(
+                        removedCount = prompt.offer.removableCount,
+                        bytesReclaimed = prompt.offer.bytesToReclaim,
+                        willSaveFirst = prompt.willSaveFirst,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { state.pendingPrompt.value = null }) {
+                        Text("Cancel")
                     }
-                }) {
-                    Text(CompactionAvailability.confirmButtonLabel(prompt.willSaveFirst))
+                    TextButton(onClick = {
+                        state.pendingPrompt.value = null
+                        if (prompt.willSaveFirst) {
+                            saveDocument(prompt.uri, onSuccess = { executeCompactActiveAssets() })
+                        } else {
+                            executeCompactActiveAssets()
+                        }
+                    }) {
+                        Text(CompactionAvailability.confirmButtonLabel(prompt.willSaveFirst))
+                    }
                 }
             }
         }

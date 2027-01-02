@@ -1,7 +1,10 @@
 package com.mobixournal.ui
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import com.mobixournal.ui.theme.smoothSectionTransform
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +42,11 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ProjectLinks
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.chromeSlideSpringSpec
+import com.mobixournal.ui.theme.predictiveBackAlpha
+import com.mobixournal.ui.theme.predictiveBackScale
+import com.mobixournal.ui.theme.rememberReducedMotion
+import kotlin.coroutines.cancellation.CancellationException
 import com.mobixournal.ui.theme.ModernTheme
 
 /**
@@ -64,9 +73,23 @@ fun OnboardingDialog(
     var step by remember { mutableIntStateOf(1) }
     val totalSteps = 2
     val uriHandler = LocalUriHandler.current
+    val backProgress = remember { Animatable(0f) }
+    val reducedMotion = rememberReducedMotion()
 
-    BackHandler(enabled = true) {
-        if (step > 1) step-- else onDismiss()
+    PredictiveBackHandler(enabled = true) { progress ->
+        try {
+            progress.collect { backEvent ->
+                if (!reducedMotion) backProgress.snapTo(backEvent.progress)
+            }
+            if (step > 1) {
+                step--
+                backProgress.animateTo(0f, chromeSlideSpringSpec())
+            } else {
+                onDismiss()
+            }
+        } catch (_: CancellationException) {
+            backProgress.animateTo(0f, chromeSlideSpringSpec())
+        }
     }
 
     FloatingDialog(
@@ -75,21 +98,36 @@ fun OnboardingDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .graphicsLayer {
+                        val p = backProgress.value
+                        if (p > 0f && !reducedMotion) {
+                            val s = predictiveBackScale(p)
+                            scaleX = s
+                            scaleY = s
+                            alpha = predictiveBackAlpha(p)
+                        }
+                    }
                     .verticalScroll(rememberScrollState()),
             ) {
-                if (step == 1) {
-                    OnboardingStepQuickSetup(
-                        toolbarPosition = toolbarPosition,
-                        onToolbarPosition = onToolbarPosition,
-                        documentFormat = documentFormat,
-                        onDocumentFormat = onDocumentFormat,
-                        embedPdf = embedPdf,
-                        onEmbedPdf = onEmbedPdf,
-                    )
-                } else {
-                    OnboardingStepSupport(
-                        onStarOnGitHub = { uriHandler.openUri(ProjectLinks.GITHUB) },
-                    )
+                AnimatedContent(
+                    targetState = step,
+                    transitionSpec = { smoothSectionTransform(animateSize = true) },
+                    label = "onboardingStep",
+                ) { currentStep ->
+                    if (currentStep == 1) {
+                        OnboardingStepQuickSetup(
+                            toolbarPosition = toolbarPosition,
+                            onToolbarPosition = onToolbarPosition,
+                            documentFormat = documentFormat,
+                            onDocumentFormat = onDocumentFormat,
+                            embedPdf = embedPdf,
+                            onEmbedPdf = onEmbedPdf,
+                        )
+                    } else {
+                        OnboardingStepSupport(
+                            onStarOnGitHub = { uriHandler.openUri(ProjectLinks.GITHUB) },
+                        )
+                    }
                 }
             }
         },

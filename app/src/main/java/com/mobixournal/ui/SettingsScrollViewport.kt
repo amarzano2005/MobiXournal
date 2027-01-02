@@ -24,7 +24,9 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.DesignTokens
+import com.mobixournal.design.MotionTokens
+import com.mobixournal.ui.theme.settingsEnterSpec
+import com.mobixournal.ui.theme.settingsExitSpec
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -129,16 +131,8 @@ internal fun <T> SettingsTransitionHost(
     val shiftPx = remember { Animatable(0f) }
     val latestOnSwap by rememberUpdatedState(onSwap)
     val density = LocalDensity.current
-    val outShiftPx = with(density) { 4.dp.toPx() }
-    val inShiftPx = with(density) { 6.dp.toPx() }
-    val easing = remember {
-        CubicBezierEasing(
-            DesignTokens.SectionMotion.EASING_X1,
-            DesignTokens.SectionMotion.EASING_Y1,
-            DesignTokens.SectionMotion.EASING_X2,
-            DesignTokens.SectionMotion.EASING_Y2,
-        )
-    }
+    val outShiftPx = with(density) { MotionTokens.Settings.OUT_SHIFT_DP.dp.toPx() }
+    val inShiftPx = with(density) { MotionTokens.Settings.IN_SHIFT_DP.dp.toPx() }
 
     LaunchedEffect(target) {
         if (!initialized.value) {
@@ -151,22 +145,22 @@ internal fun <T> SettingsTransitionHost(
         }
         if (displayed.value == target) {
             coroutineScope {
-                launch { alpha.animateTo(1f, tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = easing)) }
-                launch { shiftPx.animateTo(0f, tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = easing)) }
+                launch { alpha.animateTo(1f, settingsEnterSpec()) }
+                launch { shiftPx.animateTo(0f, settingsEnterSpec()) }
             }
             return@LaunchedEffect
         }
         coroutineScope {
-            launch { alpha.animateTo(0f, tween(110, easing = easing)) }
-            launch { shiftPx.animateTo(outShiftPx, tween(110, easing = easing)) }
+            launch { alpha.animateTo(0f, settingsExitSpec()) }
+            launch { shiftPx.animateTo(outShiftPx, settingsExitSpec()) }
         }
         displayed.value = target
         latestOnSwap()
         shiftPx.snapTo(inShiftPx)
         withFrameNanos { }
         coroutineScope {
-            launch { alpha.animateTo(1f, tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = easing)) }
-            launch { shiftPx.animateTo(0f, tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = easing)) }
+            launch { alpha.animateTo(1f, settingsEnterSpec()) }
+            launch { shiftPx.animateTo(0f, settingsEnterSpec()) }
         }
     }
 

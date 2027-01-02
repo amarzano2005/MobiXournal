@@ -1,7 +1,8 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import com.mobixournal.ui.theme.chromeSlideSpringSpec
+import com.mobixournal.ui.theme.splitTransitionSpringSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,18 +39,10 @@ import com.mobixournal.ui.theme.rememberChromeColor
 import kotlinx.coroutines.flow.collectLatest
 
 /** Critically-damped physics spring tuned for 120–144 Hz sliding chrome bands and split transitions. */
-internal fun chromeSlideSpring() = spring<Float>(
-    dampingRatio = 1.0f,
-    stiffness = 560f,
-    visibilityThreshold = 0.001f,
-)
+internal fun chromeSlideSpring() = chromeSlideSpringSpec()
 
 /** Shared critically-damped spring driving the choreographed Full View ↔ Split View transition. */
-internal fun splitTransitionSpring() = spring<Float>(
-    dampingRatio = 1.0f,
-    stiffness = 460f,
-    visibilityThreshold = 0.001f,
-)
+internal fun splitTransitionSpring() = splitTransitionSpringSpec()
 
 /**
  * Live pixel insets occupied by overlaid editor chrome (top bar, side rail, multi-page sidebar)

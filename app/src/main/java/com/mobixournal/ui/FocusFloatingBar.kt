@@ -69,6 +69,10 @@ import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.floatingRim
+import com.mobixournal.ui.theme.focusDockJumpSpec
+import com.mobixournal.ui.theme.focusEdgeSpec
+import com.mobixournal.ui.theme.focusJellySpec
+import com.mobixournal.ui.theme.focusSnapSpec
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberChromeInk
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
@@ -259,12 +263,12 @@ private class FocusBarMotionState(
         dockJumpJob?.cancel()
         dockJumpJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             dockJumpX.snapTo(oldX - newBaseX); dockJumpY.snapTo(oldY - newBaseY)
-            launch { dockJumpX.animateTo(0f, spring(dampingRatio = 1.0f, stiffness = 520f)) }
-            launch { dockJumpY.animateTo(0f, spring(dampingRatio = 1.0f, stiffness = 520f)) }
+            launch { dockJumpX.animateTo(0f, focusDockJumpSpec()) }
+            launch { dockJumpY.animateTo(0f, focusDockJumpSpec()) }
         }
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         if (step.axisChanged) {
-            scope.launch { jelly.snapTo(0.95f); jelly.animateTo(1f, spring(dampingRatio = 1.0f, stiffness = 420f)) }
+            scope.launch { jelly.snapTo(0.95f); jelly.animateTo(1f, focusSnapSpec()) }
         }
     }
 
@@ -304,8 +308,8 @@ private class FocusBarMotionState(
             offsetX.snapTo(startX); offsetY.snapTo(startY)
             if (dragGeneration != gen) return@launch
             dragging = false
-            launch { offsetX.animateTo(sx, spring(dampingRatio = 0.90f, stiffness = 420f)) }
-            launch { offsetY.animateTo(sy, spring(dampingRatio = 0.90f, stiffness = 420f)) }
+            launch { offsetX.animateTo(sx, focusJellySpec()) }
+            launch { offsetY.animateTo(sy, focusJellySpec()) }
         }
         return encoded
     }
@@ -371,7 +375,7 @@ private fun FocusModeFloatingBarCanvas(
     val motion = remember(m) { FocusBarMotionState(storedAnchor.dock, scope, haptics, m) }
     val morphProgressState = animateFloatAsState(
         targetValue = if (motion.dock.isVertical) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.90f, stiffness = 420f),
+        animationSpec = focusJellySpec(),
         label = "FocusBarMorph",
     )
     val morphProgressProvider: () -> Float = { morphProgressState.value }
@@ -553,11 +557,7 @@ private fun FocusGlassBarCapsule(
     LaunchedEffect(closing) {
         edgeSlide.animateTo(
             targetValue = if (!closing) 1f else 0f,
-            animationSpec = if (!closing) {
-                tween(220, delayMillis = 70, easing = FastOutSlowInEasing)
-            } else {
-                tween(140, easing = FastOutSlowInEasing)
-            },
+            animationSpec = focusEdgeSpec(closing = closing),
         )
     }
     val edgeOffsetPx = with(LocalDensity.current) { 24.dp.toPx() }

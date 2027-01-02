@@ -2,7 +2,6 @@ package com.mobixournal.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -299,27 +298,12 @@ private fun CompactSwitchPill(
     ink: Color,
     accent: Color,
 ) {
-    val thumbOffset by animateDpAsState(targetValue = if (checked) 18.dp else 2.dp, label = "embedPdfThumb")
-    val trackColor = when {
-        !enabled -> ink.copy(alpha = 0.14f)
-        checked -> accent
-        else -> ink.copy(alpha = 0.22f)
-    }
-    Box(
-        modifier = Modifier
-            .size(width = 38.dp, height = 22.dp)
-            .clip(CircleShape)
-            .background(trackColor),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffset)
-                .size(18.dp)
-                .clip(CircleShape)
-                .background(if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
-        )
-    }
+    CompactAppSwitch(
+        checked = checked,
+        enabled = enabled,
+        ink = ink,
+        accent = accent,
+    )
 }
 
 @Composable

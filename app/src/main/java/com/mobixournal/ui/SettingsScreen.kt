@@ -1,6 +1,7 @@
 package com.mobixournal.ui
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,13 +43,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.SettingsGlyph
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
+import com.mobixournal.ui.theme.chromeSlideSpringSpec
+import com.mobixournal.ui.theme.predictiveBackTransform
+import com.mobixournal.ui.theme.rememberReducedMotion
+import kotlin.coroutines.cancellation.CancellationException
 
 /** Macro-area grouping for settings tests and legacy area lookups. */
 enum class SettingsArea(
@@ -244,19 +252,29 @@ fun SettingsScreen(
     var selectedDestination by remember { mutableStateOf<SettingsDestination?>(null) }
     var query by remember { mutableStateOf("") }
     val results = remember(query) { settingsSearchResults(query) }
+    val backProgress = remember { Animatable(0f) }
+    var backEdge by remember { mutableIntStateOf(0) }
+    val reducedMotion = rememberReducedMotion()
+    val density = LocalDensity.current
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .predictiveBackTransform({ backProgress.value }, { backEdge }, reducedMotion, density.density),
+    ) {
         val twoPane = maxWidth >= SETTINGS_TWO_PANE_MIN_WIDTH
+        val willCloseRoot = query.isEmpty() && (twoPane || selectedDestination == null)
 
-        BackHandler(enabled = true) {
-            if (twoPane) {
-                if (query.isNotEmpty()) query = "" else onBack()
-            } else {
+        PredictiveBackHandler(enabled = true) { progress ->
+            try {
+                progress.collect { e -> backEdge = e.swipeEdge; if (willCloseRoot && !reducedMotion) backProgress.snapTo(e.progress) }
                 when {
-                    selectedDestination != null -> selectedDestination = null
+                    !twoPane && selectedDestination != null -> selectedDestination = null
                     query.isNotEmpty() -> query = ""
                     else -> onBack()
                 }
+            } catch (_: CancellationException) {
+                backProgress.animateTo(0f, chromeSlideSpringSpec())
             }
         }
 

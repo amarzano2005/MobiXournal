@@ -1,8 +1,13 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.mobixournal.ui.theme.microColorSpec
+import com.mobixournal.ui.theme.pressScaleFeedback
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -278,16 +283,29 @@ private fun ToolGroupButton(
 ) {
     var open by remember { mutableStateOf(false) }
     val hasMenu = members.size > 1
-    val tint = if (active) MaterialTheme.colorScheme.primary else rememberChromeInk()
+    val interactions = remember { MutableInteractionSource() }
+    val tint by animateColorAsState(
+        targetValue = if (active) MaterialTheme.colorScheme.primary else rememberChromeInk(),
+        animationSpec = microColorSpec(),
+        label = "toolSlotTint",
+    )
+    val slotBg by animateColorAsState(
+        targetValue = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        animationSpec = microColorSpec(),
+        label = "toolSlotBg",
+    )
     val shape = ModernTheme.railSlotShape
     val buttonSize = LocalRailSlotSize.current
     Box {
         Box(
             modifier = Modifier
                 .size(buttonSize)
+                .pressScaleFeedback(interactions)
                 .clip(shape)
-                .then(if (active) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
+                .background(slotBg)
                 .combinedClickable(
+                    interactionSource = interactions,
+                    indication = LocalIndication.current,
                     // First tap activates the shown tool; once this slot is the live one, the next
                     // tap opens its menu instead. An open menu's own dismiss handles closing it.
                     onClick = { if (active && hasMenu) open = true else onTool(selected) },

@@ -1,11 +1,6 @@
 package com.mobixournal.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.TransformOrigin
 import com.mobixournal.ui.theme.floatingRim
 import com.mobixournal.ui.theme.glassControlBorder
+import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 import kotlin.math.roundToInt
@@ -89,26 +85,20 @@ fun AudioMiniPlayer(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (!visible) return
-
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
 
     val glassColor = rememberFloatingSurfaceColor()
 
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn() + slideInVertically { it / 2 },
-        exit = fadeOut() + slideOutVertically { it / 2 },
-        modifier = modifier.offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) },
-    ) {
+    DialogPresence(visible) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = glassColor,
             shadowElevation = 8.dp,
-            modifier = Modifier
-                // Outside the rim, so the whole panel leaves rather than its contents alone.
-                .liquidGlassSpringAnimation(expanded = visible, origin = TransformOrigin(0.5f, 0.5f))
+            modifier = modifier
+                .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
+                // Outside the rim, so the whole panel enters and leaves on the shared glass spring.
+                .liquidGlassSpringAnimation(origin = TransformOrigin(0.5f, 0.5f))
                 .width(300.dp)
                 .floatingRim(16.dp),
         ) {

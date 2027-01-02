@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "generalize-android-mobile-motion-system"
+title = "Generalize Android motion tokens, overlay parity, micro-interactions, canvas motion, and Predictive Back"
+description = "Added mobix-core MotionTokens.kt (plus easeOutCubic/interpolateZoom and ReorderTokens KDoc fix), app ui/theme/AppMotion.kt (reduced-motion detection, typed spec factories, SmoothHorizontalVisibility, Option A 0.95x draw-phase pressScaleFeedback, predictiveBackTransform), updated FloatingGlass.kt for zero-delay Reduced Motion in DialogPresence/liquidGlassSpringAnimation, and migrated raw tween/spring/AnimatedVisibility calls across 13 UI files. Fixed AudioMiniPlayer presence bug (removed early return + duplicate AnimatedVisibility), wrapped ImportPdfCard, SafRestoreCard, MainActivityCompaction, TextFloatingBar, SelectModeBar, TableModeBar, SplineDraftBar, and EyedropperOverlay in DialogPresence + GlassMotion, and converted MathInspectorAnchor/OnboardingDialog swaps to AnimatedContent + smoothSectionTransform. Added smooth micro-state + pressScaleFeedback on SideToolbar/Swatches (clip-before-click intact), unified CompactAppSwitch across EditorExportSheet and EditorOverflowViews, animated ScrollThumb alpha + PageBubble DialogPresence, and added WeakHashMap Choreographer animators CanvasZoomAnimator (ZoomControls) and RadialHudAnimator (DrawingSurfaceHud) with zero lines added to DrawingSurfaceView.kt. Enabled android:enableOnBackInvokedCallback, added PaneState.hasSplineDraft and reactive EditorBackHandler idle gating, and upgraded SettingsScreen/OnboardingDialog to progressive PredictiveBackHandler. Expanded MotionContractGuardTest and added MotionTokensTest and AppMotionTest; updated docs/interface-contract.md and docs/ui-modernization.md."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2027-01-02
+completed = 2027-01-02
+tags = []
+design = "material: Android floating surfaces, mode bars, AudioMiniPlayer, EyedropperOverlay hint pill, ScrollThumb bubble, and activity dialogs use GlassMotion via DialogPresence; states: tool rail slots and color swatches animate color/size/ring transitions with Option A 0.95x draw-phase pressScaleFeedback and preserved clip-before-clickable order (ShapeFeedbackTest); tokens: unified MotionTokens + AppMotion primitives with zero-delay Reduced Motion handling, smooth Choreographer canvas zoom and radial HUD, and Android 14+ Predictive Back; tests: MotionContractGuardTest, MotionTokensTest, AppMotionTest, AnimationPerfGuardTest, CanvasFluidityGuardTest, SettingsPresenceTest, ShapeFeedbackTest green"
+
+[[task]]
 id = "fix-android-math-deck-live-caret"
 title = "Show live blinking caret, selection and tap-to-place cursor in Android Math Deck"
 description = "Added MathSourceCaret.kt (MathDeckSourceText with blinking 2dp vertical caret, selection highlight, auto-scroll, tap-to-place cursor, pure clampMathSelection/mathSelectionSpan helpers, and moved AndroidMathHighlightVisual); updated MathInspectorAnchor.kt to use MathDeckSourceText in Math Deck mode, auto-focus BasicTextField + show keyboard on ABC toggle, and show inline Math Deck/ABC switcher when using system IME; added MathSourceCaretTest.kt; updated docs/living-editors.md; verified 55 Android tests/guards, signed release APK MobiXournal-2.7.3.apk, and desktop distributable."

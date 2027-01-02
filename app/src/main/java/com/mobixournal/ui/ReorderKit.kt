@@ -3,7 +3,8 @@ package com.mobixournal.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import com.mobixournal.ui.theme.reorderSettleSpringSpec
+import com.mobixournal.ui.theme.reorderSlotSpringSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -53,10 +54,7 @@ import com.mobixournal.design.ReorderTokens
 internal enum class ReorderAxis { Vertical, Horizontal }
 
 /** Shared spring spec matching `ReorderTokens` / `DesignTokens.GlassMotion`. */
-internal fun reorderSpringSpec(): SpringSpec<Float> = spring(
-    dampingRatio = ReorderTokens.SPRING_DAMPING_RATIO,
-    stiffness = ReorderTokens.SPRING_STIFFNESS,
-)
+internal fun reorderSpringSpec(): SpringSpec<Float> = reorderSlotSpringSpec()
 
 @Composable
 internal fun rememberReorderGlideProvider(
@@ -85,7 +83,7 @@ internal fun rememberReorderGlide(
 
 /**
  * Live-slot displacement for virtualized lists: initializes at [targetShift] so recycled items
- * enter already in their shifted slot without pop-in, glides on slot changes (`stiffness = 420f`),
+ * enter already in their shifted slot without pop-in, glides on slot changes (`ReorderTokens.SPRING_STIFFNESS`),
  * and snaps synchronously to `0f` when [activeDrag] ends.
  */
 @Composable
@@ -98,7 +96,7 @@ internal fun rememberLiveSlotShift(
     val active by rememberUpdatedState(activeDrag && !carried)
     LaunchedEffect(activeDrag, carried, targetShift) {
         if (!activeDrag || carried) anim.snapTo(0f)
-        else anim.animateTo(targetShift, spring(ReorderTokens.SPRING_DAMPING_RATIO, 420f))
+        else anim.animateTo(targetShift, reorderSlotSpringSpec())
     }
     return { if (active) anim.value else 0f }
 }
@@ -204,11 +202,7 @@ internal fun rememberReorderSettleProvider(
         } else {
             anim.animateTo(
                 0f,
-                spring(
-                    dampingRatio = ReorderTokens.SPRING_DAMPING_RATIO,
-                    stiffness = ReorderTokens.SPRING_STIFFNESS,
-                    visibilityThreshold = 0.002f,
-                ),
+                reorderSettleSpringSpec(),
             )
             latestOnDone()
         }

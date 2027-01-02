@@ -305,7 +305,14 @@ fun Modifier.liquidGlassSpringAnimation(
     val progress = remember { Animatable(if (expanded) 0f else 1f) }
     val alpha = remember { Animatable(if (expanded) 0f else 1f) }
 
-    LaunchedEffect(expanded, role) {
+    val reducedMotion = rememberReducedMotion()
+    LaunchedEffect(expanded, role, reducedMotion) {
+        if (reducedMotion) {
+            val target = if (expanded) 1f else 0f
+            progress.snapTo(target)
+            alpha.snapTo(target)
+            return@LaunchedEffect
+        }
         if (expanded) {
             progress.snapTo(0f)
             alpha.snapTo(0f)
@@ -559,15 +566,21 @@ fun InWindowFloatingDialog(
 fun DialogPresence(visible: Boolean, content: @Composable () -> Unit) {
     var shown by remember { mutableStateOf(visible) }
     var closing by remember { mutableStateOf(false) }
-    LaunchedEffect(visible) {
+    val reducedMotion = rememberReducedMotion()
+    LaunchedEffect(visible, reducedMotion) {
         if (visible) {
             shown = true
             closing = false
         } else if (shown) {
-            closing = true
-            delay(FLOATING_EXIT_MS.toLong())
-            shown = false
-            closing = false
+            if (reducedMotion) {
+                shown = false
+                closing = false
+            } else {
+                closing = true
+                delay(FLOATING_EXIT_MS.toLong())
+                shown = false
+                closing = false
+            }
         }
     }
     if (shown) {

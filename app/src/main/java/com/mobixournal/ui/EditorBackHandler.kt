@@ -59,12 +59,42 @@ internal fun resolveEditorBackAction(
     else -> EditorBackAction.EXIT_APP
 }
 
+internal fun hasTransientEditorBackState(
+    editingPlot: Boolean = false,
+    editingTableCell: Boolean = false,
+    editingCircuit: Boolean = false,
+    editingShape: Boolean = false,
+    editingMathBlock: Boolean = false,
+    editingSpline: Boolean = false,
+    splineDraftActive: Boolean = false,
+    editingInlineText: Boolean = false,
+    hasPdfTextSelection: Boolean = false,
+    hasElementSelection: Boolean = false,
+    hasBackgroundRegion: Boolean = false,
+    fullPage: Boolean = false,
+    penDiagnostics: Boolean = false,
+): Boolean = resolveEditorBackAction(
+    editingPlot = editingPlot,
+    editingTableCell = editingTableCell,
+    editingCircuit = editingCircuit,
+    editingShape = editingShape,
+    editingMathBlock = editingMathBlock,
+    editingSpline = editingSpline,
+    splineDraftActive = splineDraftActive,
+    editingInlineText = editingInlineText,
+    hasPdfTextSelection = hasPdfTextSelection,
+    hasElementSelection = hasElementSelection,
+    hasBackgroundRegion = hasBackgroundRegion,
+    fullPage = fullPage,
+    penDiagnostics = penDiagnostics,
+) != EditorBackAction.EXIT_APP
+
 /**
  * The Android back button/gesture as a **navigation** control rather than a quit button.
  *
  * The editor is one screen with a stack of transient states layered on it — a selection, page-overview
- * edit mode, immersive full-page view, the pen-diagnostics panel. Back
- * peels off the topmost of those, one press at a time, and only leaves the app once none is left.
+ * edit mode, immersive full-page view, the pen-diagnostics panel. Back peels off the topmost of those,
+ * one press at a time, and stays disabled when idle so Android 14+ Predictive Back-to-Home runs natively.
  *
  * Two kinds of layer are **not** handled here because they already handle themselves, and doing it
  * twice would eat two states per press:
@@ -82,28 +112,25 @@ fun EditorBackHandler(
     /** Nothing left to dismiss: leave the app (the activity's default back). */
     onExit: () -> Unit,
 ) {
-    // Always enabled: the surface-owned states (selection) live outside Compose and so can't gate
-    // this, and the last branch has to be able to fall through to the real back.
-    BackHandler(enabled = true) {
+    val action = resolveEditorBackAction(
+        editingPlot = ui.editingPlot != null,
+        editingTableCell = ui.editingTableCell != null,
+        editingCircuit = ui.editingCircuit != null,
+        editingShape = ui.editingShape != null,
+        editingMathBlock = ui.editingMathBlock != null,
+        editingSpline = ui.editingSpline != null,
+        splineDraftActive = pane.hasSplineDraft || pane.surface?.splineDraft?.active == true,
+        editingInlineText = ui.inlineTextSession != null,
+        hasPdfTextSelection = pane.hasTextSelection,
+        hasElementSelection = pane.hasSelection,
+        hasBackgroundRegion = pane.hasBackgroundRegion,
+        fullPage = ui.fullPage,
+        penDiagnostics = ui.penDiagnostics,
+    )
+    BackHandler(enabled = busy || action != EditorBackAction.EXIT_APP) {
         if (busy) return@BackHandler
         val surface = pane.surface
-        when (
-            resolveEditorBackAction(
-                editingPlot = ui.editingPlot != null,
-                editingTableCell = ui.editingTableCell != null,
-                editingCircuit = ui.editingCircuit != null,
-                editingShape = ui.editingShape != null,
-                editingMathBlock = ui.editingMathBlock != null,
-                editingSpline = ui.editingSpline != null,
-                splineDraftActive = surface?.splineDraft?.active == true,
-                editingInlineText = ui.inlineTextSession != null,
-                hasPdfTextSelection = pane.hasTextSelection,
-                hasElementSelection = pane.hasSelection,
-                hasBackgroundRegion = pane.hasBackgroundRegion,
-                fullPage = ui.fullPage,
-                penDiagnostics = ui.penDiagnostics,
-            )
-        ) {
+        when (action) {
             EditorBackAction.DISMISS_PLOT -> ui.editingPlot = null
             EditorBackAction.DISMISS_TABLE_CELL -> ui.editingTableCell = null
             EditorBackAction.DISMISS_CIRCUIT -> ui.editingCircuit = null

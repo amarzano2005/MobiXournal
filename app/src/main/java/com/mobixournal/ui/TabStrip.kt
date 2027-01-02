@@ -2,7 +2,7 @@ package com.mobixournal.ui
 
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import com.mobixournal.ui.theme.microColorSpec
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -301,7 +301,7 @@ private fun Modifier.tabChipReorderOrMenu(
 private fun AddTabButton(isDark: Boolean, focused: Boolean = true, onNew: () -> Unit) {
     val tint by animateColorAsState(
         targetValue = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(DesignTokens.FADE_TRANSITION_MS),
+        animationSpec = microColorSpec(DesignTokens.FADE_TRANSITION_MS),
         label = "AddTabTint",
     )
     Surface(
@@ -354,12 +354,12 @@ private fun TabChip(
     val activeAndFocused = selected && focused
     val textColor by animateColorAsState(
         targetValue = if (activeAndFocused) colors.onSurface else colors.onSurfaceVariant,
-        animationSpec = tween(DesignTokens.FADE_TRANSITION_MS),
+        animationSpec = microColorSpec(DesignTokens.FADE_TRANSITION_MS),
         label = "TabTextTint",
     )
     val dirtyTint by animateColorAsState(
         targetValue = if (focused) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.6f),
-        animationSpec = tween(DesignTokens.FADE_TRANSITION_MS),
+        animationSpec = microColorSpec(DesignTokens.FADE_TRANSITION_MS),
         label = "TabDirtyTint",
     )
     var menuOpen by remember { mutableStateOf(false) }
@@ -436,8 +436,8 @@ private fun Modifier.tabChipInteractions(
     } else {
         hairlineColor
     }
-    val background by animateColorAsState(bgTarget, tween(DesignTokens.FADE_TRANSITION_MS), label = "TabBg")
-    val borderColor by animateColorAsState(borderTarget, tween(DesignTokens.FADE_TRANSITION_MS), label = "TabBorder")
+    val background by animateColorAsState(bgTarget, microColorSpec(DesignTokens.FADE_TRANSITION_MS), label = "TabBg")
+    val borderColor by animateColorAsState(borderTarget, microColorSpec(DesignTokens.FADE_TRANSITION_MS), label = "TabBorder")
     return this
         .border(BorderStroke(1.dp, borderColor), shape)
         .clip(shape)

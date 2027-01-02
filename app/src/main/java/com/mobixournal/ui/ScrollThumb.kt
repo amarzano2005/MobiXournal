@@ -1,6 +1,13 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.TransformOrigin
+import com.mobixournal.design.DesignTokens
+import com.mobixournal.design.MotionTokens
 import com.mobixournal.render.resetZoom
+import com.mobixournal.ui.theme.DialogPresence
+import com.mobixournal.ui.theme.liquidGlassSpringAnimation
+import com.mobixournal.ui.theme.microFloatSpec
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 import com.mobixournal.ui.theme.rememberScrollThumbColor
 import androidx.compose.foundation.Canvas
@@ -98,11 +105,16 @@ fun ScrollThumb(
         }
     }
 
-    val alpha = when {
+    val targetAlpha = when {
         dragging -> 0.92f
         recentlyScrolled -> 0.58f
         else -> 0.30f
     }
+    val alpha by animateFloatAsState(
+        targetValue = targetAlpha,
+        animationSpec = microFloatSpec(MotionTokens.Micro.SCROLL_THUMB_FADE_MS),
+        label = "scrollThumbAlpha",
+    )
 
     Box(modifier = modifier.fillMaxSize()) {
         ScrollThumbBand(
@@ -117,13 +129,17 @@ fun ScrollThumb(
             onDraggingChange = { dragging = it },
             onScrollTo = onScrollTo,
         )
-        if (dragging && pageCount() > 0) {
+        DialogPresence(dragging && pageCount() > 0) {
             val bubbleOffsetPx = with(density) { 16.dp.toPx() }
             PageBubble(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset { IntOffset(0, (thumbTop() + thumbHeightPx / 2f - bubbleOffsetPx).roundToInt()) }
-                    .padding(end = THUMB_GRAB_WIDTH + 4.dp),
+                    .padding(end = THUMB_GRAB_WIDTH + 4.dp)
+                    .liquidGlassSpringAnimation(
+                        origin = TransformOrigin(1f, 0.5f),
+                        role = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
+                    ),
                 currentPage = currentPage(),
                 pageCount = pageCount(),
             )

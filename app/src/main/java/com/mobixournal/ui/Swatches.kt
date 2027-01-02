@@ -1,6 +1,12 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.graphics.graphicsLayer
+import com.mobixournal.ui.theme.microDpSpec
+import com.mobixournal.ui.theme.microFloatSpec
+import com.mobixournal.ui.theme.pressScaleFeedback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -107,66 +113,78 @@ fun ColorSwatch(
     val swatchBorder = swatchBorderColor(color = color, action = add || eyedropper, isDark = isDark)
     val outerRingColor = MaterialTheme.colorScheme.primary
 
+    val ringAlphaState = animateFloatAsState(
+        targetValue = if (selected) 1f else if (hovered) 0.55f else 0f,
+        animationSpec = microFloatSpec(),
+        label = "swatchRingAlpha",
+    )
+    val dotTarget = when {
+        compact && (selected || hovered) -> 20.dp
+        compact || selected || hovered -> 24.dp
+        else -> 28.dp
+    }
+    val dotSize by animateDpAsState(dotTarget, microDpSpec(), label = "swatchDotSize")
+
     Box(
         modifier = Modifier
             .size(if (compact) 28.dp else 34.dp)
+            .pressScaleFeedback(interactions)
             // Keep .clip(DotCellShape) before clickModifier so press feedback stays circular.
             .clip(DotCellShape)
             .semantics { contentDescription = label }
             .then(clickModifier),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected || hovered) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .border(
-                        2.dp,
-                        if (selected) outerRingColor else outerRingColor.copy(alpha = 0.55f),
-                        CircleShape,
-                    ),
-            )
-        }
         Box(
             modifier = Modifier
-                .size(
-                    when {
-                        compact && (selected || hovered) -> 20.dp
-                        compact -> 24.dp
-                        selected || hovered -> 24.dp
-                        else -> 28.dp
-                    },
-                )
+                .fillMaxSize()
+                .graphicsLayer { alpha = ringAlphaState.value }
+                .border(2.dp, outerRingColor, CircleShape),
+        )
+        Box(
+            modifier = Modifier
+                .size(dotSize)
                 .clip(CircleShape)
                 .background(if (color == null) Color.Transparent else Color(color))
                 .border(1.dp, swatchBorder, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            when {
-                eyedropper -> Icon(
-                    ChromeGlyph.EYEDROPPER.imageVector(),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(if (compact) 13.dp else 16.dp),
-                )
-                add -> Icon(
-                    ChromeGlyph.ADD.imageVector(),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(if (compact) 13.dp else 16.dp),
-                )
-                editable -> Icon(
-                    ChromeGlyph.EDIT.imageVector(),
-                    contentDescription = "Edit colour",
-                    tint = when {
-                        color == null -> MaterialTheme.colorScheme.onSurfaceVariant
-                        Color(color).luminance() < 0.5f -> Color.White
-                        else -> Color.Black
-                    },
-                    modifier = Modifier.size(if (compact) 11.dp else 14.dp),
-                )
-            }
+            SwatchOverlayIcon(color = color, editable = editable, add = add, eyedropper = eyedropper, compact = compact)
         }
+    }
+}
+
+@Composable
+private fun SwatchOverlayIcon(
+    color: Int?,
+    editable: Boolean,
+    add: Boolean,
+    eyedropper: Boolean,
+    compact: Boolean,
+) {
+    when {
+        eyedropper -> Icon(
+            ChromeGlyph.EYEDROPPER.imageVector(),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(if (compact) 13.dp else 16.dp),
+        )
+        add -> Icon(
+            ChromeGlyph.ADD.imageVector(),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(if (compact) 13.dp else 16.dp),
+        )
+        editable -> Icon(
+            ChromeGlyph.EDIT.imageVector(),
+            contentDescription = "Edit colour",
+            tint = when {
+                color == null -> MaterialTheme.colorScheme.onSurfaceVariant
+                Color(color).luminance() < 0.5f -> Color.White
+                else -> Color.Black
+            },
+            modifier = Modifier.size(if (compact) 11.dp else 14.dp),
+        )
     }
 }
 

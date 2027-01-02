@@ -24,6 +24,7 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.ui.theme.GlassFilterChip
 import com.mobixournal.ui.theme.floatingRim
+import com.mobixournal.ui.theme.microFloatSpec
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 import com.mobixournal.ui.theme.rememberPopupPanelColor
 import kotlin.math.abs
@@ -111,7 +112,7 @@ internal fun SplitRatioHud(
 ) {
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(DesignTokens.FADE_TRANSITION_MS),
+        animationSpec = microFloatSpec(DesignTokens.FADE_TRANSITION_MS),
         label = "SplitRatioHudAlpha",
     )
     if (alpha <= 0.01f) return

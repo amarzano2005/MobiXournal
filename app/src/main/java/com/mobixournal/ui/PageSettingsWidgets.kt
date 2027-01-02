@@ -1,7 +1,7 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
+import com.mobixournal.ui.theme.pagePreviewSpec
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -165,8 +165,8 @@ internal fun FloatingSheetPreview(
     val ratio = (widthPt / heightPt).toFloat().coerceIn(0.45f, 2.2f)
     val targetW = if (ratio >= 1f) maxSheetSide else (maxSheetSide * ratio).coerceAtLeast(64.dp)
     val targetH = if (ratio >= 1f) (maxSheetSide / ratio).coerceAtLeast(64.dp) else maxSheetSide
-    val animW by animateDpAsState(targetW, tween(200), label = "sheetWidth")
-    val animH by animateDpAsState(targetH, tween(200), label = "sheetHeight")
+    val animW by animateDpAsState(targetW, pagePreviewSpec(), label = "sheetWidth")
+    val animH by animateDpAsState(targetH, pagePreviewSpec(), label = "sheetHeight")
     Box(modifier = Modifier.size(boxSize), contentAlignment = Alignment.Center) {
         Surface(
             shape = RoundedCornerShape(8.dp),

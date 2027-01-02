@@ -20,14 +20,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.DrawingSurfaceView
 import com.mobixournal.render.cancelSplineDraft
 import com.mobixournal.render.confirmSplineDraft
 import com.mobixournal.render.toggleSplineDraftClosed
 import com.mobixournal.render.undoSplineDraftNode
+import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.FloatingSurface
+import com.mobixournal.ui.theme.liquidGlassSpringAnimation
+import com.mobixournal.ui.theme.rememberClosingArgument
 
 /**
  * Compact glass pill matching [SelectionActionBar], shown only while actively drafting a spline.
@@ -38,30 +43,42 @@ fun SplineDraftBarHost(
     surface: DrawingSurfaceView?,
     ui: EditorUiState,
     modifier: Modifier = Modifier,
+    pane: PaneState? = null,
 ) {
     @Suppress("UNUSED_EXPRESSION")
     ui
     var version by remember(surface) { mutableIntStateOf(0) }
-    DisposableEffect(surface) {
+    DisposableEffect(surface, pane) {
         val draft = surface?.splineDraft
-        draft?.onChanged = { version++ }
+        pane?.hasSplineDraft = draft?.active == true
+        draft?.onChanged = {
+            pane?.hasSplineDraft = draft.active
+            version++
+        }
         onDispose {
+            pane?.hasSplineDraft = false
             if (draft?.onChanged != null) draft.onChanged = null
         }
     }
     @Suppress("UNUSED_EXPRESSION")
     version
     val draft = surface?.splineDraft
-    if (draft == null || !draft.active) return
-    SplineDraftPill(
-        nodeCount = draft.nodes.size,
-        closed = draft.closed,
-        onUndo = { surface.undoSplineDraftNode() },
-        onToggleClosed = { surface.toggleSplineDraftClosed() },
-        onConfirm = { surface.confirmSplineDraft() },
-        onCancel = { surface.cancelSplineDraft() },
-        modifier = modifier,
-    )
+    val activeSnapshot = if (draft != null && draft.active) draft.nodes.size to draft.closed else null
+    DialogPresence(activeSnapshot != null) {
+        val (nodeCount, closed) = rememberClosingArgument(activeSnapshot) ?: return@DialogPresence
+        SplineDraftPill(
+            nodeCount = nodeCount,
+            closed = closed,
+            onUndo = { surface?.undoSplineDraftNode() },
+            onToggleClosed = { surface?.toggleSplineDraftClosed() },
+            onConfirm = { surface?.confirmSplineDraft() },
+            onCancel = { surface?.cancelSplineDraft() },
+            modifier = modifier.liquidGlassSpringAnimation(
+                origin = TransformOrigin(0.5f, 1f),
+                role = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
+            ),
+        )
+    }
 }
 
 @Composable

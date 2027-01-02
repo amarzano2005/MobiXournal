@@ -104,15 +104,26 @@ fun BoxScope.EditorOverlays(
 
     val activeTextSession = ui.inlineTextSession
     val activeTextState = ui.activeInlineTextState
-    if (activeTextSession != null && activeTextState != null) {
-        val targetPane = ui.pane(activeTextSession.paneIndex)
+    val activeTextPair = if (activeTextSession != null && activeTextState != null) {
+        activeTextSession to activeTextState
+    } else {
+        null
+    }
+    DialogPresence(activeTextPair != null) {
+        val (shownSession, shownState) = rememberClosingArgument(activeTextPair) ?: return@DialogPresence
+        val targetPane = ui.pane(shownSession.paneIndex)
         val highlighterPalette = rememberColorPaletteState(settings, onSettingsChange, isHighlighter = true)
         TextFloatingBar(
-            state = activeTextState,
+            state = shownState,
             palette = palette,
             highlighterPalette = highlighterPalette,
-            onDone = { commitAndCloseInlineText(ui, targetPane, activeTextSession, activeTextState) },
-            modifier = barModifier.padding(horizontal = 8.dp),
+            onDone = { commitAndCloseInlineText(ui, targetPane, shownSession, shownState) },
+            modifier = barModifier
+                .padding(horizontal = 8.dp)
+                .liquidGlassSpringAnimation(
+                    origin = TransformOrigin(0.5f, 1f),
+                    role = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
+                ),
         )
     }
     DialogPresence(ui.texPlacement != null) {
@@ -434,16 +445,19 @@ private fun BoxScope.SelectionOverlays(
     // Paste is deliberately not in this bar: it acts on the document rather than on a region, so it
     // rides with Copy and Cut in the selection action bar ([SelectionActionAnchor]) — where it also
     // stays reachable while something is selected. What is left here is the region bar itself.
-    if (!pane.hasSelection && ui.tool in MARQUEE_TOOLS) {
+    DialogPresence(!pane.hasSelection && ui.tool in MARQUEE_TOOLS && pane.hasBackgroundRegion) {
         SelectModeBar(
-            modifier = barModifier,
-            hasRegion = pane.hasBackgroundRegion,
+            modifier = barModifier.liquidGlassSpringAnimation(
+                origin = TransformOrigin(0.5f, 1f),
+                role = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
+            ),
+            hasRegion = true,
             onCopyRegion = { surface?.captureBackgroundRegion() },
             onCutRegion = { surface?.cutBackgroundRegion() },
             onClearRegion = { surface?.clearBackgroundRegion() },
         )
     }
-    if (ui.tool == EditorTool.TABLE && !pane.hasSelection) {
+    DialogPresence(ui.tool == EditorTool.TABLE && !pane.hasSelection) {
         TableModeBar(
             rows = settings.tableRows,
             cols = settings.tableCols,
@@ -452,7 +466,10 @@ private fun BoxScope.SelectionOverlays(
             onColsChange = { onSettingsChange(settings.copy(tableCols = it)) },
             onHasHeaderChange = { onSettingsChange(settings.copy(tableHeader = it)) },
             onDone = { surface?.activateTool(EditorTool.PEN, ui, settings, onSettingsChange) },
-            modifier = barModifier,
+            modifier = barModifier.liquidGlassSpringAnimation(
+                origin = TransformOrigin(0.5f, 1f),
+                role = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
+            ),
         )
     }
 }

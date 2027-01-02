@@ -518,7 +518,7 @@ fun EditorScreen(
             audioProvider = audioProvider,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
         )
-        SplineDraftBarHost(surface = pane.surface, ui = ui, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+        SplineDraftBarHost(surface = pane.surface, ui = ui, pane = pane, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
 
         DialogPresence(pendingAudioOverwriteClip != null) {
             // Held so the dialog keeps naming the clip while it closes: the flag clears on the answer,

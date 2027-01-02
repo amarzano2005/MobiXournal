@@ -14,6 +14,7 @@ package com.mobixournal.render
 
 import android.graphics.Canvas
 import android.view.HapticFeedbackConstants
+import com.mobixournal.design.MotionTokens
 import com.mobixournal.design.ToolGlyph
 import com.mobixournal.ui.catalogueGlyph
 import com.mobixournal.ui.ringToolFor
@@ -67,7 +68,7 @@ internal fun DrawingSurfaceView.summonRadialHud(trigger: HudTrigger = HudTrigger
     if (ink.current != null || erasing || placing || scroll.active) return
     val (x, y) = nibAnchor()
     hud = HudState(x, y, trigger = trigger)
-    render()
+    radialHudAnimator().startOpen()
 }
 
 /**
@@ -141,7 +142,7 @@ internal fun DrawingSurfaceView.trackRadialHud(x: Float, y: Float) {
 internal fun DrawingSurfaceView.dismissRadialHud(commit: Boolean) {
     val open = hud ?: return
     hud = null
-    render()
+    radialHudAnimator().startClose(open)
     if (!commit) return
     val slot = open.active?.let { hudSlots.getOrNull(it) } ?: return
     onHudPick?.invoke(slot)
@@ -159,45 +160,76 @@ internal fun DrawingSurfaceView.dismissRadialHud(commit: Boolean) {
  * a dot whose radius is the width, and a tool is its catalogue glyph ([drawToolGlyph]).
  */
 internal fun DrawingSurfaceView.drawRadialHud(canvas: Canvas) {
-    val open = hud ?: return
+    val animator = existingRadialHudAnimator()
+    val open = hud ?: animator?.closingHud ?: return
     val count = hudSlots.size
     if (count == 0) return
+    val progress = (animator?.progress ?: 1f).coerceIn(0f, 1f)
+    if (progress <= 0.01f && hud == null) return
     val density = resources.displayMetrics.density
     val slotRadius = RadialHud.SLOT_DIAMETER_DP * density / 2f
     val ringRadius = RadialHud.RING_RADIUS_DP * density
     chrome.hudActive.strokeWidth = 2.5f * density
     chrome.hudRim.strokeWidth = 1f * density
     val discRadius = ringRadius + slotRadius + HUD_AIR_DP * density
+    val scale = MotionTokens.Canvas.RADIAL_HUD_START_SCALE +
+        (1f - MotionTokens.Canvas.RADIAL_HUD_START_SCALE) * progress
+    val useLayerAlpha = progress < 0.999f
+    val layerSave = if (useLayerAlpha) {
+        canvas.saveLayerAlpha(
+            open.cx - discRadius - 4f * density,
+            open.cy - discRadius - 4f * density,
+            open.cx + discRadius + 4f * density,
+            open.cy + discRadius + 4f * density,
+            (progress * 255f).toInt().coerceIn(0, 255),
+        )
+    } else {
+        canvas.save()
+    }
+    canvas.scale(scale, scale, open.cx, open.cy)
     canvas.drawCircle(open.cx, open.cy, discRadius, chrome.hudSurface)
     canvas.drawCircle(open.cx, open.cy, discRadius - chrome.hudRim.strokeWidth / 2f, chrome.hudRim)
     for (index in 0 until count) {
-        val (x, y) = RadialHud.slotCenter(open.cx, open.cy, index, count, ringRadius)
-        val picked = open.active == index
-        // The picked slot sits on the contract's steel plate, so an ink-coloured glyph or a thin
-        // width dot still reads against the glass.
-        if (picked) canvas.drawCircle(x, y, slotRadius, chrome.hudPlate)
-        when (val slot = hudSlots[index]) {
-            is HudSlot.Colour -> {
-                chrome.hudSwatch.color = slot.argb
-                canvas.drawCircle(x, y, slotRadius - 2f * density, chrome.hudSwatch)
-                canvas.drawCircle(x, y, slotRadius - 2f * density, chrome.hudSwatchRim)
-            }
-            is HudSlot.Width -> canvas.drawCircle(x, y, widthDotRadius(slot.pt, density), chrome.hudInk)
-            is HudSlot.ToolFace -> drawToolGlyph(
-                canvas,
-                glyphOf(slot.tool),
-                x,
-                y,
-                slotRadius,
-                chrome.hudGlyph,
-                chrome.hudGlyphPath,
-            )
-        }
-        if (picked) canvas.drawCircle(x, y, slotRadius + 3f * density, chrome.hudActive)
+        drawRadialHudSlot(canvas, open, index, count, ringRadius, slotRadius, density)
     }
     // The nib marker: the ring is anchored *here*, which is what makes it a control at the pen
     // rather than a palette somewhere on the screen.
     canvas.drawCircle(open.cx, open.cy, 3f * density, chrome.hudInk)
+    canvas.restoreToCount(layerSave)
+}
+
+private fun DrawingSurfaceView.drawRadialHudSlot(
+    canvas: Canvas,
+    open: HudState,
+    index: Int,
+    count: Int,
+    ringRadius: Float,
+    slotRadius: Float,
+    density: Float,
+) {
+    val (x, y) = RadialHud.slotCenter(open.cx, open.cy, index, count, ringRadius)
+    val picked = open.active == index
+    // The picked slot sits on the contract's steel plate, so an ink-coloured glyph or a thin
+    // width dot still reads against the glass.
+    if (picked) canvas.drawCircle(x, y, slotRadius, chrome.hudPlate)
+    when (val slot = hudSlots[index]) {
+        is HudSlot.Colour -> {
+            chrome.hudSwatch.color = slot.argb
+            canvas.drawCircle(x, y, slotRadius - 2f * density, chrome.hudSwatch)
+            canvas.drawCircle(x, y, slotRadius - 2f * density, chrome.hudSwatchRim)
+        }
+        is HudSlot.Width -> canvas.drawCircle(x, y, widthDotRadius(slot.pt, density), chrome.hudInk)
+        is HudSlot.ToolFace -> drawToolGlyph(
+            canvas,
+            glyphOf(slot.tool),
+            x,
+            y,
+            slotRadius,
+            chrome.hudGlyph,
+            chrome.hudGlyphPath,
+        )
+    }
+    if (picked) canvas.drawCircle(x, y, slotRadius + 3f * density, chrome.hudActive)
 }
 
 /** Air between the slot band and the glass disc's edge, in dp. */

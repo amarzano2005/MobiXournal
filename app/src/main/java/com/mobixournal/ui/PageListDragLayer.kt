@@ -1,7 +1,8 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
+import com.mobixournal.ui.theme.reorderSettleSpringSpec
+import com.mobixournal.ui.theme.reorderSlotSpringSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -222,14 +223,14 @@ internal fun PageOverlayGhost(
     LaunchedEffect(from) {
         if (from != null) {
             pickupScale.snapTo(1f)
-            pickupScale.animateTo(1.03f, spring(ReorderTokens.SPRING_DAMPING_RATIO, 420f))
+            pickupScale.animateTo(1.03f, reorderSlotSpringSpec())
         }
     }
     LaunchedEffect(activeSettle?.token, from) {
         if (from == null && activeSettle != null) {
             settleProgress.animateTo(
                 1f,
-                spring(ReorderTokens.SPRING_DAMPING_RATIO, ReorderTokens.SPRING_STIFFNESS, 0.002f),
+                reorderSettleSpringSpec(),
             )
             latestOnDone(activeSettle.token)
         }

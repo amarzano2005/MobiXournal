@@ -1,6 +1,8 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
+import com.mobixournal.ui.theme.smoothSectionTransform
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -286,14 +288,20 @@ private fun MathInspectorPanelBox(
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             InspectorTabBar(listOf("Source", "Appearance"), tabIdx, onTabChange, Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
-            if (tabIdx == 0) {
-                MathAnchorSourceTab(current, flavor, useSystemIme, onSwitchFlavor, onConvert, onValueChange, onToggleIme, onTapField)
-            } else {
-                MathAppearanceTab(
-                    color, bg, align, fontSize, current.text, flavor, bounds, showFitBox = true,
-                    onPickColor = onPickColor, onPickBackground = onPickBackground,
-                    onPickAlign = onPickAlign, onPickFontSize = onPickFontSize, onFitBox = onFitBox,
-                )
+            AnimatedContent(
+                targetState = tabIdx,
+                transitionSpec = { smoothSectionTransform(animateSize = true) },
+                label = "mathAnchorTab",
+            ) { tab ->
+                if (tab == 0) {
+                    MathAnchorSourceTab(current, flavor, useSystemIme, onSwitchFlavor, onConvert, onValueChange, onToggleIme, onTapField)
+                } else {
+                    MathAppearanceTab(
+                        color, bg, align, fontSize, current.text, flavor, bounds, showFitBox = true,
+                        onPickColor = onPickColor, onPickBackground = onPickBackground,
+                        onPickAlign = onPickAlign, onPickFontSize = onPickFontSize, onFitBox = onFitBox,
+                    )
+                }
             }
         }
     }

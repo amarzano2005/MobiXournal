@@ -147,6 +147,8 @@ class PaneState {
     var onBookmarksChange: ((List<PageBookmark>) -> Unit)? = null
     /** The bookmarked page indices and their colours, for the canvas's page flags. */
     val bookmarkedPages: Map<Int, Int> get() = bookmarks.associate { it.page to it.color }
+    /** Whether an active spline draft is being placed on this pane. */
+    var hasSplineDraft by mutableStateOf(false)
     /** Page size as (widthPt, heightPt) in points, or null when unavailable. */
     var pageSize by mutableStateOf<Pair<Double, Double>?>(null)
     /** Monotonically increasing version counter bumped whenever a new document is loaded into the canvas. */

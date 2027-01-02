@@ -127,7 +127,10 @@ internal fun DrawingSurfaceView.abortLiveInteractions(
     dismissHud: Boolean = true,
 ) {
     if (dismissHud && hud != null) dismissRadialHud(commit = false)
-    if (stopMomentum) momentum.stop()
+    if (stopMomentum) {
+        momentum.stop()
+        cancelZoomAnimation()
+    }
     scroll.stopAutoScroll()
     holdSnap.reset()
     lowLatency.clearPrediction()
@@ -183,6 +186,8 @@ internal fun DrawingSurfaceView.finishHistoryMove() {
 internal fun DrawingSurfaceView.teardownSurface() {
     resetHeldBarrelTool()
     abortLiveInteractions(resetSplineDraft = false, stopMomentum = true, dismissHud = false)
+    clearZoomAnimator()
+    clearRadialHudAnimator()
     pdfTextState.modelReadyListener?.let(MlKitInkEngine::removeOnModelReadyListener)
     pdfTextState.modelReadyListener = null
     search.close()

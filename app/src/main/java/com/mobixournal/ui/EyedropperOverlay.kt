@@ -1,6 +1,7 @@
 package com.mobixournal.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -36,8 +37,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -48,11 +51,17 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.CanvasEyedropperSampler
 import com.mobixournal.render.DrawingSurfaceView
 import com.mobixournal.render.EyedropperSample
+import com.mobixournal.ui.theme.DialogPresence
+import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
+import com.mobixournal.ui.theme.liquidGlassSpringAnimation
+import com.mobixournal.ui.theme.microFloatSpec
+import com.mobixournal.ui.theme.rememberClosingArgument
 import kotlin.math.roundToInt
 
 /** Launches the live on-canvas eyedropper from any colour popover or dialog. */
@@ -67,7 +76,29 @@ internal fun BoxScope.EyedropperOverlay(
     ui: EditorUiState,
     surface: DrawingSurfaceView?,
 ) {
-    val session = ui.eyedropper ?: return
+    DialogPresence(ui.eyedropper != null) {
+        val session = rememberClosingArgument(ui.eyedropper) ?: return@DialogPresence
+        EyedropperActiveLayer(
+            session = session,
+            closing = LocalFloatingSurfaceClosing.current,
+            ui = ui,
+            surface = surface,
+        )
+    }
+}
+
+@Composable
+private fun EyedropperActiveLayer(
+    session: EyedropperSession,
+    closing: Boolean,
+    ui: EditorUiState,
+    surface: DrawingSurfaceView?,
+) {
+    val overlayAlphaState = animateFloatAsState(
+        targetValue = if (closing) 0f else 1f,
+        animationSpec = microFloatSpec(),
+        label = "eyedropperAlpha",
+    )
     val dark = chromeIsDark()
     val density = LocalDensity.current
     val loupeDiameter = 88.dp
@@ -99,37 +130,41 @@ internal fun BoxScope.EyedropperOverlay(
         session.onCancelled()
     }
 
-    BackHandler(onBack = ::cancel)
+    if (!closing) {
+        BackHandler(onBack = ::cancel)
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .graphicsLayer { alpha = overlayAlphaState.value }
             .onGloballyPositioned {
                 overlayOrigin = it.positionInWindow()
                 overlaySize = it.size
             }
-            .pointerInput(session, sampler) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    down.consume()
-                    sampleAt(down.position)
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        change.consume()
-                        sampleAt(change.position)
-                        if (!change.pressed) break
-                    }
+            .eyedropperDragModifier(
+                enabled = !closing,
+                session = session,
+                sampler = sampler,
+                onSample = ::sampleAt,
+                onFinish = {
                     val picked = sample?.argb
                     ui.eyedropper = null
                     if (picked != null) session.onPicked(picked) else session.onCancelled()
-                }
-            },
+                },
+            ),
     ) {
         EyedropperHintPill(
             dark = dark,
             onCancel = ::cancel,
-            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 12.dp),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 12.dp)
+                .liquidGlassSpringAnimation(
+                    origin = TransformOrigin(0.5f, 0f),
+                    role = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
+                ),
         )
         val currentPos = pointerPos
         val currentSample = sample
@@ -145,6 +180,32 @@ internal fun BoxScope.EyedropperOverlay(
                 edgePadPx = edgePadPx,
                 dark = dark,
             )
+        }
+    }
+}
+
+private fun Modifier.eyedropperDragModifier(
+    enabled: Boolean,
+    session: EyedropperSession,
+    sampler: CanvasEyedropperSampler?,
+    onSample: (Offset) -> Unit,
+    onFinish: () -> Unit,
+): Modifier = if (!enabled) {
+    this
+} else {
+    this.pointerInput(session, sampler) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            down.consume()
+            onSample(down.position)
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                change.consume()
+                onSample(change.position)
+                if (!change.pressed) break
+            }
+            onFinish()
         }
     }
 }

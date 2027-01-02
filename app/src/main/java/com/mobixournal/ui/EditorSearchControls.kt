@@ -72,22 +72,17 @@ import com.mobixournal.ui.theme.TabChipFillLight
 import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.rememberChromeInk
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
+import com.mobixournal.ui.theme.popoverProgressSpringSpec
 import com.mobixournal.ui.theme.rememberGlassSurfaceColor
 import kotlinx.coroutines.delay
 
 @Composable
-internal fun rememberSearchOpenProgress(open: Boolean): State<Float> {
-    val spec = DesignTokens.GlassMotion.spec(DesignTokens.GlassMotion.SurfaceRole.POPOVER)
-    return animateFloatAsState(
+internal fun rememberSearchOpenProgress(open: Boolean): State<Float> =
+    animateFloatAsState(
         targetValue = if (open) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = if (open) spec.openDamping else spec.closeDamping,
-            stiffness = if (open) spec.openStiffness else spec.closeStiffness,
-            visibilityThreshold = 0.001f,
-        ),
+        animationSpec = popoverProgressSpringSpec(open),
         label = "SearchBarProgress",
     )
-}
 
 @Composable
 internal fun SearchTriggerButton(

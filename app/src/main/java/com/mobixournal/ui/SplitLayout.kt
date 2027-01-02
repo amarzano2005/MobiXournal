@@ -2,7 +2,7 @@ package com.mobixournal.ui
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import com.mobixournal.ui.theme.splitGripSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -509,9 +509,9 @@ private fun androidx.compose.foundation.layout.BoxScope.SplitGripTarget(
 @Composable
 private fun SplitGripPill(active: Boolean) {
     val colors = MaterialTheme.colorScheme
-    val pillAlphaState = animateFloatAsState(if (active) 0.94f else 0.56f, tween(140), label = "SplitGripAlpha")
-    val coreAlphaState = animateFloatAsState(if (active) 1f else 0f, tween(140), label = "SplitCoreAlpha")
-    val activeProgressState = animateFloatAsState(if (active) 1f else 0f, tween(160), label = "SplitGripSize")
+    val pillAlphaState = animateFloatAsState(if (active) 0.94f else 0.56f, splitGripSpec(), label = "SplitGripAlpha")
+    val coreAlphaState = animateFloatAsState(if (active) 1f else 0f, splitGripSpec(), label = "SplitCoreAlpha")
+    val activeProgressState = animateFloatAsState(if (active) 1f else 0f, splitGripSpec(), label = "SplitGripSize")
     val idleFill = colors.onSurfaceVariant
     val activeFill = colors.surfaceContainerHighest
     val primary = colors.primary
