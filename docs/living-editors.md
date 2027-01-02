@@ -42,10 +42,13 @@ The two shells deliberately match each platform's ergonomics while sharing the s
   with a borderless `28 dp` `LaneHeader` and a fixed `38 dp` `LaneFooter` in **both** modes:
   - Edit: `Revert` (enabled only while dirty) and primary `Done`.
   - Create: `Cancel` and primary `Place`.
-- **Unified Android input deck (`LivingInspectorKeyboard.kt`, `MathDeckBar.kt`):** `LivingInspectorKeyboardBar` provides
-  `123` (`NUMERIC`), `f(x)` (`FORMULA`), and `Ω` (`UNITS`) modes for Shape, Plot, and Circuit inspectors, while
-  `MathDeckBar` adds a docked formula deck with a horizontal autocomplete strip, `[Math Deck | ABC]` toggle,
-  flavor-aware keys, and `⇥ Next` Tab-stop jumping.
+- **Unified Android input deck (`LivingInspectorKeyboard.kt`, `MathDeckBar.kt`, `MathSourceCaret.kt`):**
+  `LivingInspectorKeyboardBar` provides `123` (`NUMERIC`), `f(x)` (`FORMULA`), and `Ω` (`UNITS`) modes
+  for Shape, Plot, and Circuit inspectors, while `MathDeckBar` adds a docked formula deck with a
+  horizontal autocomplete strip, `[Math Deck | ABC]` toggle, flavor-aware keys, and `⇥ Next` Tab-stop
+  jumping. `MathHighlightedSourceField` renders a live blinking vertical caret, selection highlight,
+  and tap-to-place cursor in Math Deck mode, auto-focuses `BasicTextField` when switching to `ABC`,
+  and keeps an inline `[Math Deck | ABC]` switcher to return to the deck.
 
 ## SelectionBar mutual exclusion and Option 1
 

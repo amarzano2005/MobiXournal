@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignRight
@@ -41,25 +43,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -70,14 +68,12 @@ import com.mobixournal.format.model.MathBlockElement
 import com.mobixournal.format.model.MathFlavor
 import com.mobixournal.format.model.TexImageElement
 import com.mobixournal.render.Bounds
-import com.mobixournal.render.MathAuthoring
 import com.mobixournal.render.MathBlockInk
 import com.mobixournal.render.MathDiagnostic
 import com.mobixournal.render.MathDiagnosticSeverity
 import com.mobixournal.render.MathDiagnostics
 import com.mobixournal.render.MathSnippetCategory
 import com.mobixournal.render.MathSourceParser
-import com.mobixournal.render.MathTokenKind
 import com.mobixournal.render.applyMathQuickFix
 import com.mobixournal.render.convertMathSource
 import com.mobixournal.render.fitMathBox
@@ -225,6 +221,7 @@ fun MathInspectorAnchor(
                 flavor = nextFlavor
             },
             onValueChange = { if (flavor == MathFlavor.LATEX) latexDraft = it else typstDraft = it },
+            onToggleIme = { useSystemIme = it },
             onTapField = { deckOpen = true },
             onPickColor = { color = it }, onPickBackground = { bg = it },
             onPickAlign = { align = it }, onPickFontSize = { fontSize = it },
@@ -267,6 +264,7 @@ private fun MathInspectorPanelBox(
     onSwitchFlavor: (MathFlavor) -> Unit,
     onConvert: () -> Unit,
     onValueChange: (TextFieldValue) -> Unit,
+    onToggleIme: (Boolean) -> Unit,
     onTapField: () -> Unit,
     onPickColor: (Int) -> Unit,
     onPickBackground: (Int?) -> Unit,
@@ -289,7 +287,7 @@ private fun MathInspectorPanelBox(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             InspectorTabBar(listOf("Source", "Appearance"), tabIdx, onTabChange, Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
             if (tabIdx == 0) {
-                MathAnchorSourceTab(current, flavor, useSystemIme, onSwitchFlavor, onConvert, onValueChange, onTapField)
+                MathAnchorSourceTab(current, flavor, useSystemIme, onSwitchFlavor, onConvert, onValueChange, onToggleIme, onTapField)
             } else {
                 MathAppearanceTab(
                     color, bg, align, fontSize, current.text, flavor, bounds, showFitBox = true,
@@ -309,13 +307,20 @@ private fun MathAnchorSourceTab(
     onSwitchFlavor: (MathFlavor) -> Unit,
     onConvert: () -> Unit,
     onValueChange: (TextFieldValue) -> Unit,
+    onToggleIme: (Boolean) -> Unit,
     onTapField: () -> Unit,
 ) {
     var cat by remember { mutableStateOf(MathSnippetCategory.CALC) }
     val diagnostics = remember(value.text, flavor) { MathDiagnostics.analyze(value.text, flavor) }
     Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MathSourceHeaderRow(flavor = flavor, source = value.text, onSwitchFlavor = onSwitchFlavor, onConvert = onConvert)
-        MathHighlightedSourceField(value, flavor, diagnostics, useSystemIme, onValueChange, onTapField)
+        MathHighlightedSourceField(value, flavor, diagnostics, useSystemIme, onValueChange, onTapField, autoFocusIme = true)
+        if (useSystemIme) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                InspectorChip("Math Deck", selected = false, onClick = { onToggleIme(false) }, modifier = Modifier.weight(1f))
+                InspectorChip("ABC", selected = true, onClick = {}, modifier = Modifier.weight(1f))
+            }
+        }
         diagnostics.firstOrNull()?.let { MathDiagnosticRow(it) { fix ->
             val (fixed, cursor) = applyMathQuickFix(value.text, fix)
             onValueChange(TextFieldValue(fixed, TextRange(cursor)))
@@ -435,16 +440,26 @@ internal fun MathHighlightedSourceField(
     useSystemIme: Boolean,
     onValueChange: (TextFieldValue) -> Unit,
     onTapField: () -> Unit,
+    autoFocusIme: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = chromeIsDark()
     var focused by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(useSystemIme, autoFocusIme) {
+        if (useSystemIme && autoFocusIme) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
     val hasError = diagnostics.any { it.severity == MathDiagnosticSeverity.ERROR }
+    val isHighlighted = !useSystemIme || focused
     val fieldShape = RoundedCornerShape(8.dp)
     val fill = if (dark) scheme.surfaceVariant.copy(alpha = 0.55f) else scheme.surfaceContainerLowest
     val borderColor = when {
         hasError -> scheme.error
-        focused -> scheme.primary
+        isHighlighted -> scheme.primary
         else -> ModernTheme.hairlineBorder(dark)
     }
     val visual = remember(flavor, value.selection.end, diagnostics, scheme.primary, scheme.error) {
@@ -456,8 +471,7 @@ internal fun MathHighlightedSourceField(
             .heightIn(min = 54.dp, max = 96.dp)
             .clip(fieldShape)
             .background(fill)
-            .border(if (hasError || focused) 1.5.dp else 1.dp, borderColor, fieldShape)
-            .clickable(enabled = !useSystemIme, onClick = onTapField)
+            .border(if (hasError || isHighlighted) 1.5.dp else 1.dp, borderColor, fieldShape)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         val placeholder = if (flavor == MathFlavor.TYPST) "frac(a, b)" else "\\frac{a}{b}"
@@ -466,7 +480,11 @@ internal fun MathHighlightedSourceField(
                 value = value, onValueChange = onValueChange, visualTransformation = visual,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary),
-                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { focused = it.isFocused },
                 decorationBox = { innerTextField ->
                     if (value.text.isEmpty()) {
                         Text(
@@ -481,12 +499,17 @@ internal fun MathHighlightedSourceField(
                 },
             )
         } else {
-            val shown = visual.filter(AnnotatedString(value.text.ifEmpty { placeholder })).text
-            Text(
-                text = shown,
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                color = if (value.text.isEmpty()) scheme.onSurfaceVariant.copy(alpha = 0.68f) else scheme.onSurface,
-                maxLines = 4, overflow = TextOverflow.Ellipsis,
+            MathDeckSourceText(
+                value = value,
+                placeholder = placeholder,
+                visual = visual,
+                showCursor = true,
+                cursorColor = scheme.primary,
+                selectionColor = scheme.primary.copy(alpha = 0.24f),
+                textColor = scheme.onSurface,
+                placeholderColor = scheme.onSurfaceVariant.copy(alpha = 0.68f),
+                onSelectionChange = { range -> onValueChange(value.copy(selection = range)) },
+                onTap = onTapField,
             )
         }
     }
@@ -635,41 +658,5 @@ private fun MathAlignIconRow(align: MathAlign, onPickAlign: (MathAlign) -> Unit)
                 )
             }
         }
-    }
-}
-
-private class AndroidMathHighlightVisual(
-    private val flavor: MathFlavor,
-    private val cursor: Int,
-    private val diagnostics: List<MathDiagnostic>,
-    private val cmdColor: Color,
-    private val delimColor: Color,
-    private val errColor: Color,
-) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val src = text.text
-        val built = buildAnnotatedString {
-            append(src)
-            for (span in MathAuthoring.tokenizeHighlight(src, flavor)) {
-                val c = when (span.kind) {
-                    MathTokenKind.COMMAND -> cmdColor
-                    MathTokenKind.DELIMITER -> delimColor
-                    MathTokenKind.SCRIPT -> Color(0xFFD97706)
-                    MathTokenKind.NUMBER -> Color(0xFF0D9488)
-                    MathTokenKind.TEXT -> Color(0xFF16A34A)
-                }
-                addStyle(SpanStyle(color = c), span.start, span.end.coerceAtMost(src.length))
-            }
-            MathAuthoring.matchingDelimiterPair(src, cursor, flavor)?.let { (a, b) ->
-                if (a in src.indices) addStyle(SpanStyle(background = cmdColor.copy(alpha = 0.22f), fontWeight = FontWeight.Bold), a, a + 1)
-                if (b in src.indices) addStyle(SpanStyle(background = cmdColor.copy(alpha = 0.22f), fontWeight = FontWeight.Bold), b, b + 1)
-            }
-            for (d in diagnostics) {
-                val s = d.start.coerceIn(0, src.length)
-                val e = d.end.coerceIn(s, src.length)
-                if (e > s) addStyle(SpanStyle(textDecoration = TextDecoration.Underline, color = errColor), s, e)
-            }
-        }
-        return TransformedText(built, OffsetMapping.Identity)
     }
 }

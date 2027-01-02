@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-android-math-deck-live-caret"
+title = "Show live blinking caret, selection and tap-to-place cursor in Android Math Deck"
+description = "Added MathSourceCaret.kt (MathDeckSourceText with blinking 2dp vertical caret, selection highlight, auto-scroll, tap-to-place cursor, pure clampMathSelection/mathSelectionSpan helpers, and moved AndroidMathHighlightVisual); updated MathInspectorAnchor.kt to use MathDeckSourceText in Math Deck mode, auto-focus BasicTextField + show keyboard on ABC toggle, and show inline Math Deck/ABC switcher when using system IME; added MathSourceCaretTest.kt; updated docs/living-editors.md; verified 55 Android tests/guards, signed release APK MobiXournal-2.7.3.apk, and desktop distributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2027-01-02
+completed = 2027-01-02
+tags = []
+design = "material: FloatingSurface/glass control border preserved on MathInspectorAnchor source field; states: blinking cursor line, selection highlight, tap-to-place caret, focused ABC IME handoff, and inline Math Deck return chip verified"
+
+[[task]]
 id = "fix-desktop-wintab-auto-reconnect-signature-settle"
 title = "Auto-reopen desktop Wintab context on post-reconnect signature drift and resync dial"
 description = "Replaced single-shot PRESSURE_REFRESH with bounded SIGNATURE_SETTLE (1.0s, 2.5s, 5.0s) in TabletLifecycle.kt and Win32Subclass.kt; added full WintabDeviceSignature drift detection and automatic WTClose+WTOpenA recovery on settle timer, WT_PROXIMITY entry, and focus gain (with mid-stroke deferral via TabletWintab.isTipDown and MAX_AUTO_SIGNATURE_REOPENS = 3 anti-loop cap) wired in DesktopTablet.kt; added non-blocking TabletDial.resyncToolAsync() restoring radial resolution/haptics on reconnect; expanded TabletLifecycleTest and TabletWintabTest; updated docs/desktop-tablet.md; verified desktop tablet tests, DocsGuardTest, SourceStructureTest, AgentInstructionsTest, and refreshed :desktop:createDistributable."
