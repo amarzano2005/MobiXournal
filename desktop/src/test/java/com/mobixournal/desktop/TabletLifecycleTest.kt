@@ -87,7 +87,7 @@ class TabletLifecycleTest {
         val fired = life.handle(TabletEvent.ReopenTimerFired(probeSignature = sig(pressureMax = 8191, pktRate = 266)))
         assertEquals(
             listOf(
-                TabletAction.CancelTimer(TabletTimerKind.PRESSURE_REFRESH),
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
                 TabletAction.CloseWintab(emitSyntheticLift = true),
                 TabletAction.OpenWintab,
                 TabletAction.NotifyReconnect,
@@ -106,7 +106,7 @@ class TabletLifecycleTest {
         val closed = life.handle(TabletEvent.ReopenTimerFired(probeSignature = null))
         assertEquals(
             listOf(
-                TabletAction.CancelTimer(TabletTimerKind.PRESSURE_REFRESH),
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
                 TabletAction.CloseWintab(emitSyntheticLift = true),
                 TabletAction.PublishSource(PenSource.MOUSE),
                 TabletAction.NotifyReconnect,
@@ -128,7 +128,7 @@ class TabletLifecycleTest {
         val actions = life.handle(TabletEvent.ContextClosed)
         assertEquals(
             listOf(
-                TabletAction.CancelTimer(TabletTimerKind.PRESSURE_REFRESH),
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
                 TabletAction.CloseWintab(emitSyntheticLift = true),
                 TabletAction.PublishSource(PenSource.MOUSE),
                 TabletAction.NotifyReconnect,
@@ -209,13 +209,186 @@ class TabletLifecycleTest {
         assertEquals(
             listOf(
                 TabletAction.CancelTimer(TabletTimerKind.REOPEN),
-                TabletAction.CancelTimer(TabletTimerKind.PRESSURE_REFRESH),
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
                 TabletAction.CancelTimer(TabletTimerKind.AREA_UPDATE),
                 TabletAction.CloseWintab(emitSyntheticLift = true),
                 TabletAction.OpenWintab,
                 TabletAction.NotifyReconnect,
             ),
             actions,
+        )
+    }
+
+    @Test
+    fun `provisional signature drifting to 400Hz reopens automatically at first settle check`() {
+        val life = TabletLifecycle()
+        val provisional = sig(pressureMax = 8191, pktRate = 266)
+        val full = sig(pressureMax = 16383, pktRate = 400)
+        life.handle(TabletEvent.Open(PenStream.AUTOMATIC, focused = true))
+        val opened = life.handle(TabletEvent.WintabOpened(provisional))
+        assertTrue(opened.contains(TabletAction.ScheduleTimer(TabletTimerKind.SIGNATURE_SETTLE, 1000)))
+
+        val drift = life.handle(TabletEvent.SettleTimerFired(probeSignature = full, tipDown = false))
+        assertEquals(
+            listOf(
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
+                TabletAction.CloseWintab(emitSyntheticLift = true),
+                TabletAction.OpenWintab,
+                TabletAction.NotifyReconnect,
+            ),
+            drift,
+        )
+        assertFalse(life.hasWintab)
+    }
+
+    @Test
+    fun `settle steps escalate through 1000, 1500, 2500 and catch drift on later step`() {
+        val life = TabletLifecycle()
+        val provisional = sig(pressureMax = 8191, pktRate = 266)
+        val full = sig(pressureMax = 16383, pktRate = 400)
+        life.handle(TabletEvent.Open(PenStream.AUTOMATIC, focused = true))
+        life.handle(TabletEvent.WintabOpened(provisional))
+
+        assertEquals(
+            listOf(TabletAction.ScheduleTimer(TabletTimerKind.SIGNATURE_SETTLE, 1500)),
+            life.handle(TabletEvent.SettleTimerFired(probeSignature = provisional, tipDown = false)),
+        )
+        val drift = life.handle(TabletEvent.SettleTimerFired(probeSignature = full, tipDown = false))
+        assertEquals(
+            listOf(
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
+                TabletAction.CloseWintab(emitSyntheticLift = true),
+                TabletAction.OpenWintab,
+                TabletAction.NotifyReconnect,
+            ),
+            drift,
+        )
+    }
+
+    @Test
+    fun `stable signature stops settle timer cleanly after three checks`() {
+        val life = TabletLifecycle()
+        val stable = sig(pressureMax = 16383, pktRate = 400)
+        life.handle(TabletEvent.Open(PenStream.AUTOMATIC, focused = true))
+        life.handle(TabletEvent.WintabOpened(stable))
+
+        assertEquals(
+            listOf(TabletAction.ScheduleTimer(TabletTimerKind.SIGNATURE_SETTLE, 1500)),
+            life.handle(TabletEvent.SettleTimerFired(probeSignature = stable, tipDown = false)),
+        )
+        assertEquals(
+            listOf(TabletAction.ScheduleTimer(TabletTimerKind.SIGNATURE_SETTLE, 2500)),
+            life.handle(TabletEvent.SettleTimerFired(probeSignature = stable, tipDown = false)),
+        )
+        assertTrue(life.handle(TabletEvent.SettleTimerFired(probeSignature = stable, tipDown = false)).isEmpty())
+    }
+
+    @Test
+    fun `signature drift while tip is down defers reopen until proximity exit`() {
+        val life = TabletLifecycle()
+        val provisional = sig(pressureMax = 8191, pktRate = 266)
+        val full = sig(pressureMax = 16383, pktRate = 400)
+        life.handle(TabletEvent.Open(PenStream.AUTOMATIC, focused = true))
+        life.handle(TabletEvent.WintabOpened(provisional))
+
+        assertEquals(
+            listOf(TabletAction.RefreshPressure),
+            life.handle(TabletEvent.SettleTimerFired(probeSignature = full, tipDown = true)),
+        )
+        assertTrue("must not tear down context mid-stroke", life.hasWintab)
+
+        assertEquals(
+            listOf(
+                TabletAction.EmitSyntheticLift,
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
+                TabletAction.CloseWintab(emitSyntheticLift = true),
+                TabletAction.OpenWintab,
+                TabletAction.NotifyReconnect,
+            ),
+            life.handle(TabletEvent.Proximity(entering = false)),
+        )
+        assertFalse(life.hasWintab)
+    }
+
+    @Test
+    fun `slow handshake caught on proximity entry triggers immediate reopen`() {
+        val life = TabletLifecycle()
+        val provisional = sig(pressureMax = 8191, pktRate = 266)
+        val full = sig(pressureMax = 16383, pktRate = 400)
+        life.handle(TabletEvent.Open(PenStream.AUTOMATIC, focused = true))
+        life.handle(TabletEvent.WintabOpened(provisional))
+
+        val actions = life.handle(TabletEvent.Proximity(entering = true, probeSignature = full, tipDown = false))
+        assertEquals(
+            listOf(
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
+                TabletAction.CloseWintab(emitSyntheticLift = true),
+                TabletAction.OpenWintab,
+                TabletAction.NotifyReconnect,
+            ),
+            actions,
+        )
+    }
+
+    @Test
+    fun `focus gain with drifted signature reopens active Wintab without retrying when unplugged`() {
+        val life = TabletLifecycle()
+        val provisional = sig(pressureMax = 8191, pktRate = 266)
+        val full = sig(pressureMax = 16383, pktRate = 400)
+        life.handle(TabletEvent.Open(PenStream.AUTOMATIC, focused = true))
+        life.handle(TabletEvent.WintabOpened(provisional))
+        life.handle(TabletEvent.WindowFocus(false))
+
+        val actions = life.handle(TabletEvent.WindowFocus(true, probeSignature = full))
+        assertEquals(
+            listOf(
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
+                TabletAction.CloseWintab(emitSyntheticLift = true),
+                TabletAction.OpenWintab,
+                TabletAction.NotifyReconnect,
+            ),
+            actions,
+        )
+    }
+
+    @Test
+    fun `auto signature reopen caps at three and resets on device change or manual reconnect`() {
+        val life = TabletLifecycle()
+        life.handle(TabletEvent.Open(PenStream.AUTOMATIC, focused = true))
+        repeat(TabletLifecycle.MAX_AUTO_SIGNATURE_REOPENS) { i ->
+            val current = sig(pressureMax = 8191, pktRate = 266 + i)
+            val next = sig(pressureMax = 16383, pktRate = 400 + i)
+            life.handle(TabletEvent.WintabOpened(current))
+            val actions = life.handle(TabletEvent.SettleTimerFired(probeSignature = next, tipDown = false))
+            assertTrue("reopen #${i + 1} must fire", actions.contains(TabletAction.OpenWintab))
+        }
+
+        // At cap: no settle timer scheduled and drifted probe falls back to RefreshPressure.
+        val openedAtCap = life.handle(TabletEvent.WintabOpened(sig(pressureMax = 8191, pktRate = 266)))
+        assertFalse(openedAtCap.any { it is TabletAction.ScheduleTimer })
+        assertEquals(
+            listOf(TabletAction.RefreshPressure),
+            life.handle(TabletEvent.SettleTimerFired(probeSignature = sig(pressureMax = 16383, pktRate = 400), tipDown = false)),
+        )
+
+        // DeviceChange resets the cap.
+        life.handle(TabletEvent.DeviceChange(InkUser32.DBT_DEVNODES_CHANGED))
+        life.handle(TabletEvent.WintabOpened(sig(pressureMax = 8191, pktRate = 266)))
+        assertTrue(
+            life.handle(TabletEvent.SettleTimerFired(probeSignature = sig(pressureMax = 16383, pktRate = 400), tipDown = false))
+                .contains(TabletAction.OpenWintab),
+        )
+
+        // ManualReconnect also resets the cap.
+        repeat(TabletLifecycle.MAX_AUTO_SIGNATURE_REOPENS) { i ->
+            life.handle(TabletEvent.WintabOpened(sig(pressureMax = 8191, pktRate = 266 + i)))
+            life.handle(TabletEvent.SettleTimerFired(probeSignature = sig(pressureMax = 16383, pktRate = 400 + i), tipDown = false))
+        }
+        life.handle(TabletEvent.ManualReconnect)
+        life.handle(TabletEvent.WintabOpened(sig(pressureMax = 8191, pktRate = 266)))
+        assertTrue(
+            life.handle(TabletEvent.SettleTimerFired(probeSignature = sig(pressureMax = 16383, pktRate = 400), tipDown = false))
+                .contains(TabletAction.OpenWintab),
         )
     }
 }

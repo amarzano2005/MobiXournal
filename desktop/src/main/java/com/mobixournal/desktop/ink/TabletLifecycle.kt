@@ -5,7 +5,7 @@ import com.mobixournal.desktop.settings.PenStream
 /** Timers owned by the HWND thread (`AWT-Windows`) for tablet lifecycle transitions. */
 internal enum class TabletTimerKind {
     REOPEN,
-    PRESSURE_REFRESH,
+    SIGNATURE_SETTLE,
     AREA_UPDATE,
 }
 
@@ -16,11 +16,18 @@ internal sealed interface TabletEvent {
     data class DeviceChange(val wParam: Long) : TabletEvent
     data object InfoChange : TabletEvent
     data object ContextClosed : TabletEvent
-    data class Proximity(val entering: Boolean) : TabletEvent
-    data class WindowFocus(val focused: Boolean) : TabletEvent
+    data class Proximity(
+        val entering: Boolean,
+        val probeSignature: WintabDeviceSignature? = null,
+        val tipDown: Boolean = false,
+    ) : TabletEvent
+    data class WindowFocus(
+        val focused: Boolean,
+        val probeSignature: WintabDeviceSignature? = null,
+    ) : TabletEvent
     data class GeometryChanged(val minimized: Boolean) : TabletEvent
     data class ReopenTimerFired(val probeSignature: WintabDeviceSignature?) : TabletEvent
-    data object PressureTimerFired : TabletEvent
+    data class SettleTimerFired(val probeSignature: WintabDeviceSignature?, val tipDown: Boolean) : TabletEvent
     data class AreaTimerFired(val minimized: Boolean) : TabletEvent
     data class WintabOpened(val signature: WintabDeviceSignature) : TabletEvent
     data object WintabOpenFailed : TabletEvent
@@ -66,6 +73,9 @@ internal class TabletLifecycle {
     private var attempt: Int = 0
     private var forceReopen: Boolean = false
     private var pendingFocusRetry: Boolean = false
+    private var settleStep: Int = 0
+    private var autoReopenCount: Int = 0
+    private var pendingReopenOnLift: Boolean = false
 
     fun handle(event: TabletEvent): List<TabletAction> = when (event) {
         is TabletEvent.Open -> onOpen(event)
@@ -73,12 +83,11 @@ internal class TabletLifecycle {
         is TabletEvent.DeviceChange -> onDeviceChange(event.wParam)
         TabletEvent.InfoChange -> onInfoChange()
         TabletEvent.ContextClosed -> onContextClosed()
-        is TabletEvent.Proximity -> onProximity(event.entering)
-        is TabletEvent.WindowFocus -> onWindowFocus(event.focused)
+        is TabletEvent.Proximity -> onProximity(event.entering, event.probeSignature, event.tipDown)
+        is TabletEvent.WindowFocus -> onWindowFocus(event.focused, event.probeSignature)
         is TabletEvent.GeometryChanged -> onGeometryChanged(event.minimized)
         is TabletEvent.ReopenTimerFired -> onReopenTimerFired(event.probeSignature)
-        TabletEvent.PressureTimerFired ->
-            if (hasWintab) listOf(TabletAction.RefreshPressure) else emptyList()
+        is TabletEvent.SettleTimerFired -> onSettleTimerFired(event.probeSignature, event.tipDown)
         is TabletEvent.AreaTimerFired ->
             if (!event.minimized && hasWintab) listOf(TabletAction.UpdateAreaAndMapping) else emptyList()
         is TabletEvent.WintabOpened -> onWintabOpened(event.signature)
@@ -96,6 +105,9 @@ internal class TabletLifecycle {
         attempt = 0
         forceReopen = false
         pendingFocusRetry = false
+        settleStep = 0
+        autoReopenCount = 0
+        pendingReopenOnLift = false
         return if (prefer == PenStream.INK) {
             listOf(TabletAction.PublishSource(PenSource.INK))
         } else {
@@ -110,9 +122,13 @@ internal class TabletLifecycle {
         retryAllowed = false
         forceReopen = false
         pendingFocusRetry = false
+        settleStep = 0
+        pendingReopenOnLift = false
         return buildList {
             add(TabletAction.PublishSource(PenSource.WINTAB))
-            add(TabletAction.ScheduleTimer(TabletTimerKind.PRESSURE_REFRESH, PRESSURE_REFRESH_MS))
+            if (autoReopenCount < MAX_AUTO_SIGNATURE_REOPENS) {
+                add(TabletAction.ScheduleTimer(TabletTimerKind.SIGNATURE_SETTLE, settleDelayMs(0)!!))
+            }
             if (!focused) add(TabletAction.EnableWintab(enabled = false, bringToTop = false))
         }
     }
@@ -128,9 +144,12 @@ internal class TabletLifecycle {
         retryAllowed = false
         forceReopen = false
         pendingFocusRetry = false
+        settleStep = 0
+        autoReopenCount = 0
+        pendingReopenOnLift = false
         return buildList {
             add(TabletAction.CancelTimer(TabletTimerKind.REOPEN))
-            add(TabletAction.CancelTimer(TabletTimerKind.PRESSURE_REFRESH))
+            add(TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE))
             add(TabletAction.CancelTimer(TabletTimerKind.AREA_UPDATE))
             if (prefer == PenStream.INK) {
                 add(TabletAction.EmitSyntheticLift)
@@ -151,6 +170,8 @@ internal class TabletLifecycle {
     private fun onDeviceChange(wParam: Long): List<TabletAction> {
         if (prefer == PenStream.INK) return emptyList()
         attempt = 0
+        autoReopenCount = 0
+        pendingReopenOnLift = false
         return if (wParam == InkUser32.DBT_DEVICEREMOVECOMPLETE) {
             retryAllowed = false
             pendingFocusRetry = false
@@ -167,6 +188,8 @@ internal class TabletLifecycle {
         retryAllowed = true
         attempt = 0
         forceReopen = true
+        autoReopenCount = 0
+        pendingReopenOnLift = false
         return listOf(TabletAction.ScheduleTimer(TabletTimerKind.REOPEN, INFO_CHANGE_DEBOUNCE_MS))
     }
 
@@ -176,8 +199,10 @@ internal class TabletLifecycle {
         retryAllowed = true
         attempt = 0
         forceReopen = false
+        autoReopenCount = 0
+        pendingReopenOnLift = false
         return listOf(
-            TabletAction.CancelTimer(TabletTimerKind.PRESSURE_REFRESH),
+            TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
             TabletAction.CloseWintab(emitSyntheticLift = true),
             TabletAction.PublishSource(fallbackSource()),
             TabletAction.NotifyReconnect,
@@ -185,20 +210,88 @@ internal class TabletLifecycle {
         )
     }
 
-    private fun onProximity(entering: Boolean): List<TabletAction> {
-        if (!hasWintab) return emptyList()
-        return if (entering) {
-            listOf(TabletAction.RefreshPressure)
-        } else {
-            listOf(TabletAction.EmitSyntheticLift)
-        }
+    private fun reopenForSignatureDrift(): List<TabletAction> {
+        autoReopenCount++
+        hasWintab = false
+        currentSignature = null
+        pendingReopenOnLift = false
+        return listOf(
+            TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
+            TabletAction.CloseWintab(emitSyntheticLift = true),
+            TabletAction.OpenWintab,
+            TabletAction.NotifyReconnect,
+        )
     }
 
-    private fun onWindowFocus(nextFocused: Boolean): List<TabletAction> {
+    private fun onSettleTimerFired(
+        probeSignature: WintabDeviceSignature?,
+        tipDown: Boolean,
+    ): List<TabletAction> {
+        if (prefer == PenStream.INK || !hasWintab) return emptyList()
+        if (probeSignature == null) {
+            hasWintab = false
+            currentSignature = null
+            pendingReopenOnLift = false
+            forceReopen = false
+            return listOf(
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
+                TabletAction.CloseWintab(emitSyntheticLift = true),
+                TabletAction.PublishSource(fallbackSource()),
+                TabletAction.NotifyReconnect,
+            )
+        }
+        if (probeSignature != currentSignature) {
+            if (tipDown) {
+                pendingReopenOnLift = true
+                return listOf(TabletAction.RefreshPressure)
+            }
+            return if (autoReopenCount < MAX_AUTO_SIGNATURE_REOPENS) {
+                reopenForSignatureDrift()
+            } else {
+                listOf(TabletAction.RefreshPressure)
+            }
+        }
+        settleStep++
+        val nextDelay = settleDelayMs(settleStep) ?: return emptyList()
+        return listOf(TabletAction.ScheduleTimer(TabletTimerKind.SIGNATURE_SETTLE, nextDelay))
+    }
+
+    private fun onProximity(
+        entering: Boolean,
+        probeSignature: WintabDeviceSignature?,
+        tipDown: Boolean,
+    ): List<TabletAction> {
+        if (!hasWintab) return emptyList()
+        if (!entering) {
+            return if (pendingReopenOnLift && autoReopenCount < MAX_AUTO_SIGNATURE_REOPENS) {
+                listOf(TabletAction.EmitSyntheticLift) + reopenForSignatureDrift()
+            } else {
+                listOf(TabletAction.EmitSyntheticLift)
+            }
+        }
+        if (probeSignature != null && probeSignature != currentSignature) {
+            if (!tipDown && autoReopenCount < MAX_AUTO_SIGNATURE_REOPENS) {
+                return reopenForSignatureDrift()
+            }
+            if (tipDown) pendingReopenOnLift = true
+        }
+        return listOf(TabletAction.RefreshPressure)
+    }
+
+    private fun onWindowFocus(
+        nextFocused: Boolean,
+        probeSignature: WintabDeviceSignature?,
+    ): List<TabletAction> {
         if (nextFocused == focused) return emptyList()
         focused = nextFocused
         if (nextFocused) {
             if (hasWintab) {
+                if (probeSignature != null &&
+                    probeSignature != currentSignature &&
+                    autoReopenCount < MAX_AUTO_SIGNATURE_REOPENS
+                ) {
+                    return reopenForSignatureDrift()
+                }
                 return listOf(TabletAction.EnableWintab(enabled = true, bringToTop = true))
             }
             if (pendingFocusRetry && prefer != PenStream.INK) {
@@ -240,7 +333,7 @@ internal class TabletLifecycle {
             currentSignature = null
             forceReopen = false
             return listOf(
-                TabletAction.CancelTimer(TabletTimerKind.PRESSURE_REFRESH),
+                TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE),
                 TabletAction.CloseWintab(emitSyntheticLift = true),
                 TabletAction.PublishSource(fallbackSource()),
                 TabletAction.NotifyReconnect,
@@ -254,7 +347,7 @@ internal class TabletLifecycle {
             forceReopen = false
             return buildList {
                 if (wasOpen) {
-                    add(TabletAction.CancelTimer(TabletTimerKind.PRESSURE_REFRESH))
+                    add(TabletAction.CancelTimer(TabletTimerKind.SIGNATURE_SETTLE))
                     add(TabletAction.CloseWintab(emitSyntheticLift = true))
                 }
                 add(TabletAction.OpenWintab)
@@ -289,8 +382,8 @@ internal class TabletLifecycle {
         const val DEVICE_ARRIVAL_DEBOUNCE_MS = 400
         const val DEVICE_REMOVE_DEBOUNCE_MS = 250
         const val FOCUS_RETRY_MS = 150
-        const val PRESSURE_REFRESH_MS = 1000
         const val AREA_DEBOUNCE_MS = 150
+        const val MAX_AUTO_SIGNATURE_REOPENS = 3
     }
 }
 
@@ -301,5 +394,14 @@ internal fun reopenDelayMs(attempt: Int): Int? =
         1 -> 1000
         2 -> 2000
         3 -> 4000
+        else -> null
+    }
+
+/** Bounded post-open signature verification delays (checks at ~1.0s, ~2.5s, ~5.0s, then stops). */
+internal fun settleDelayMs(step: Int): Int? =
+    when (step) {
+        0 -> 1000
+        1 -> 1500
+        2 -> 2500
         else -> null
     }

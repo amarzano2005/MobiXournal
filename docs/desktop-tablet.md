@@ -61,11 +61,19 @@ it is looking for):
     trigger immediate synthetic lift, close, fallback, and recovery schedule.
   - `WT_CTXOVERLAP` (0x7FF4): restores top overlap (`WTEnable` + `WTOverlap`) while foregrounded.
   - `WT_PROXIMITY` (0x7FF5): filtered to the active context handle; exit emits immediate synthetic
-    lift/hover-leave instead of waiting for `STALE_MS`, entry refreshes `DVC_NPRESSURE` on
-    `WTI_DEVICES + deviceIndex` (both upward and downward).
+    lift/hover-leave instead of waiting for `STALE_MS` (and executes any deferred signature reopen),
+    entry probes the full `WintabDeviceSignature` — reopening the context when it drifts (e.g. a slow
+    `266 Hz / 0..8191 -> 400 Hz / 0..16383` handshake), or refreshing `DVC_NPRESSURE` mid-stroke.
+  - Bounded post-open signature settle (`TIMER_SIGNATURE_SETTLE`): verifies `WintabDeviceSignature`
+    at `1.0 s`, `2.5 s`, and `5.0 s` after opening (then stops with zero idle timer) so drivers that
+    finish initializing after `WTOpenA` without sending `WT_INFOCHANGE` automatically reopen to the
+    full rate and pressure range. Mid-stroke drift defers the reopen until lift; an anti-loop cap
+    (`MAX_AUTO_SIGNATURE_REOPENS = 3`) prevents thrashing and resets on `WM_DEVICECHANGE`,
+    `WT_INFOCHANGE`, `WT_CTXCLOSE`, or manual reconnect.
   - `WM_ACTIVATE` / focus: ignores deactivation to same-process popups/dropdowns (`PointerOwnership`
-    handles barrier blocking); otherwise `WTEnable` + `WTOverlap` on gain, synthetic lift + disable on
-    loss; no Alt-Tab retry storm when no tablet is connected.
+    handles barrier blocking); otherwise `WTEnable` + `WTOverlap` on gain (and signature-drift
+    reopen if an open context drifted), synthetic lift + disable on loss; no Alt-Tab retry storm when
+    no tablet is connected.
   - `WM_DEVICECHANGE`: compares a lightweight `WintabDeviceSignature` (`deviceCount`, `deviceIndex`,
     `deviceName`, `pressureMax`, `pktRate`, `sysOrgY`, `sysExtY`) so unrelated USB/Bluetooth
     `DBT_DEVNODES_CHANGED` broadcasts never tear down a healthy context.
@@ -147,7 +155,8 @@ STA thread (`DialStaLoop`). `TabletDialConfig.kt` clears built-in tools, populat
 radial menu (**Zoom**, **Pen size**, **Scroll**, **Undo / Redo**, **Tools**, **Pages**), wires
 `Invoked`, `ControlAcquired` and `ControlLost` (delegate IIDs verified against `Windows.UI.winmd`),
 switches rotation resolution and automatic haptic feedback per mode (`1°` continuous for Zoom/Scroll,
-detented clicks for stepped modes), and participates in `Tools → Reconnect tablet`. `Default mode` is
+detented clicks for stepped modes), and participates in both `Tools → Reconnect tablet` and automatic
+reconnects via non-blocking `resyncToolAsync()` (restoring resolution and haptics after replug). `Default mode` is
 applied on initial `ControlAcquired`/focus at launch (and live for Raw Input wheels) without
 overriding an active Windows radial-menu selection during a session.
 

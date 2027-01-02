@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-desktop-wintab-auto-reconnect-signature-settle"
+title = "Auto-reopen desktop Wintab context on post-reconnect signature drift and resync dial"
+description = "Replaced single-shot PRESSURE_REFRESH with bounded SIGNATURE_SETTLE (1.0s, 2.5s, 5.0s) in TabletLifecycle.kt and Win32Subclass.kt; added full WintabDeviceSignature drift detection and automatic WTClose+WTOpenA recovery on settle timer, WT_PROXIMITY entry, and focus gain (with mid-stroke deferral via TabletWintab.isTipDown and MAX_AUTO_SIGNATURE_REOPENS = 3 anti-loop cap) wired in DesktopTablet.kt; added non-blocking TabletDial.resyncToolAsync() restoring radial resolution/haptics on reconnect; expanded TabletLifecycleTest and TabletWintabTest; updated docs/desktop-tablet.md; verified desktop tablet tests, DocsGuardTest, SourceStructureTest, AgentInstructionsTest, and refreshed :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2027-01-02
+completed = 2027-01-02
+tags = []
+design = "none: desktop Wintab/RadialController hardware lifecycle and reconnect recovery only, no UI surface or copy changed."
+
+[[task]]
 id = "fix-desktop-highlighter-filled-band"
 title = "Render desktop highlighter as filled CCW band path to eliminate D3D12 stroke spikes"
 description = "Added pure InkGeometry.bandShapes in mobix-core/src/main/java/com/mobixournal/render/InkGeometry.kt producing CCW convex join/cap discs and segment quads for round, butt, and square caps with coincident-point deduplication. Added PageInk.bandPath in desktop/src/main/java/com/mobixournal/desktop/sheet/PageInk.kt, cached Shapes.bandFill (skipping unused polyline unless needsPolyline is set, counting weight 2x, keyed with capStyle) in desktop/src/main/java/com/mobixournal/desktop/ink/StrokePathCache.kt, defaulted capStyle to round in PageCanvasOverlay.kt and PageView.kt, and switched drawStrokeShapes in PageView.kt to PaintMode.FILL with BlendMode.Multiply so desktop highlighters bypass Skia Ganesh D3D12 StrokeTessellateOp triangle spikes while keeping uniform single-pass multiply blending. Added unit tests in InkGeometryTest.kt and StrokePathCacheTest.kt (including zero double-multiply seam pixel check) and updated docs/rendering.md. Verified :mobix-core:test (*InkGeometry*), :desktop:test (PagePictureTest, StrokePathCacheTest, DesktopWritingCostTest, DesktopShapeRecognitionTest, DotTapStrokeTest), Android guards (DocsGuardTest, SourceStructureTest, AgentInstructionsTest, CanvasFluidityGuardTest), and refreshed :desktop:createDistributable -PdesktopOnly. Android app/ is untouched so no APK rebuild was needed."

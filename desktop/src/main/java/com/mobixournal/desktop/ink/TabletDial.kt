@@ -349,10 +349,14 @@ internal class TabletDial private constructor(
     /** Re-select this window's active custom tool (after focus regain or reconnect). */
     fun selectTool(): Boolean = staLoop.invoke(false) { selectToolOnSta() }
 
+    /** Non-blocking tool and feel resync safe to invoke from the HWND thread. */
+    fun resyncToolAsync() { staLoop.post { selectToolOnSta() } }
+
     private fun selectToolOnSta(): Boolean {
         val entry = dialMenu.entryFor(currentMode) ?: return false
         pendingProgrammaticMode = entry.mode
         val hr = call(dialMenu.menu, SLOT_MENU_SELECT_ITEM, entry.item)
+        configureDialFeel(controller, entry.mode, hapticDetents, log)
         log("dial: tool re-selected mode=${entry.mode.name} hr=${hresult(hr)}")
         return hr >= 0
     }

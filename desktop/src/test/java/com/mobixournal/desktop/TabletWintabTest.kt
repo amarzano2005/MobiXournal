@@ -9,6 +9,7 @@ import com.mobixournal.desktop.ink.WintabPacket
 import com.mobixournal.desktop.ink.effectivePressureMax
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.ink.reopenDelayMs
+import com.mobixournal.desktop.ink.settleDelayMs
 import com.mobixournal.desktop.tools.Field
 
 import org.junit.Assert.assertEquals
@@ -161,6 +162,14 @@ class TabletWintabTest {
         assertEquals(2000, reopenDelayMs(2))
         assertEquals(4000, reopenDelayMs(3))
         assertNull(reopenDelayMs(4))
+    }
+
+    @Test
+    fun `signature settle schedule checks at 1s, 2_5s and 5s then stops`() {
+        assertEquals(1000, settleDelayMs(0))
+        assertEquals(1500, settleDelayMs(1))
+        assertEquals(2500, settleDelayMs(2))
+        assertNull(settleDelayMs(3))
     }
 
     @Test

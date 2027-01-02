@@ -106,7 +106,7 @@ internal interface Win32WindowApi : StdCallLibrary {
 
         /** High private Win32 timer IDs that cannot collide with AWT's low IDs. */
         const val TIMER_REOPEN = 0x4D58_0001L
-        const val TIMER_PRESSURE_REFRESH = 0x4D58_0002L
+        const val TIMER_SIGNATURE_SETTLE = 0x4D58_0002L
         const val TIMER_AREA_UPDATE = 0x4D58_0003L
     }
 }
@@ -201,7 +201,7 @@ internal class Win32WindowHook private constructor(
     private fun killPrivateTimers() {
         val api = windowApi ?: return
         runCatching { api.KillTimer(hwnd, Pointer.createConstant(Win32WindowApi.TIMER_REOPEN)) }
-        runCatching { api.KillTimer(hwnd, Pointer.createConstant(Win32WindowApi.TIMER_PRESSURE_REFRESH)) }
+        runCatching { api.KillTimer(hwnd, Pointer.createConstant(Win32WindowApi.TIMER_SIGNATURE_SETTLE)) }
         runCatching { api.KillTimer(hwnd, Pointer.createConstant(Win32WindowApi.TIMER_AREA_UPDATE)) }
     }
 

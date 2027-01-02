@@ -55,6 +55,8 @@ internal class TabletWintab private constructor(
 
     private var wasTip = false
     private var wasNear = false
+    /** True while the pen tip is touching the surface (owned by the HWND thread). */
+    val isTipDown: Boolean get() = wasTip
     private var lastClientX = 0f
     private var lastClientY = 0f
     private var lastButtons = -1

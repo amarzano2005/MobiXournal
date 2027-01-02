@@ -287,7 +287,12 @@ internal class DesktopTablet {
                 // Ignore stale EDT windowLostFocus messages that arrive after Win32 reactivated this HWND.
                 if (!focused && nativeInk?.isForeground() == true) return true
                 windowFocused = focused
-                executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.WindowFocus(focused)))
+                val sig = if (focused && nativeWintab != null) {
+                    TabletWintab.querySignature(ensureWintabApi()).also { logSignatureDrift(wanted, "focus", it) }
+                } else {
+                    null
+                }
+                executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.WindowFocus(focused, sig)))
                 return true
             }
             Win32WindowApi.WM_TIMER -> return handlePrivateTimer(gen, wanted, wParam)
@@ -312,7 +317,12 @@ internal class DesktopTablet {
                 // In-process popups/dropdowns/tooltips transiently take activation; PointerOwnership blocks sheet ink.
                 if (!focused && nativeInk?.isSameProcessWindow(lParam) == true) return false
                 windowFocused = focused
-                executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.WindowFocus(focused)))
+                val sig = if (focused && nativeWintab != null) {
+                    TabletWintab.querySignature(ensureWintabApi()).also { logSignatureDrift(wanted, "focus", it) }
+                } else {
+                    null
+                }
+                executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.WindowFocus(focused, sig)))
                 return false
             }
             Win32WindowApi.WM_SIZE -> {
@@ -383,17 +393,31 @@ internal class DesktopTablet {
             val active = nativeWintab ?: return false
             if (!active.matchesContext(wParam)) return false
             val entering = (lParam and 0xFFFFL) != 0L
-            executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.Proximity(entering)))
+            val sig = if (entering) {
+                TabletWintab.querySignature(ensureWintabApi()).also { logSignatureDrift(wanted, "proximity", it) }
+            } else {
+                null
+            }
+            executeActions(gen, wanted, nativeLifecycle.handle(TabletEvent.Proximity(entering, sig, active.isTipDown)))
             false
         }
         else -> false
         }
     }
 
+    private fun logSignatureDrift(wanted: Request, trigger: String, probe: WintabDeviceSignature?) {
+        val cur = nativeLifecycle.currentSignature ?: return
+        if (probe == null || probe == cur) return
+        wanted.log(
+            "tablet: signature drifted on $trigger " +
+                "(${cur.pressureMax}/${cur.pktRate}Hz -> ${probe.pressureMax}/${probe.pktRate}Hz)",
+        )
+    }
+
     private fun handlePrivateTimer(gen: Long, wanted: Request, timerId: Long): Boolean {
         val kind = when (timerId) {
             Win32WindowApi.TIMER_REOPEN -> TabletTimerKind.REOPEN
-            Win32WindowApi.TIMER_PRESSURE_REFRESH -> TabletTimerKind.PRESSURE_REFRESH
+            Win32WindowApi.TIMER_SIGNATURE_SETTLE -> TabletTimerKind.SIGNATURE_SETTLE
             Win32WindowApi.TIMER_AREA_UPDATE -> TabletTimerKind.AREA_UPDATE
             else -> return false
         }
@@ -403,7 +427,11 @@ internal class DesktopTablet {
                 val sig = TabletWintab.querySignature(ensureWintabApi())
                 TabletEvent.ReopenTimerFired(sig)
             }
-            TabletTimerKind.PRESSURE_REFRESH -> TabletEvent.PressureTimerFired
+            TabletTimerKind.SIGNATURE_SETTLE -> {
+                val sig = TabletWintab.querySignature(ensureWintabApi())
+                logSignatureDrift(wanted, "settle", sig)
+                TabletEvent.SettleTimerFired(sig, nativeWintab?.isTipDown == true)
+            }
             TabletTimerKind.AREA_UPDATE -> TabletEvent.AreaTimerFired(nativeInk?.isMinimized() == true)
         }
         executeActions(gen, wanted, nativeLifecycle.handle(event))
@@ -434,7 +462,10 @@ internal class DesktopTablet {
                 TabletAction.UpdateAreaAndMapping -> nativeWintab?.updateGeometry(wanted.area)
                 is TabletAction.ScheduleTimer -> nativeInk?.setTimer(timerIdOf(action.kind), action.delayMs)
                 is TabletAction.CancelTimer -> nativeInk?.killTimer(timerIdOf(action.kind))
-                TabletAction.NotifyReconnect -> wanted.onReconnect?.invoke()
+                TabletAction.NotifyReconnect -> {
+                    wanted.onReconnect?.invoke()
+                    dialReader?.resyncToolAsync()
+                }
                 is TabletAction.PublishSource -> publishState(gen, nativeWintab, action.source)
             }
         }
@@ -531,7 +562,7 @@ internal class DesktopTablet {
 
     private fun performHwndShutdown() {
         nativeInk?.killTimer(Win32WindowApi.TIMER_REOPEN)
-        nativeInk?.killTimer(Win32WindowApi.TIMER_PRESSURE_REFRESH)
+        nativeInk?.killTimer(Win32WindowApi.TIMER_SIGNATURE_SETTLE)
         nativeInk?.killTimer(Win32WindowApi.TIMER_AREA_UPDATE)
         nativeWintab?.close()
         nativeWintab = null
@@ -580,7 +611,7 @@ internal class DesktopTablet {
 
     private fun timerIdOf(kind: TabletTimerKind): Long = when (kind) {
         TabletTimerKind.REOPEN -> Win32WindowApi.TIMER_REOPEN
-        TabletTimerKind.PRESSURE_REFRESH -> Win32WindowApi.TIMER_PRESSURE_REFRESH
+        TabletTimerKind.SIGNATURE_SETTLE -> Win32WindowApi.TIMER_SIGNATURE_SETTLE
         TabletTimerKind.AREA_UPDATE -> Win32WindowApi.TIMER_AREA_UPDATE
     }
 
