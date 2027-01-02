@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.PenPalette
@@ -50,6 +49,7 @@ import com.mobixournal.desktop.settings.desktopFocusRing
 import com.mobixournal.desktop.tools.ClampedPopupPositionProvider
 import com.mobixournal.desktop.tools.DESKTOP_POPUP_MARGIN
 import com.mobixournal.desktop.tools.DesktopTooltip
+import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.tools.pointerBarrier
@@ -217,8 +217,9 @@ internal fun QuickColourPopover(
         )
     }
     val barrier = pointerBarrier()
-    Popup(
+    GlassPopup(
         popupPositionProvider = provider,
+        visible = visible,
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = false),
     ) {

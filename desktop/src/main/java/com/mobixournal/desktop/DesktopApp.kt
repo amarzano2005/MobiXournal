@@ -52,10 +52,6 @@ import com.mobixournal.desktop.shell.PDF_TYPES
 import com.mobixournal.desktop.shell.applyDarkTitleBar
 import com.mobixournal.desktop.shell.rememberCustomTitleBar
 
-import androidx.compose.runtime.CompositionLocalProvider
-import com.mobixournal.desktop.sheet.LocalSkiaGpuHost
-import com.mobixournal.desktop.sheet.SkiaGpuHost
-import com.mobixournal.desktop.sheet.findSkiaLayer
 import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -164,29 +160,26 @@ fun FrameWindowScope.DesktopApp(
         val dropTarget = DesktopDropTarget.install(window, state)
         onDispose { dropTarget.component = null }
     }
-    val gpuHost = remember(window) { SkiaGpuHost { findSkiaLayer(window) } }
-    CompositionLocalProvider(LocalSkiaGpuHost provides gpuHost) {
-        DesktopTheme.Apply {
-            DesktopShell(
-                state = state,
-                onOpenPicker = dialogs::openDocument,
-                // Save As is **one** dialog that answers both of its questions (`SaveAsPicker`): the name of
-                // the file, and the container in its type box.
-                onSavePicker = dialogs::saveAs,
-                onPortableCopyPicker = dialogs::savePortableCopy,
-                onImportPdfPicker = dialogs::importPdf,
-                onInsertImagePicker = dialogs::insertImage,
-                onExportPdfPicker = state::askExportPdfPages,
-                tablet = tablet,
-                menuBarState = menuBarState,
-                customTitleBar = customTitleBar,
-                onExit = exitWindow,
-                modifier = Modifier
-                    .focusRequester(focus)
-                    .focusable()
-                    .onFocusChanged { keyboardHeld = it.hasFocus },
-            )
-        }
+    DesktopTheme.Apply {
+        DesktopShell(
+            state = state,
+            onOpenPicker = dialogs::openDocument,
+            // Save As is **one** dialog that answers both of its questions (`SaveAsPicker`): the name of
+            // the file, and the container in its type box.
+            onSavePicker = dialogs::saveAs,
+            onPortableCopyPicker = dialogs::savePortableCopy,
+            onImportPdfPicker = dialogs::importPdf,
+            onInsertImagePicker = dialogs::insertImage,
+            onExportPdfPicker = state::askExportPdfPages,
+            tablet = tablet,
+            menuBarState = menuBarState,
+            customTitleBar = customTitleBar,
+            onExit = exitWindow,
+            modifier = Modifier
+                .focusRequester(focus)
+                .focusable()
+                .onFocusChanged { keyboardHeld = it.hasFocus },
+        )
     }
 }
 

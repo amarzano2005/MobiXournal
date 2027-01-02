@@ -193,6 +193,9 @@ internal fun pdfTextCopyUi(
             tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind).withColor(kind, argb)
             DesktopPdfTextSelectionEdit.applyOrRecolorStyle(tab, kind, argb, onEdited)
         },
+        onPickColor = if (ro) null else { kind, argb ->
+            tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withColor(kind, argb)
+        },
         initialStyles = initialStyles,
         selectionKey = selection,
         onFind = if (!canFind) null else ({

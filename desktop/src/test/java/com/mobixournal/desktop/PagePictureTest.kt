@@ -936,7 +936,7 @@ class PagePictureTest {
     }
 
     @Test
-    fun `deferred PictureRecorder playback via Drawable caches surface and matches direct pixels`() {
+    fun `deferred PictureRecorder playback bypasses offscreen cache and matches direct pixels`() {
         val w = 320
         val h = 160
         val baseInk = Stroke(
@@ -962,11 +962,7 @@ class PagePictureTest {
         val measurer = captureMeasurer()
         val playbackSurface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
         val directSurface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
-        val picture = PagePicture(
-            deferredResolver = {
-                com.mobixournal.desktop.sheet.ResolvedContext(null, 0L, owned = false)
-            },
-        )
+        val picture = PagePicture()
         val vp = Viewport(zoom = 1f)
         fun drawUnderlay(scope: androidx.compose.ui.graphics.drawscope.DrawScope, tint: Color) {
             scope.drawRect(color = Color.White, size = androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat()))
@@ -977,7 +973,6 @@ class PagePictureTest {
             )
         }
         try {
-            // 1) Without a live DirectContext, deferred Drawable still replays cleanly without CPU fallback.
             fun playFrame(page: Page, ver: Int): IntArray {
                 val rec = org.jetbrains.skia.PictureRecorder()
                 val recCanvas = rec.beginRecording(org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()))
@@ -1005,13 +1000,15 @@ class PagePictureTest {
                 }
                 return readPixels(playbackSurface)
             }
-            val noCtxPixels = playFrame(initial, 0)
-            assertEquals("deferred Drawable without DirectContext must not build CPU cache", 0, picture.surfaceBuilds)
+            repeat(2) { playFrame(initial, 0) }
+            val pixels = playFrame(initial, 0)
+            assertEquals("deferred PictureRecorder must not build offscreen cache", 0, picture.surfaceBuilds)
+            assertEquals("deferred PictureRecorder must not blit offscreen cache", 0, picture.surfaceBlits)
             val directInitial = drawOnSurface(directSurface) {
                 drawUnderlay(this, Color(0xFFE6ECF5))
                 drawPageContent(initial, 1f, measurer, skipPdfUnderlay = true)
             }
-            assertTrue("deferred Drawable without DirectContext matches direct paint", noCtxPixels.contentEquals(directInitial))
+            assertTrue("deferred PictureRecorder replay matches direct paint", pixels.contentEquals(directInitial))
         } finally {
             picture.close()
             playbackSurface.close()

@@ -508,4 +508,121 @@ class PdfTextCopyBarTest {
             assertEquals(setOf(PdfAnnotationKind.UNDERLINE), active)
         }
     }
+
+    @Test
+    fun `picking colour with no active style updates palette only without highlighting`() {
+        var palette by mutableStateOf(PdfAnnotationPalette())
+        var styles by mutableStateOf<Map<PdfAnnotationKind, Int>>(emptyMap())
+        val applied = mutableListOf<Pair<PdfAnnotationKind, Int>>()
+        val pickedOnly = mutableListOf<Pair<PdfAnnotationKind, Int>>()
+        var highlights = 0
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.size(600.dp, 400.dp)) {
+                    PdfTextCopyBar(
+                        ui = PdfTextCopyUi(
+                            bounds = Bounds(100.0, 100.0, 300.0, 140.0),
+                            palette = palette,
+                            initialStyles = styles,
+                            onCopy = {},
+                            onHighlight = { highlights++ },
+                            onSelectStyle = { kind -> palette = palette.withActive(kind) },
+                            onApplyStyleColor = { kind, argb ->
+                                palette = palette.withActive(kind).withColor(kind, argb)
+                                styles = styles + (kind to argb)
+                                applied += kind to argb
+                            },
+                            onPickColor = { kind, argb ->
+                                palette = palette.withColor(kind, argb)
+                                pickedOnly += kind to argb
+                            },
+                        ),
+                        zoom = 1f,
+                        density = 1f,
+                        offsetX = 0f,
+                        offsetY = 0f,
+                        canvas = canvas,
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Choose colour").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Colour: Green").performMouseInput { click() }
+        compose.runOnIdle {
+            assertEquals(listOf(PdfAnnotationKind.HIGHLIGHT to PenPalette.HIGHLIGHTER_COLORS[1]), pickedOnly)
+            assertTrue("No style must be applied when picking colour with none active", applied.isEmpty())
+            assertEquals(0, highlights)
+            assertEquals(PenPalette.HIGHLIGHTER_COLORS[1], palette.highlightColor)
+        }
+        compose.onNodeWithContentDescription("Highlight").performMouseInput { click() }
+        compose.runOnIdle {
+            assertEquals(listOf(PdfAnnotationKind.HIGHLIGHT to PenPalette.HIGHLIGHTER_COLORS[1]), applied)
+        }
+    }
+
+    @Test
+    fun `clicking active colour dot closes quick colour popover in copy and edit bars`() {
+        val dummyStroke = Stroke(
+            tool = Tool.HIGHLIGHTER,
+            color = PenPalette.YELLOW,
+            capStyle = "butt",
+            points = listOf(StrokePoint(100.0, 120.0, 12.0), StrokePoint(220.0, 120.0, 12.0)),
+            uniformWidth = true,
+        )
+        val match = PdfAnnotationMatch(
+            layerIndex = 0,
+            elementIndex = 0,
+            stroke = dummyStroke,
+            kind = PdfAnnotationKind.HIGHLIGHT,
+            bounds = Bounds(100.0, 114.0, 220.0, 126.0),
+            lineTop = 114.0,
+            lineBottom = 126.0,
+        )
+        var showEdit by mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.size(600.dp, 400.dp)) {
+                    if (!showEdit) {
+                        PdfTextCopyBar(
+                            ui = PdfTextCopyUi(
+                                bounds = Bounds(100.0, 100.0, 300.0, 140.0),
+                                onCopy = {},
+                                onApplyStyleColor = { _, _ -> },
+                            ),
+                            zoom = 1f,
+                            density = 1f,
+                            offsetX = 0f,
+                            offsetY = 0f,
+                            canvas = canvas,
+                        )
+                    } else {
+                        PdfAnnotationEditBar(
+                            ui = PdfAnnotationEditUi(
+                                match = match,
+                                canEdit = true,
+                                onRecolor = {},
+                                onConvertKind = {},
+                                onDelete = {},
+                            ),
+                            zoom = 1f,
+                            density = 1f,
+                            offsetX = 0f,
+                            offsetY = 0f,
+                            canvas = canvas,
+                        )
+                    }
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Choose colour").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Colour: Yellow").assertExists()
+        compose.onNodeWithContentDescription("Choose colour").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Colour: Yellow").assertDoesNotExist()
+
+        compose.runOnIdle { showEdit = true }
+        compose.onNodeWithContentDescription("Choose colour").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Colour: Yellow").assertExists()
+        compose.onNodeWithContentDescription("Choose colour").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Colour: Yellow").assertDoesNotExist()
+    }
 }

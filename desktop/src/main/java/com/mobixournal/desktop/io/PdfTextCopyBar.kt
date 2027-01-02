@@ -30,6 +30,7 @@ import com.mobixournal.design.PenPalette
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.sheet.ChromeInset
 import com.mobixournal.desktop.shell.WindowKeys
+import com.mobixournal.desktop.tools.DismissGuard
 import com.mobixournal.desktop.tools.desktopSurfaceFade
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.pointerBarrier
@@ -57,6 +58,7 @@ internal data class PdfTextCopyUi(
     val highlighterPalette: List<Int> = PenPalette.HIGHLIGHTER_COLORS,
     val onSelectStyle: (PdfAnnotationKind) -> Unit = {},
     val onApplyStyleColor: ((PdfAnnotationKind, Int) -> Unit)? = null,
+    val onPickColor: ((PdfAnnotationKind, Int) -> Unit)? = null,
     val onToggleStyle: ((PdfAnnotationKind, Int) -> Boolean)? = null,
     val initialStyles: Map<PdfAnnotationKind, Int> = emptyMap(),
     val selectionKey: Any? = Unit,
@@ -149,7 +151,6 @@ internal fun PdfAnnotationEditBar(
         density = density,
     ) {
         var paletteExpanded by remember(ui.match.layerIndex, ui.match.elementIndex) { mutableStateOf(false) }
-        val activeRgb = ui.match.stroke.color and 0x00FFFFFF
         val barrier = pointerBarrier()
         Row(
             modifier
@@ -172,27 +173,18 @@ internal fun PdfAnnotationEditBar(
                 )
             }
             DividerBar()
-            ActiveColourDotTrigger(
-                argb = ui.match.stroke.color,
+            CopyBarColourTrigger(
+                activeColor = ui.match.stroke.color,
                 expanded = paletteExpanded,
                 enabled = ui.canEdit,
                 blockedReason = "Read-only document",
-                onClick = { paletteExpanded = !paletteExpanded },
-                popover = {
-                    QuickColourPopover(
-                        visible = paletteExpanded,
-                        kind = ui.match.kind,
-                        penPalette = ui.penPalette,
-                        highlighterPalette = ui.highlighterPalette,
-                        selectedRgb = activeRgb,
-                        enabled = ui.canEdit,
-                        blockedReason = "Read-only document",
-                        onPickColour = { argb ->
-                            ui.onRecolor(argb)
-                            paletteExpanded = false
-                        },
-                        onDismiss = { paletteExpanded = false },
-                    )
+                targetKind = ui.match.kind,
+                penPalette = ui.penPalette,
+                highlighterPalette = ui.highlighterPalette,
+                onExpandedChange = { paletteExpanded = it },
+                onPickColour = { argb ->
+                    ui.onRecolor(argb)
+                    paletteExpanded = false
                 },
             )
             DividerBar()
@@ -335,13 +327,16 @@ private fun PdfTextCopyBarRow(
             targetKind = targetKind,
             penPalette = ui.penPalette,
             highlighterPalette = ui.highlighterPalette,
-            onToggle = { paletteExpanded = !paletteExpanded },
+            onExpandedChange = { paletteExpanded = it },
             onPickColour = { argb ->
-                focusedKind = targetKind
-                invokeStyle(ui, targetKind, argb)
+                if (targetKind in activeKinds) {
+                    focusedKind = targetKind
+                    invokeStyle(ui, targetKind, argb)
+                } else {
+                    ui.onPickColor?.invoke(targetKind, argb)
+                }
                 paletteExpanded = false
             },
-            onDismiss = { paletteExpanded = false },
         )
         if (ui.onFind != null) {
             DividerBar()
@@ -365,16 +360,16 @@ private fun CopyBarColourTrigger(
     targetKind: PdfAnnotationKind,
     penPalette: List<Int>,
     highlighterPalette: List<Int>,
-    onToggle: () -> Unit,
+    onExpandedChange: (Boolean) -> Unit,
     onPickColour: (Int) -> Unit,
-    onDismiss: () -> Unit,
 ) {
+    val guard = remember { DismissGuard() }
     ActiveColourDotTrigger(
         argb = activeColor,
         expanded = expanded,
         enabled = enabled,
         blockedReason = blockedReason,
-        onClick = onToggle,
+        onClick = { onExpandedChange(!expanded && guard.mayOpen(Unit)) },
         popover = {
             QuickColourPopover(
                 visible = expanded,
@@ -384,8 +379,14 @@ private fun CopyBarColourTrigger(
                 selectedRgb = activeColor and 0x00FFFFFF,
                 enabled = enabled,
                 blockedReason = blockedReason,
-                onPickColour = onPickColour,
-                onDismiss = onDismiss,
+                onPickColour = { argb ->
+                    onPickColour(argb)
+                    onExpandedChange(false)
+                },
+                onDismiss = {
+                    guard.closed(Unit)
+                    onExpandedChange(false)
+                },
             )
         },
     )

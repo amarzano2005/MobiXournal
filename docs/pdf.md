@@ -76,9 +76,11 @@ rows still hang under it, and is dropped when nothing does — a bookmark never 
   **Underline**, **Strike** (active states derived directly from the document so Undo/Redo updates the
   bar immediately), and an active colour dot exposing the **first 5 colours of the active palette**
   (`PdfAnnotationPalette.quickColorsFor`: active highlighter palette for Highlight, active pen palette
-  for Underline/Strike). On desktop the 5 swatches open in an anchored `QuickColourPopover` so the
-  capsule never jumps horizontally, and `focusSpanOf` matches X and Y so multi-column PDFs anchor to the
-  active column.
+  for Underline/Strike). Picking a swatch recolours the active style in place when one is applied to
+  the selection (or when editing an existing annotation), and otherwise only updates the pending palette
+  colour without creating a stroke. On desktop the 5 swatches open in an anchored `QuickColourPopover`
+  (`GlassPopup` + `DismissGuard`) so the capsule never jumps horizontally and re-clicking the colour
+  dot closes the popover; `focusSpanOf` matches X and Y so multi-column PDFs anchor to the active column.
 - **Proportionate geometry & multi-line Tap-to-Edit:** Highlights use tight proportional padding
   (`BAND_PAD_PT = 0.5`) and `capStyle = "butt"`, while Underline and Strikethrough (`strokesAdaptive`)
   scale thickness to the selected line height (`proportionalWidthPt`) with flush `"butt"` caps rendered

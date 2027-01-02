@@ -89,6 +89,9 @@ internal fun PaneSelectionBars(
                 pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withActive(kind).withColor(kind, color)
                 pane.surface?.applyOrRecolorTextSelectionStyle(kind, color)
             },
+            onPickColor = { kind, color ->
+                pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withColor(kind, color)
+            },
             onFind = if (!canFind) null else ({
                 pane.searchQuery = selectedQuery
                 pane.searchOpen = true

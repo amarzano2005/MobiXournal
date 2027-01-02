@@ -246,17 +246,14 @@ cannot open a document; PDFBox continues to own vector export (`DesktopPdfPainte
 extraction. `PageBackdrop` draws cached stand-in tiles across zoom buckets, prefetches a 1-cell ring
 (4 tiles/frame under 75% cache), and defers new PDF work during wheel/dial zoom bursts (120 ms idle settle).
 Desktop `PagePicture` owns a viewport-sized offscreen Skia surface cache (`PageSurfaceCache`). On direct
-`Surface` canvases (such as headless tests) it caches synchronously; on deferred `PictureRecorder`
-canvases (Skiko's `SkiaLayer.update$skiko` on Windows D3D12/OpenGL), it records a reusable Skia
-`Drawable` backed by `SkiaGpuHost` (`LocalSkiaGpuHost`) so playback executes on the GPU thread using
-the borrowed `DirectContext` (keyed by native `_ptr`, never closed by callers) and a real GPU
-`Surface.makeRenderTarget` — never falling back to CPU software rasterisation (bypassing caching when
-no GPU context is attached). Retired GPU surfaces, snapshots, and drawables are drained on the GPU
-thread via `SkiaGpuHost`'s disposal queue, and `ExternalUnderlayCache` records interactive PDF
-underlays into a cached `Picture` on the EDT (`backdrop.version`-keyed). The cache waits for 2
-identical frames to settle during zoom bursts, stamps appended tails incrementally without re-rendering
-the base, and keeps `BlendMode.Multiply` highlighters GPU-cached over PDF underlays (bypassing only
-when skipping the PDF underlay without supplying `externalUnderlay`).
+`Surface` canvases (such as headless tests) it caches synchronously, keying `DirectContext` identity
+by Skiko native `_ptr` and waiting 2 identical frames to settle before building or rebuilding. On
+deferred `PictureRecorder` canvases (as used by Skiko's `SkiaLayer.update$skiko` on Windows D3D12),
+it bypasses offscreen caching so `PagePicture` replays vectors directly on Skiko's GPU render thread
+without touching a borrowed `DirectContext` on the EDT or falling back to CPU software rasterisation.
+When caching is active on a direct surface, appended tails stamp incrementally without re-rendering
+the base, and `BlendMode.Multiply` highlighters remain cached when `externalUnderlay` is supplied
+(bypassing only when skipping the PDF underlay without supplying `externalUnderlay`).
 Both desktop caches are asked from **two lanes** — the canvas on the window's thread and the page list's
 thumbnails on their own — so only their maps are guarded: a stroke's outline is built and a page's
 backdrop raster is rendered *outside* the lock, or a background thumbnail would hold the monitor for a
@@ -281,11 +278,8 @@ On Android, `ElementRenderer` lays out plain and rich text at a zoom-invariant c
 For live stylus ink on Android, `CanvasLowLatencyInk` pairs `androidx.input:input-motionprediction`
 (`MotionEventPredictor`) with `PredictedInkFilter` directly on `DrawingSurfaceView`'s single
 hardware-accelerated surface (atomic commit, zero HWC blink, translucent/multiply ink drawn in one
-pass). On Desktop, `StrokePredictor` (in `mobix-core`, wired in `PageCanvasOverlay` with
-`DraftPredictionFreshness`) adds visual-only damped kinematic tip prediction from relative sample
-deltas with turn, speed, gap, and reach guards — drawing an uncached tail for opaque `Tool.PEN` and a
-single combined pass for translucent/`Tool.HIGHLIGHTER` drafts up to 512 points. Predicted points
-never enter the document or undo history. Automatic `ON_LIFT` shape recognition runs on both `Tool.PEN`
-and `Tool.HIGHLIGHTER` in both shells (keeping highlighter strokes as `Stroke`s), magnetic PDF
-highlighting on Android runs on raw highlighter points before simplification, and Desktop
-`StrokePathCache.isFigure` leaves freehand highlighters smoothed.
+pass). On Desktop, live drafts paint straight through `StrokePathCache.draft` with no overlay tail
+prediction (`StrokePredictor` in `mobix-core` is currently library-only). Automatic `ON_LIFT` shape
+recognition runs on both `Tool.PEN` and `Tool.HIGHLIGHTER` in both shells (keeping highlighter strokes
+as `Stroke`s), magnetic PDF highlighting on Android runs on raw highlighter points before
+simplification, and Desktop `StrokePathCache.isFigure` leaves freehand highlighters smoothed.

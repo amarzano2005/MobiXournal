@@ -88,6 +88,7 @@ fun TextSelectionBar(
     onCopy: () -> Unit,
     onSelectStyle: (PdfAnnotationKind) -> Unit,
     onApplyStyleColor: (PdfAnnotationKind, Int) -> Unit,
+    onPickColor: ((PdfAnnotationKind, Int) -> Unit)? = null,
     onToggleStyle: ((PdfAnnotationKind, Int) -> Boolean)? = null,
     initialStyles: Map<PdfAnnotationKind, Int> = emptyMap(),
     selectionKey: Any? = Unit,
@@ -152,24 +153,22 @@ fun TextSelectionBar(
                 )
             }
             PdfHairlineDivider()
-            ActiveColorDotTrigger(
-                argb = activeColor,
+            SelectionColorControls(
+                activeColor = activeColor,
                 expanded = paletteExpanded,
-                enabled = canEdit,
-                onClick = { paletteExpanded = !paletteExpanded },
-            )
-            ExpandableQuickColorDrawer(
-                visible = paletteExpanded,
-                kind = targetKind,
+                targetKind = targetKind,
                 penColors = penColors,
                 highlighterColors = highlighterColors,
-                selectedRgb = activeColor and 0x00FFFFFF,
                 enabled = canEdit,
-                onPickColor = { argb ->
-                    focusedKind = targetKind
-                    activeKinds = activeKinds + targetKind
-                    appliedColors = appliedColors + (targetKind to argb)
-                    onApplyStyleColor(targetKind, argb)
+                onToggle = { paletteExpanded = !paletteExpanded },
+                onPick = { argb ->
+                    if (targetKind in activeKinds) {
+                        focusedKind = targetKind
+                        appliedColors = appliedColors + (targetKind to argb)
+                        onApplyStyleColor(targetKind, argb)
+                    } else {
+                        onPickColor?.invoke(targetKind, argb)
+                    }
                     paletteExpanded = false
                 },
             )
@@ -179,6 +178,34 @@ fun TextSelectionBar(
             }
         }
     }
+}
+
+@Composable
+private fun SelectionColorControls(
+    activeColor: Int,
+    expanded: Boolean,
+    targetKind: PdfAnnotationKind,
+    penColors: List<Int>,
+    highlighterColors: List<Int>,
+    enabled: Boolean,
+    onToggle: () -> Unit,
+    onPick: (Int) -> Unit,
+) {
+    ActiveColorDotTrigger(
+        argb = activeColor,
+        expanded = expanded,
+        enabled = enabled,
+        onClick = onToggle,
+    )
+    ExpandableQuickColorDrawer(
+        visible = expanded,
+        kind = targetKind,
+        penColors = penColors,
+        highlighterColors = highlighterColors,
+        selectedRgb = activeColor and 0x00FFFFFF,
+        enabled = enabled,
+        onPickColor = onPick,
+    )
 }
 
 /**
